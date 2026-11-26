@@ -89,7 +89,7 @@
             </main>
 
             <!-- Footer -->
-            @if(config('kalion.layout.active.footer'))
+            @if(config('kalion.layout.show_footer'))
                 <x-kal::footer/>
             @endif
         </div>
