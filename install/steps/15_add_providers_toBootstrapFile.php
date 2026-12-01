@@ -15,13 +15,18 @@ use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Install\StepBase;
 )]
 class AddProvidersToBootstrapFile extends StepBase
 {
-    protected string $provider = 'App\Providers\DependencyServiceProvider';
+    protected array $providers = [
+        'App\Providers\DependencyServiceProvider',
+        'App\Providers\MenuServiceProvider',
+    ];
 
     #[Title('Añadiendo')]
     public function up(): void
     {
         if ($this->data->withExamples) {
-            ServiceProvider::addProviderToBootstrapFile($this->provider);
+            foreach ($this->providers as $provider) {
+                ServiceProvider::addProviderToBootstrapFile($provider);
+            }
         } else {
             $this->down();
         }
@@ -30,6 +35,8 @@ class AddProvidersToBootstrapFile extends StepBase
     #[Title('Eliminando')]
     public function down(): void
     {
-        ServiceProvider::removeProviderFromBootstrapFile($this->provider);
+        foreach ($this->providers as $provider) {
+            ServiceProvider::removeProviderFromBootstrapFile($provider);
+        }
     }
 }

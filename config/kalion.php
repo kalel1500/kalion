@@ -220,8 +220,6 @@ return [
 
         'show_debug_main_border' => (bool) env('KALION_LAYOUT_SHOW_DEBUG_MAIN_BORDER', $defaults['kalion.layout.show_debug_main_border']),
 
-        'data_provider' => env('KALION_LAYOUT_DATA_PROVIDER', $defaults['kalion.layout.data_provider']),
-
         'logo_path' => env('KALION_LAYOUT_LOGO_PATH', $defaults['kalion.layout.logo_path']),
 
         'favicon_path' => env('KALION_LAYOUT_FAVICON_PATH', $defaults['kalion.layout.favicon_path']),

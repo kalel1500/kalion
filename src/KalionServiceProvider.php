@@ -46,7 +46,9 @@ use Thehouseofel\Kalion\Features\Auth\Infrastructure\Http\Middleware\CheckAbilit
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentPermissionRepository;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentRoleRepository;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\FortifyServiceProvider;
-use Thehouseofel\Kalion\Features\Components\Domain\Support\Contracts\LayoutData;
+use Thehouseofel\Kalion\Features\Components\Infrastructure\Menu\MenuRegistry;
+use Thehouseofel\Kalion\Features\Components\Infrastructure\Support\Console\Commands\MenuCache;
+use Thehouseofel\Kalion\Features\Components\Infrastructure\Support\Console\Commands\MenuClear;
 use Thehouseofel\Kalion\Features\Database\Domain\Contracts\TransactionManager;
 use Thehouseofel\Kalion\Features\Database\Infrastructure\LaravelTransactionManager;
 use Thehouseofel\Kalion\Features\Shared\Domain\Contracts\Repositories\JobRepository;
@@ -92,8 +94,10 @@ class KalionServiceProvider extends ServiceProvider
 
     protected function registerSingletons(): void
     {
-        $this->app->singleton(abstract: LayoutData::class, concrete: fn($app) => app(config('kalion.layout.data_provider')));
         $this->app->singleton(abstract: Guard::class,      concrete: fn($app, $params) => new EntityGuard(...$params));
+
+        // Definition of the menu (KalionMenu). The menu resolved for each request is in "kalion()->menu()".
+        $this->app->singleton(MenuRegistry::class, fn($app) => new MenuRegistry($app['files'], $app->bootstrapPath('cache/kalion-menu.php')));
 
         // Scoped to avoid state leaks across Octane requests while keeping one instance per lifecycle.
         $this->app->scoped('kalion.config', KalionConfigManager::class);
@@ -132,7 +136,6 @@ class KalionServiceProvider extends ServiceProvider
     {
         // Configuración - Mergear la configuración del paquete con la configuración de la aplicación, solo hará falta publicar si queremos sobreescribir alguna configuración
         $this->mergeConfigFrom(KALION_PATH . '/config/kalion.php', 'kalion');
-        $this->mergeConfigFrom(KALION_PATH . '/config/kalion_links.php', 'kalion_links');
     }
 
     /**
@@ -333,11 +336,6 @@ class KalionServiceProvider extends ServiceProvider
             KALION_PATH . '/config/kalion.php' => config_path('kalion.php'),
         ], 'kalion-config');
 
-        // kalion_links.php
-        $this->publishes([
-            KALION_PATH . '/config/kalion_links.php' => config_path('kalion_links.php'),
-        ], 'kalion-config-links');
-
 
         /*
          * --------------------
@@ -361,8 +359,19 @@ class KalionServiceProvider extends ServiceProvider
             Install::class,
             JobDispatch::class,
             LogsClear::class,
+            MenuCache::class,
+            MenuClear::class,
             ProcessCheck::class,
         ]);
+
+        // Laravel 11.27+: run the menu cache commands with "optimize" and "optimize:clear"
+        if (method_exists($this, 'optimizes')) {
+            $this->optimizes(
+                optimize: 'kalion:menu-cache',
+                clear   : 'kalion:menu-clear',
+                key     : 'kalion-menu',
+            );
+        }
     }
 
     /**

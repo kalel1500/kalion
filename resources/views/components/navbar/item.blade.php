@@ -1,14 +1,16 @@
-@props(['dropdown', 'tooltip', 'text', 'user' => false])
+@props(['dropdown', 'tooltip', 'text', 'href' => null, 'user' => false])
 
 @php
     $hasDropdown = isset($dropdown);
     $hasTooltip = isset($tooltip);
+    $isLink = ! $hasDropdown && isset($href);
+    $tag = $isLink ? 'a' : 'button';
     $itemClasses = $user
         ? 'mx-3 flex rounded-full text-sm focus:ring-4 focus:ring-gray md:mr-0'
         : 'mr-1 rounded-lg p-2 text-body-subtle hover:bg-neutral-tertiary-medium hover:text-heading focus:ring-4 focus:ring-gray';
 @endphp
 
-<button type="button"
+<{{ $tag }} @if($isLink) href="{{ $href }}" @else type="button" @endif
         @if($hasDropdown)
             data-dropdown-toggle="dropdown-{{ $attributes->get('id') }}" class="{{ $itemClasses }}"
         @else
@@ -18,7 +20,7 @@
         >
     <span class="sr-only">{{ $text ?? $tooltip }}</span>
     {{ $slot }}
-</button>
+</{{ $tag }}>
 
 @if($hasTooltip)
     <x-kal::tooltip id="tooltip-{{ $attributes->get('id') }}" :content="$tooltip"/>

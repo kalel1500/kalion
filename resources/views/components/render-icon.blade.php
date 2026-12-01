@@ -1,7 +1,9 @@
 @use('Thehouseofel\Kalion\Core\Domain\Support\Str')
 @props(['icon' => '', 'class' => ''])
 
-@if (Str::containsHtml($icon))
+@if (blank($icon))
+    {{-- No icon --}}
+@elseif (Str::containsHtml($icon))
     {!! $icon !!}
 @else
     @if (str_contains($icon, ';'))

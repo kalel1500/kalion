@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Features\Components\Infrastructure\Assemblers;
 
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Route;
 use Thehouseofel\Kalion\Features\Components\Domain\Objects\DataObjects\Layout\LayoutAppDto;
 
 class LayoutAppAssembler
@@ -27,24 +25,15 @@ class LayoutAppAssembler
             flush           : $flush,
             pageData        : $pageData,
             sidebarEnabled  : ! config('kalion.layout.sidebar_disabled'),
-            sidebarCollapsed: $userSettings->sidebar_state_per_page ? $this->calculateSidebarCollapsedFromItems() : $userSettings->sidebar_state->isCollapsed(),
+            sidebarCollapsed: $userSettings->sidebar_state_per_page ? $this->sidebarCollapsedByCurrentPage() : $userSettings->sidebar_state->isCollapsed(),
             darkMode        : $userSettings->theme->isDark(),
             dataTheme       : $userSettings->theme->getDataTheme(),
             colorTheme      : $userSettings->theme->value,
         );
     }
 
-    private function calculateSidebarCollapsedFromItems(): bool
+    private function sidebarCollapsedByCurrentPage(): bool
     {
-        $links = collect(config('kalion_links.sidebar.items'));
-
-        $firstCollapsed = $links->flatMap(function ($item) {
-            // Combinar el array con sus dropdown (si existen)
-            return array_merge([$item], $item['dropdown'] ?? []);
-        })->first(function ($item) {
-            return Arr::get($item, 'route_name') === Route::currentRouteName(); // Puedes ajustar el filtro aquí
-        });
-
-        return Arr::get($firstCollapsed, 'collapsed', false);
+        return kalion()->menu()->sidebar()->activeItem()?->collapseSidebar ?? false;
     }
 }

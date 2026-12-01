@@ -1,9 +1,9 @@
-@php /** @var \Thehouseofel\Kalion\Features\Components\Domain\Objects\DataObjects\Navbar\Items\NavbarItemDto $item */ @endphp
-@php /** @var \Thehouseofel\Kalion\Features\Components\Domain\Objects\DataObjects\Navbar\Items\NavbarItemDto $subItem */ @endphp
+@php /** @var \Thehouseofel\Kalion\Features\Components\Domain\Objects\DataObjects\Menu\NavbarItem $item */ @endphp
+@php /** @var \Thehouseofel\Kalion\Features\Components\Domain\Objects\DataObjects\Menu\NavbarDropdownItem $subItem */ @endphp
 
 @props(['navbarTitle' => null])
 
-@php($data = kalion()->component()->navbarFull()->fromProps($navbarTitle))
+@php($navbar = kalion()->menu()->navbar())
 
         <!-- New -->
 <x-kal::navbar>
@@ -17,29 +17,29 @@
         <x-kal::navbar.brand/>
 
         <div class="text-heading hidden md:block {{ kalion()->layout()->navbarTitleSpacingClass() }}">
-            {!! $data->navbarTitle ?? '' !!}
+            {!! $navbarTitle ?? '' !!}
         </div>
 
-        @if($data->showSearch)
-            <x-kal::navbar.search-form/>
+        @if($navbar->search)
+            <x-kal::navbar.search-form :action="$navbar->searchAction"/>
         @endif
     </x-slot:left-side>
 
     <x-slot:right-side>
-        @if($data->showSearch)
+        @if($navbar->search)
             <!-- Toggle sidebar mobile search -->
             <x-kal::navbar.search-toggle-mobile/>
         @endif
 
-        @foreach($data->items as $item)
-            @if($item->is_theme_toggle)
+        @foreach($navbar->items as $item)
+            @if($item->isThemeToggle())
                 <!-- Theme toggle -->
                 <x-kal::navbar.theme-toggle/>
             @else
                 <!-- {{ $item->getCode() }} -->
-                <x-kal::navbar.item :id="$item->getCode()" :text="$item->text" :user="$item->is_user">
+                <x-kal::navbar.item :id="$item->getCode()" :text="$item->text" :tooltip="$item->tooltip" :href="$item->hasLink() ? $item->href : null" :user="$item->isUser()">
                     <!-- Item icon -->
-                    @if($item->is_user)
+                    @if($item->isUser())
                         <x-kal::icon.user-profile class="h-8 w-8 hover:bg-gray-700 dark:hover:bg-gray-300"/>
                     @else
                         <x-kal::render-icon :icon="$item->icon"/>
@@ -48,32 +48,32 @@
                     @if($item->hasDropdown())
                         <x-slot:dropdown>
                             <x-kal::navbar.dropdown
-                                    :big-list="$item->dropdown->is_list"
-                                    :big-square="$item->dropdown->is_square"
+                                    :big-list="$item->dropdown->isList()"
+                                    :big-square="$item->dropdown->isSquare()"
                                     :header="$item->dropdown->header"
                             >
-                                @if($item->is_user)
+                                @if($item->isUser())
                                     <x-slot:header href="#">
-                                        <x-kal::navbar.dropdown.user-info :id="$item->dropdown->userInfo?->id" :name="$item->dropdown->userInfo?->name" :email="$item->dropdown->userInfo?->email"/>
+                                        <x-kal::navbar.dropdown.user-info :id="$item->userInfo?->id" :name="$item->userInfo?->name" :email="$item->userInfo?->email"/>
                                     </x-slot:header>
                                 @endif
 
                                 @foreach($item->dropdown->items as $subItem)
-                                    @if($item->dropdown->is_list)
-                                        <x-kal::navbar.dropdown.link :href="$subItem->getHref()" :time="$subItem->time">
+                                    @if($subItem->isSeparator())
+                                        <x-kal::navbar.dropdown.separator/>
+                                    @elseif($item->dropdown->isList())
+                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method" :time="$subItem->time">
                                             <x-slot:icon>
                                                 <x-kal::render-icon :icon="$subItem->icon" class="h-11 w-11"/>
                                             </x-slot:icon>
                                             {{ $subItem->text }}
                                         </x-kal::navbar.dropdown.link>
-                                    @elseif($item->dropdown->is_square)
-                                        <x-kal::navbar.dropdown.link :href="$subItem->getHref()" :text="$subItem->text">
+                                    @elseif($item->dropdown->isSquare())
+                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method" :text="$subItem->text">
                                             <x-kal::render-icon :icon="$subItem->icon"/>
                                         </x-kal::navbar.dropdown.link>
-                                    @elseif($subItem->is_separator)
-                                        <x-kal::navbar.dropdown.separator/>
                                     @else
-                                        <x-kal::navbar.dropdown.link :href="$subItem->getHref()" :is_post="$subItem->is_post">
+                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method">
                                             @if($subItem->icon)
                                                 <x-kal::render-icon :icon="$subItem->icon" class="size-5 mr-2"/>
                                             @endif
@@ -83,7 +83,7 @@
                                 @endforeach
 
                                 @if($item->dropdown->footer)
-                                    <x-slot:footer :href="$item->dropdown->footer->getHref()">
+                                    <x-slot:footer :href="$item->dropdown->footer->href">
                                         <x-kal::render-icon :icon="$item->dropdown->footer->icon"/>
                                         {{ $item->dropdown->footer->text }}
                                     </x-slot:footer>

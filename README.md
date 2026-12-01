@@ -33,7 +33,6 @@ php artisan vendor:publish --tag="kalion-views"
 php artisan vendor:publish --tag="kalion-view-layout"
 php artisan vendor:publish --tag="kalion-config"
 php artisan vendor:publish --tag="kalion-config-user"
-php artisan vendor:publish --tag="kalion-config-links"
 php artisan vendor:publish --tag="kalion-lang"
 ```
 
@@ -86,6 +85,90 @@ For more complex cases, you can use the configuration method:
    ```
 
 > If both routes match, simply configure the default path.
+
+## Menu (navbar and sidebar)
+
+The links of the navbar and the sidebar are defined in the `boot()` method of a service provider with the `KalionMenu` class. Until the application defines its own menu, the package shows a demo menu.
+
+```php
+use Thehouseofel\Kalion\Features\Components\Infrastructure\KalionMenu;
+
+public function boot(): void
+{
+    KalionMenu::define(function () {
+        KalionMenu::navbar(
+            search: true,
+            searchRoute: 'search',
+            items: [
+                KalionMenu::navbarItem(
+                    code: 'notifications',
+                    icon: 'heroicon-s-bell',
+                    text: 'View notifications',
+                    dropdown: KalionMenu::navbarDropdown(
+                        style: KalionMenu::DROPDOWN_STYLE_LIST, // DROPDOWN_STYLE_NORMAL | DROPDOWN_STYLE_LIST | DROPDOWN_STYLE_SQUARE
+                        header: 'Notifications',
+                        itemsFrom: 'getNotifications',
+                    ),
+                ),
+                KalionMenu::navbarItemThemeToggle(),
+                KalionMenu::navbarItemUser(
+                    userInfoFrom: 'getUserInfo', // Optional: by default the Kalion authenticated user is used
+                    dropdown: KalionMenu::navbarDropdown(items: [
+                        KalionMenu::navbarDropdownItem(text: 'Docs', url: 'https://example.com/docs'),
+                        KalionMenu::navbarDropdownSeparator(),
+                        KalionMenu::navbarDropdownItem(text: 'Log Out', route: 'logout', method: 'POST'),
+                    ]),
+                ),
+            ],
+        );
+
+        KalionMenu::sidebar(
+            items: [
+                KalionMenu::sidebarItem(icon: 'heroicon-s-home', text: 'Home', route: 'home'),
+                KalionMenu::sidebarItem(icon: 'heroicon-s-inbox', text: 'Messages', route: 'messages', counterFrom: 'getMessageCounter'),
+                KalionMenu::sidebarSeparator(),
+                KalionMenu::sidebarItem(code: 'admin', icon: 'heroicon-s-cog-8-tooth', text: 'Administration', dropdownItems: [
+                    KalionMenu::sidebarItem(text: 'Users', route: 'admin.users', collapseSidebar: true),
+                ]),
+            ],
+            footer: [
+                KalionMenu::sidebarItem(code: 'settings', icon: 'heroicon-s-cog-8-tooth', tooltip: 'Settings', route: 'settings'),
+            ],
+        );
+    });
+
+    // Dynamic data (never cached). Each callback receives the menu item.
+    KalionMenu::data([
+        'getNotifications'  => fn() => [KalionMenu::navbarDropdownItem(text: 'New message', time: '1 hour ago')],
+        'getMessageCounter' => fn() => auth()->user()->unreadMessages()->count(),
+        'getUserInfo'       => fn() => KalionMenu::userInfo(id: 1, name: 'John Doe', email: 'john@example.com'),
+    ]);
+
+    // Visibility of the items by "code" (if an item has no code, the slug of its text is used).
+    KalionMenu::visibility([
+        'admin'    => fn() => auth()->user()?->is_admin ?? false,
+        'settings' => false,
+    ]);
+}
+```
+
+Notes:
+* Each link can point to a named route (`route` + `routeParams`) or to a URL (`url`), but not both.
+* Links with a `method` other than `GET` are rendered as a form with the CSRF token (and `@method` when needed).
+* The `text`, `shortText`, `tooltip` and `header` values are translated when the menu is rendered, so do not call `__()` inside `define()`.
+* Separators that end up at the beginning, at the end or duplicated (for example, because the items between them are hidden) are removed, and so are the sidebar dropdowns without visible items.
+* In the Blade components, the resolved menu is available with `kalion()->menu()->navbar()` and `kalion()->menu()->sidebar()`.
+
+### Menu cache
+
+The menu definition can be cached (the `data()` and `visibility()` callbacks are never cached):
+
+```bash
+php artisan kalion:menu-cache
+php artisan kalion:menu-clear
+```
+
+Both commands are also executed by Laravel's `optimize` and `optimize:clear` commands.
 
 ## License
 

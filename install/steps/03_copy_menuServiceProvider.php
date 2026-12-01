@@ -8,24 +8,24 @@ use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Install\Attributes\Title;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Install\StepBase;
 
 #[Step(
-    paths      : 'config/kalion_links.php',
-    title      : '%s configuración del paquete: "config/kalion_links.php"',
+    paths      : 'app/Providers/MenuServiceProvider.php',
+    title      : '%s MenuServiceProvider',
     skip       : false,
     getPathFrom: Step::EXAMPLES
 )]
-class PublishConfig extends StepBase
+class CopyMenuServiceProvider extends StepBase
 {
-    #[Title('Publicando')]
+    #[Title('Copiando')]
     public function up(): void
     {
         $this->down();
 
-        $this->skipOnDevelop('Skipped "vendor:publish" in develop mode');
+        $this->skipWithoutExamples();
 
-        $this->data->command->callSilent('vendor:publish', ['--tag' => 'kalion-config-links']);
+        File::copy($this->data->from, $this->data->to);
     }
 
-    #[Title('Despublicando')]
+    #[Title('Eliminando')]
     public function down(): void
     {
         File::delete($this->data->to);

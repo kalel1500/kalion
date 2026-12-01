@@ -1,4 +1,6 @@
-<form action="#" method="GET" class="hidden md:block md:pl-2">
+@props(['action' => '#'])
+
+<form action="{{ $action }}" method="GET" class="hidden md:block md:pl-2">
     <label for="topbar-search" class="sr-only">{{ __('Search') }}</label>
     <div class="relative md:w-64 lg:w-96">
         <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">

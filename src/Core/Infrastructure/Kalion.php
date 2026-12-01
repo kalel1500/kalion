@@ -12,11 +12,13 @@ use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Cookies\UserSettingsCookie
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Internal\PackageAssets;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Internal\LayoutMetrics;
 use Thehouseofel\Kalion\Features\Components\Infrastructure\ComponentAssemblerResolver;
+use Thehouseofel\Kalion\Features\Components\Infrastructure\Menu\MenuResolver;
 
 class Kalion extends KalionKernel
 {
     protected LayoutMetrics              $layoutMetrics;
     protected ComponentAssemblerResolver $componentAssemblerResolver;
+    protected MenuResolver               $menuResolver;
 
     public function renderCss(): string
     {
@@ -51,5 +53,13 @@ class Kalion extends KalionKernel
     public function component(): ComponentAssemblerResolver
     {
         return $this->componentAssemblerResolver ??= new ComponentAssemblerResolver();
+    }
+
+    /**
+     * Menu (navbar and sidebar) defined with KalionMenu, resolved for the current request.
+     */
+    public function menu(): MenuResolver
+    {
+        return $this->menuResolver ??= app(MenuResolver::class);
     }
 }

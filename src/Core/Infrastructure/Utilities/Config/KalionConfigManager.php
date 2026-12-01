@@ -15,7 +15,6 @@ use Thehouseofel\Kalion\Features\Auth\Infrastructure\Models\User;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions\AuthenticateUser;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions\CreateNewUser;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions\ResetUserPassword;
-use Thehouseofel\Kalion\Features\Components\Domain\Support\BaseLayoutData;
 
 class KalionConfigManager
 {
@@ -44,7 +43,6 @@ class KalionConfigManager
         'kalion.layout.sidebar_disabled'                     => false,
         'kalion.layout.show_footer'                          => true,
         'kalion.layout.show_debug_main_border'               => false,
-        'kalion.layout.data_provider'                        => BaseLayoutData::class,
         'kalion.layout.logo_path'                            => 'resources/images/logo.svg',
         'kalion.layout.favicon_path'                         => 'resources/images/favicon.ico',
         'kalion.auth.enabled'                                => true,

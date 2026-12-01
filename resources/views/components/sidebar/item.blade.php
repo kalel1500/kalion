@@ -1,4 +1,4 @@
-@props(['href' => '#', 'icon', 'dropdown', 'counter', 'level' => 0, 'active' => false, 'open' => null])
+@props(['href' => '#', 'method' => 'GET', 'icon', 'dropdown', 'counter', 'level' => 0, 'active' => false, 'open' => null])
 
 @php
 
@@ -42,7 +42,7 @@
             {{ $dropdown }}
         </ul>
     @else
-        <a href="{{ $href }}" @class([$linkClasses, 'bg-neutral-tertiary-medium' => $active, 'pl-11' => $isSubitem])>
+        <x-kal::_internal.menu-link :href="$href" :method="$method" @class([$linkClasses, 'bg-neutral-tertiary-medium' => $active, 'pl-11' => $isSubitem])>
             @if ($isSubitem)
                 {{ $slot }}
             @else
@@ -52,6 +52,6 @@
                     <span class="text-blue-800 bg-blue-100 dark:bg-blue-200 dark:text-blue-800 inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold md:sc:absolute md:sc:right-2">{{ $counter }}</span>
                 @endisset
             @endif
-        </a>
+        </x-kal::_internal.menu-link>
     @endif
 </li>
