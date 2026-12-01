@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Tests\Feature;
 
+use Illuminate\Container\Container;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -214,6 +215,29 @@ class KalionMenuTest extends TestCase
         $this->assertStringContainsString('Forgot Pass', $sidebar);
         $this->assertStringContainsString('id="dropdown-h-pages"', $sidebar);
         $this->assertStringContainsString('data-tooltip-target="tooltip-settings"', $sidebar);
+    }
+
+    #[Test]
+    public function it_builds_the_menu_when_the_global_container_is_replaced(): void
+    {
+        // "optimize" runs "config:cache"/"route:cache" before "kalion:menu-cache", and they boot a fresh
+        // application that replaces the global container instance (the one that "app()" returns)
+        KalionMenu::define(function () {
+            KalionMenu::sidebar(items: [KalionMenu::sidebarItem(text: 'Home', route: 'home')]);
+        });
+
+        $original = Container::getInstance();
+        $registry = $original->make(MenuRegistry::class);
+
+        Container::setInstance(new Container());
+
+        try {
+            $definition = $registry->build();
+        } finally {
+            Container::setInstance($original);
+        }
+
+        $this->assertSame('Home', $definition->sidebar->items[0]->text);
     }
 
     #[Test]

@@ -71,6 +71,7 @@ kalion()->menu()                  → MenuResolver (se crea una vez por petició
 ```
 
 * `navbar()` y `sidebar()` fuera de `define()` lanzan `LogicException` (no hay `$building`). Los `define()` anidados también.
+* `$building`, `setNavbar()` y `setSidebar()` son **estáticos** a propósito: `optimize` ejecuta `config:cache` y `route:cache` antes de `kalion:menu-cache`, y esos comandos arrancan una aplicación nueva que sustituye la instancia global del contenedor. A partir de ahí, `app(MenuRegistry::class)` dentro de la closure devolvería otro registry (sin `$building`), así que `KalionMenu::navbar()`/`sidebar()` no pueden depender de `app()`.
 * Que la instancia sea nueva en cada petición es importante: el resolver **muta** esos objetos (rellena `$href`, filtra `items`...). Como el singleton `MenuRegistry` no guarda la definición construida, no hay fugas entre peticiones (Octane incluido).
 
 ### 3. Resolución (`MenuResolver`)
@@ -162,7 +163,7 @@ php artisan kalion:menu-clear   (o optimize:clear)
 
 | Objeto | Vida | Estado |
 |--------|------|--------|
-| `MenuRegistry` | singleton (worker) | Solo lo registrado en el boot (closures y reglas). Nunca la definición construida ni nada resuelto. |
+| `MenuRegistry` | singleton (worker) | Solo lo registrado en el boot (closures y reglas). Nunca la definición construida ni nada resuelto (el `$building` estático solo existe durante `build()` y vuelve a `null` en el `finally`). |
 | `Kalion` | scoped | Guarda el `MenuResolver` de la petición. |
 | `MenuResolver` | por petición | La definición cargada y el navbar/sidebar resueltos. |
 | Objetos del menú | por petición | Se crean en cada `load()` (build o `require`) y el resolver los muta. |

@@ -90,7 +90,7 @@ final class KalionMenu
     {
         $navbar = new Navbar(search: $search, searchRoute: $searchRoute, items: $items);
 
-        self::registry()->setNavbar($navbar);
+        MenuRegistry::setNavbar($navbar);
 
         return $navbar;
     }
@@ -241,7 +241,7 @@ final class KalionMenu
     {
         $sidebar = new Sidebar(search: $search, searchRoute: $searchRoute, items: $items, footer: $footer);
 
-        self::registry()->setSidebar($sidebar);
+        MenuRegistry::setSidebar($sidebar);
 
         return $sidebar;
     }

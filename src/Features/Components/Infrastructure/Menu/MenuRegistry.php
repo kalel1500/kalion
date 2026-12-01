@@ -32,8 +32,14 @@ class MenuRegistry
         SidebarItem::class,
     ];
 
-    protected ?Closure        $definition = null;
-    protected ?MenuDefinition $building   = null;
+    protected ?Closure $definition = null;
+
+    /**
+     * Definition being built by build(). It is static on purpose: some Laravel commands (e.g. "config:cache" and
+     * "route:cache", run by "optimize") boot a fresh application that replaces the global container instance, so
+     * inside the define() callback "app(MenuRegistry::class)" may return another registry than the one building.
+     */
+    protected static ?MenuDefinition $building = null;
 
     /** @var array<string, callable> */
     protected array $data = [];
@@ -104,14 +110,14 @@ class MenuRegistry
         return $this->visibility[$code] ?? true;
     }
 
-    public function setNavbar(Navbar $navbar): void
+    public static function setNavbar(Navbar $navbar): void
     {
-        $this->building()->navbar = $navbar;
+        static::building()->navbar = $navbar;
     }
 
-    public function setSidebar(Sidebar $sidebar): void
+    public static function setSidebar(Sidebar $sidebar): void
     {
-        $this->building()->sidebar = $sidebar;
+        static::building()->sidebar = $sidebar;
     }
 
     /**
@@ -131,18 +137,18 @@ class MenuRegistry
      */
     public function build(): MenuDefinition
     {
-        if (! is_null($this->building)) {
+        if (! is_null(static::$building)) {
             throw new LogicException('The menu is already being defined. KalionMenu::define() callbacks cannot be nested.');
         }
 
-        $this->building = new MenuDefinition();
+        static::$building = new MenuDefinition();
 
         try {
             ($this->definition ?? DefaultMenu::define(...))();
 
-            return $this->building;
+            return static::$building;
         } finally {
-            $this->building = null;
+            static::$building = null;
         }
     }
 
@@ -188,12 +194,12 @@ class MenuRegistry
         );
     }
 
-    protected function building(): MenuDefinition
+    protected static function building(): MenuDefinition
     {
-        if (is_null($this->building)) {
+        if (is_null(static::$building)) {
             throw new LogicException('KalionMenu::navbar() and KalionMenu::sidebar() can only be called inside KalionMenu::define().');
         }
 
-        return $this->building;
+        return static::$building;
     }
 }
