@@ -2,19 +2,19 @@
     'package'       => false,
     'headTitle'     => null,
     'navbarTitle'   => null,
-    'flush'         => false,
+    'mainGap'       => null,
     'pageData'      => null,
 ])
 
-@php($data = kalion()->component()->layoutApp()->fromProps($package, $headTitle, $navbarTitle, $flush, $pageData))
+@php($layout = kalion()->layout())
 
 <!DOCTYPE html>
 <html
     lang="{{ str_replace('_', '-', app()->getLocale()) }}"
-    @class(['dark' => $data->darkMode, 'sc' => $data->sidebarCollapsed])
-    data-theme="{{ $data->dataTheme }}"
-    color-theme="{{ $data->colorTheme }}"
-    style="--kal-navbar-height: {{ kalion()->layout()->navbarHeight() }}; --kal-main-gap: {{ $data->flush ? '0px' : '20px' }};"
+    @class(['dark' => $layout->theme()->isDark(), 'sc' => $layout->sidebarCollapsed()])
+    data-theme="{{ $layout->theme()->getDataTheme() }}"
+    color-theme="{{ $layout->theme()->value }}"
+    style="--kal-navbar-height: {{ $layout->navbarHeight() }}; --kal-main-gap: {{ $layout->mainGap($mainGap) }};"
 >
     <head>
         <!-- Meta tags -->
@@ -25,10 +25,10 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <!-- Title -->
-        <title>{{ $data->headTitle }}</title>
+        <title>{{ $layout->headTitle($headTitle) }}</title>
 
         <!-- Icon -->
-        <link rel="icon" type="image/x-icon" href="@viteAsset(config('kalion.layout.favicon_path'))">
+        <link rel="icon" type="image/x-icon" href="@viteAsset($layout->faviconPath())">
 
         {{-- Js para cargar la clase "dark" cuando el "color-theme" es "system" (por si la carga es lenta y el "js" compilado tarda en cargar) --}}
         <x-kal::js.dark-mode/>
@@ -40,7 +40,7 @@
         @stack('css-variables')
         <!--/Fin CSS -->
 
-        @if($data->isFromPackage)
+        @if($package)
             <!-- JavaScript y CSS del paquete -->
             {!! kalion()->renderCss() !!}
             {!! kalion()->renderJs() !!}
@@ -61,20 +61,20 @@
     <body class="bg-neutral-secondary antialiased">
 
         <!-- Navbar -->
-        <x-kal::navbar.full :navbar-title="$data->navbarTitle" />
+        <x-kal::navbar.full :navbar-title="$navbarTitle" />
 {{--        <x-kal::navbar.full-old/>--}}
 
         <!-- Sidebar -->
-        @if($data->sidebarEnabled)
+        @if($layout->sidebarEnabled())
             <x-kal::sidebar.full/>
         @endif
 
         <!-- Wrapper -->
-        @php($sidebarClasses = $data->sidebarEnabled ? 'md:ml-64 md:sc:ml-20 md:transition-[margin] md:duration-300' : '')
+        @php($sidebarClasses = $layout->sidebarEnabled() ? 'md:ml-64 md:sc:ml-20 md:transition-[margin] md:duration-300' : '')
         <div class="h-auto p-4 pt-[calc(var(--kal-navbar-height)+var(--kal-main-gap))]  {{ $sidebarClasses }}">
 
             <!-- Main -->
-            @php($mainClass = config('kalion.layout.show_debug_main_border') ? 'border-2 border-dashed border-gray-300 p-2 dark:border-gray-600' : null)
+            @php($mainClass = $layout->showDebugMainBorder() ? 'border-2 border-dashed border-gray-300 p-2 dark:border-gray-600' : null)
             <main class="{{ $mainClass }}">
 
                 <!-- Page breadcrumb -->
@@ -89,14 +89,14 @@
             </main>
 
             <!-- Footer -->
-            @if(config('kalion.layout.show_footer'))
+            @if($layout->showFooter())
                 <x-kal::footer/>
             @endif
         </div>
 
-        @if($data->pageData)
+        @if($pageData)
             <!-- Page data -->
-            <div id="page-data" data-page-data="{!! $data->pageData !!}"></div>
+            <div id="page-data" data-page-data="{!! $pageData !!}"></div>
         @endif
 
     </body>

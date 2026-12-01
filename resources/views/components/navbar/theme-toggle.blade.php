@@ -1,4 +1,4 @@
-@php($theme = kalion()->userSettings()->get()->theme)
+@php($theme = kalion()->layout()->theme())
 {{--<x-kal::navbar.item
     id="theme-toggle"
     text="Theme toggle"

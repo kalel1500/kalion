@@ -210,6 +210,8 @@ return [
 
         'navbar_title_spacing' => env('KALION_LAYOUT_NAVBAR_TITLE_SPACING', $defaults['kalion.layout.navbar_title_spacing']), // none | xs | sm | md | lg | xl
 
+        'main_gap' => env('KALION_LAYOUT_MAIN_GAP', $defaults['kalion.layout.main_gap']), // Space between the navbar and the content: number (px) or CSS length (1.5rem).         Per page: <x-kal::layout.app main-gap="0">
+
         'default_sidebar_state' => env('KALION_LAYOUT_DEFAULT_SIDEBAR_STATE', $defaults['kalion.layout.default_sidebar_state']),  // expanded | collapsed
 
         'sidebar_state_per_page' => (bool) env('KALION_LAYOUT_SIDEBAR_STATE_PER_PAGE', $defaults['kalion.layout.sidebar_state_per_page']),

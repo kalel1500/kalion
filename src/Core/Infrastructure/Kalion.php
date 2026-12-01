@@ -10,15 +10,13 @@ use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Config\Redirect\RedirectGu
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Config\Redirect\RedirectUsers;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Cookies\UserSettingsCookieStore;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Internal\PackageAssets;
-use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Internal\LayoutMetrics;
-use Thehouseofel\Kalion\Features\Components\Infrastructure\ComponentAssemblerResolver;
+use Thehouseofel\Kalion\Features\Components\Infrastructure\Layout\LayoutResolver;
 use Thehouseofel\Kalion\Features\Components\Infrastructure\Menu\MenuResolver;
 
 class Kalion extends KalionKernel
 {
-    protected LayoutMetrics              $layoutMetrics;
-    protected ComponentAssemblerResolver $componentAssemblerResolver;
-    protected MenuResolver               $menuResolver;
+    protected LayoutResolver $layoutResolver;
+    protected MenuResolver   $menuResolver;
 
     public function renderCss(): string
     {
@@ -45,14 +43,12 @@ class Kalion extends KalionKernel
         return app(UserSettingsCookieStore::class);
     }
 
-    public function layout(): LayoutMetrics
+    /**
+     * Layout values (theme, sidebar, spacing, styles...) resolved for the current request.
+     */
+    public function layout(): LayoutResolver
     {
-        return $this->layoutMetrics ??= new LayoutMetrics();
-    }
-
-    public function component(): ComponentAssemblerResolver
-    {
-        return $this->componentAssemblerResolver ??= new ComponentAssemblerResolver();
+        return $this->layoutResolver ??= app(LayoutResolver::class);
     }
 
     /**

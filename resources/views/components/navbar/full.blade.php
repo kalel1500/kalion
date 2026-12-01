@@ -9,7 +9,7 @@
 <x-kal::navbar>
     <x-slot:left-side>
 
-        @if(! config('kalion.layout.sidebar_disabled'))
+        @if(kalion()->layout()->sidebarEnabled())
             <x-kal::navbar.hamburger-icon/>
         @endif
 

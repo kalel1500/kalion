@@ -22,7 +22,7 @@
         <section >
             <div class="flex flex-col items-center justify-center px-6 py-8 mx-auto md:h-screen lg:py-0">
                 <a href="#" class="flex items-center mb-6 text-2xl font-semibold text-heading">
-                    <img class="w-8 h-8 mr-2" src="@viteAsset(config('kalion.layout.logo_path'))" alt="logo">
+                    <img class="w-8 h-8 mr-2" src="@viteAsset(kalion()->layout()->logoPath())" alt="logo">
                     {{ config('app.name', 'Laravel 12') }}
                 </a>
 

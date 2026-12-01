@@ -48,7 +48,7 @@ App\Providers\MenuServiceProvider::boot()
 
 ### 2. Primer acceso al menú (normalmente al pintar el layout)
 
-El primer consumidor suele ser `LayoutAppAssembler` (si `sidebar_state_per_page` está activo, para saber si colapsar el sidebar) o los componentes `<x-kal::navbar.full/>` / `<x-kal::sidebar.full/>`. Todos llaman a:
+El primer consumidor suele ser `kalion()->layout()->sidebarCollapsed()` (si `sidebar_state_per_page` está activo, para saber si colapsar el sidebar) o los componentes `<x-kal::navbar.full/>` / `<x-kal::sidebar.full/>`. Todos llaman a:
 
 ```
 kalion()->menu()                  → MenuResolver (se crea una vez por petición)
@@ -119,7 +119,7 @@ por cada item visible:
 al final: removeUselessSeparators() (al inicio, al final y consecutivos)
 ```
 
-`Sidebar::activeItem()` / `SidebarItem::activeItem()` buscan recursivamente el elemento activo. Lo usa `LayoutAppAssembler` para leer su `collapseSidebar`.
+`Sidebar::activeItem()` / `SidebarItem::activeItem()` buscan recursivamente el elemento activo. Lo usa `LayoutResolver::sidebarCollapsed()` para leer su `collapseSidebar`.
 
 **Datos dinámicos** (`callData()`): busca la key en `MenuRegistry::getData()`. Si la app no ha llamado a `define()`, también busca en `DefaultMenu::data()` (los datos del menú de ejemplo). Una key no registrada lanza `InvalidArgumentException`: es mejor fallar que pintar un menú incompleto sin avisar.
 
