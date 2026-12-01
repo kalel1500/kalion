@@ -22,13 +22,14 @@ final class NavbarDropdownItem extends MenuLink
         ?string        $route = null,
         array          $routeParams = [],
         ?string        $url = null,
+        bool           $newTab = false,
         string         $method = 'GET',
     )
     {
         $this->type   = self::ensureOneOf($type, [self::TYPE_LINK, self::TYPE_SEPARATOR], 'the navbar dropdown item "type"');
         $this->method = self::normalizeMethod($method);
 
-        parent::__construct($code, $icon, $text, $tooltip, $route, $routeParams, $url);
+        parent::__construct($code, $icon, $text, $tooltip, $route, $routeParams, $url, $newTab);
     }
 
     public function isSeparator(): bool

@@ -1,4 +1,4 @@
-@props(['dropdown', 'tooltip', 'text', 'href' => null, 'user' => false])
+@props(['dropdown', 'tooltip', 'text', 'href' => null, 'newTab' => false, 'user' => false])
 
 @php
     $hasDropdown = isset($dropdown);
@@ -10,7 +10,7 @@
         : 'mr-1 rounded-lg p-2 text-body-subtle hover:bg-neutral-tertiary-medium hover:text-heading focus:ring-4 focus:ring-gray';
 @endphp
 
-<{{ $tag }} @if($isLink) href="{{ $href }}" @else type="button" @endif
+<{{ $tag }} @if($isLink) href="{{ $href }}" @if($newTab) target="_blank" rel="noopener noreferrer" @endif @else type="button" @endif
         @if($hasDropdown)
             data-dropdown-toggle="dropdown-{{ $attributes->get('id') }}" class="{{ $itemClasses }}"
         @else

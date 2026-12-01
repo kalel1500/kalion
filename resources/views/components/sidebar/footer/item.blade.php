@@ -1,4 +1,4 @@
-@props(['href' => '#', 'method' => 'GET', 'dropdown', 'tooltip', 'id' => ''])
+@props(['href' => '#', 'method' => 'GET', 'newTab' => false, 'dropdown', 'tooltip', 'id' => ''])
 
 @php
     $isDropdown = isset($dropdown);
@@ -8,7 +8,7 @@
 
 @if(!$isDropdown)
 
-    <x-kal::_internal.menu-link :href="$href ?? '#'" :method="$method" :data-tooltip-target="$hasTooltip ? 'tooltip-'.$id : null" class="{{ $itemClasses }}">
+    <x-kal::_internal.menu-link :href="$href ?? '#'" :method="$method" :new-tab="$newTab" :data-tooltip-target="$hasTooltip ? 'tooltip-'.$id : null" class="{{ $itemClasses }}">
         {{ $slot }}
     </x-kal::_internal.menu-link>
 

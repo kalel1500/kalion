@@ -37,7 +37,7 @@
                 <x-kal::navbar.theme-toggle/>
             @else
                 <!-- {{ $item->getCode() }} -->
-                <x-kal::navbar.item :id="$item->getCode()" :text="$item->text" :tooltip="$item->tooltip" :href="$item->hasLink() ? $item->href : null" :user="$item->isUser()">
+                <x-kal::navbar.item :id="$item->getCode()" :text="$item->text" :tooltip="$item->tooltip" :href="$item->hasLink() ? $item->href : null" :new-tab="$item->newTab" :user="$item->isUser()">
                     <!-- Item icon -->
                     @if($item->isUser())
                         <x-kal::icon.user-profile class="h-8 w-8 hover:bg-gray-700 dark:hover:bg-gray-300"/>
@@ -62,18 +62,18 @@
                                     @if($subItem->isSeparator())
                                         <x-kal::navbar.dropdown.separator/>
                                     @elseif($item->dropdown->isList())
-                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method" :time="$subItem->time">
+                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method" :new-tab="$subItem->newTab" :time="$subItem->time">
                                             <x-slot:icon>
                                                 <x-kal::render-icon :icon="$subItem->icon" class="h-11 w-11"/>
                                             </x-slot:icon>
                                             {{ $subItem->text }}
                                         </x-kal::navbar.dropdown.link>
                                     @elseif($item->dropdown->isSquare())
-                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method" :text="$subItem->text">
+                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method" :new-tab="$subItem->newTab" :text="$subItem->text">
                                             <x-kal::render-icon :icon="$subItem->icon"/>
                                         </x-kal::navbar.dropdown.link>
                                     @else
-                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method">
+                                        <x-kal::navbar.dropdown.link :href="$subItem->href" :method="$subItem->method" :new-tab="$subItem->newTab">
                                             @if($subItem->icon)
                                                 <x-kal::render-icon :icon="$subItem->icon" class="size-5 mr-2"/>
                                             @endif
@@ -83,7 +83,7 @@
                                 @endforeach
 
                                 @if($item->dropdown->footer)
-                                    <x-slot:footer :href="$item->dropdown->footer->href">
+                                    <x-slot:footer :href="$item->dropdown->footer->href" :new-tab="$item->dropdown->footer->newTab">
                                         <x-kal::render-icon :icon="$item->dropdown->footer->icon"/>
                                         {{ $item->dropdown->footer->text }}
                                     </x-slot:footer>

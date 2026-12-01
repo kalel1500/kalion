@@ -35,7 +35,7 @@
 
 
     @if($isBig && isset($footer))
-        <a href="{{ $footer->attributes->get('href') ?? '#' }}" class="text-md block bg-neutral-secondary-strongest py-2 text-center font-medium text-heading hover:bg-gray-100 dark:hover:underline">
+        <a href="{{ $footer->attributes->get('href') ?? '#' }}" @if($footer->attributes->get('new-tab')) target="_blank" rel="noopener noreferrer" @endif class="text-md block bg-neutral-secondary-strongest py-2 text-center font-medium text-heading hover:bg-gray-100 dark:hover:underline">
             <div class="inline-flex items-center">
                 {{ $footer }}
             </div>

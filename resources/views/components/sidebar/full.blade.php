@@ -21,6 +21,7 @@
                     <x-kal::sidebar.footer.item
                             :href="$item->hasDropdown() ? null : $item->href"
                             :method="$item->method"
+                            :new-tab="$item->newTab"
                             :id="$item->code ?? null"
                             :tooltip="$item->tooltip ?? null"
                     >
@@ -28,7 +29,7 @@
                         @if($item->hasDropdown())
                             <x-slot:dropdown>
                                 @foreach($item->dropdownItems as $subItem)
-                                    <x-kal::sidebar.footer.subitem :href="$subItem->href" :method="$subItem->method">
+                                    <x-kal::sidebar.footer.subitem :href="$subItem->href" :method="$subItem->method" :new-tab="$subItem->newTab">
                                         <x-kal::render-icon :icon="$subItem->icon"/>
                                         {{ $subItem->text }}
                                     </x-kal::sidebar.footer.subitem>

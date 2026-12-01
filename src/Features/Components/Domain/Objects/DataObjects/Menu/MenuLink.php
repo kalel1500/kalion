@@ -34,6 +34,7 @@ abstract class MenuLink
         public ?string $route,
         public array   $routeParams,
         public ?string $url,
+        public bool    $newTab = false,
     )
     {
         if (! is_null($route) && ! is_null($url)) {

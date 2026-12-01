@@ -36,6 +36,7 @@ final class SidebarItem extends MenuLink
         ?string        $route = null,
         array          $routeParams = [],
         ?string        $url = null,
+        bool           $newTab = false,
         string         $method = 'GET',
         public ?string $counterFrom = null,
         public bool    $collapseSidebar = false,
@@ -46,7 +47,7 @@ final class SidebarItem extends MenuLink
         $this->method        = self::normalizeMethod($method);
         $this->dropdownItems = self::ensureListOf($dropdownItems, self::class, 'the sidebar item "dropdownItems"');
 
-        parent::__construct($code, $icon, $text, $tooltip, $route, $routeParams, $url);
+        parent::__construct($code, $icon, $text, $tooltip, $route, $routeParams, $url, $newTab);
     }
 
     public function isSeparator(): bool

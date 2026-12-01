@@ -155,6 +155,7 @@ public function boot(): void
 Notes:
 * Each link can point to a named route (`route` + `routeParams`) or to a URL (`url`), but not both.
 * Links with a `method` other than `GET` are rendered as a form with the CSRF token (and `@method` when needed).
+* Any link can be opened in a new tab with `newTab: true`.
 * The `text`, `shortText`, `tooltip` and `header` values are translated when the menu is rendered, so do not call `__()` inside `define()`.
 * Separators that end up at the beginning, at the end or duplicated (for example, because the items between them are hidden) are removed, and so are the sidebar dropdowns without visible items.
 * In the Blade components, the resolved menu is available with `kalion()->menu()->navbar()` and `kalion()->menu()->sidebar()`.

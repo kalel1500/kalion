@@ -8,6 +8,7 @@
     <x-kal::sidebar.item
         :href="$item->hasDropdown() ? null : $item->href"
         :method="$item->method"
+        :new-tab="$item->newTab"
         :counter="$item->hasCounter() ? $item->counter : null"
         :level="$level"
         :active="$item->active"

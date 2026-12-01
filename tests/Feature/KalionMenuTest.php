@@ -241,6 +241,34 @@ class KalionMenuTest extends TestCase
     }
 
     #[Test]
+    public function it_opens_the_links_in_a_new_tab(): void
+    {
+        KalionMenu::define(function () {
+            KalionMenu::navbar(items: [
+                KalionMenu::navbarItem(code: 'docs', text: 'Docs', url: 'https://example.com/docs', newTab: true),
+                KalionMenu::navbarItemUser(dropdown: KalionMenu::navbarDropdown(itemsFrom: 'getLinks')),
+            ]);
+            KalionMenu::sidebar(items: [
+                KalionMenu::sidebarItem(text: 'External', url: 'https://example.com/external', newTab: true),
+                KalionMenu::sidebarItem(text: 'Home', route: 'home'),
+            ]);
+        });
+
+        KalionMenu::data([
+            'getLinks' => fn() => [['text' => 'Status', 'url' => 'https://example.com/status', 'newTab' => true]],
+        ]);
+
+        $navbar  = Blade::render('<x-kal::navbar.full/>');
+        $sidebar = Blade::render('<x-kal::sidebar.full/>');
+
+        $this->assertMatchesRegularExpression('/href="https:\/\/example.com\/docs"\s+target="_blank" rel="noopener noreferrer"/', $navbar);
+        $this->assertMatchesRegularExpression('/href="https:\/\/example.com\/status"\s+target="_blank" rel="noopener noreferrer"/', $navbar);
+        $this->assertMatchesRegularExpression('/href="https:\/\/example.com\/external"\s+target="_blank" rel="noopener noreferrer"/', $sidebar);
+        $this->assertSame(2, substr_count($navbar, 'target="_blank"'));
+        $this->assertSame(1, substr_count($sidebar, 'target="_blank"'));
+    }
+
+    #[Test]
     public function it_renders_the_navbar_and_the_sidebar(): void
     {
         KalionMenu::define(function () {

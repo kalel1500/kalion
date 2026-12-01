@@ -103,6 +103,7 @@ final class KalionMenu
         ?string         $route = null,
         array           $routeParams = [],
         ?string         $url = null,
+        bool            $newTab = false,
         ?NavbarDropdown $dropdown = null,
     ): NavbarItem
     {
@@ -115,6 +116,7 @@ final class KalionMenu
             route      : $route,
             routeParams: $routeParams,
             url        : $url,
+            newTab     : $newTab,
             dropdown   : $dropdown,
         );
     }
@@ -168,6 +170,7 @@ final class KalionMenu
     }
 
     /**
+     * @param bool $newTab Open the link in a new tab (target="_blank").
      * @param string $method HTTP method. If it is not "GET", the link is rendered as a form (with CSRF token).
      */
     public static function navbarDropdownItem(
@@ -179,6 +182,7 @@ final class KalionMenu
         ?string $route = null,
         array   $routeParams = [],
         ?string $url = null,
+        bool    $newTab = false,
         string  $method = 'GET',
     ): NavbarDropdownItem
     {
@@ -192,6 +196,7 @@ final class KalionMenu
             route      : $route,
             routeParams: $routeParams,
             url        : $url,
+            newTab     : $newTab,
             method     : $method,
         );
     }
@@ -210,6 +215,7 @@ final class KalionMenu
         ?string $route = null,
         array   $routeParams = [],
         ?string $url = null,
+        bool    $newTab = false,
     ): NavbarDropdownItem
     {
         return new NavbarDropdownItem(
@@ -219,6 +225,7 @@ final class KalionMenu
             route      : $route,
             routeParams: $routeParams,
             url        : $url,
+            newTab     : $newTab,
         );
     }
 
@@ -248,6 +255,7 @@ final class KalionMenu
 
     /**
      * @param string|null $shortText Text shown when the sidebar is collapsed (the text by default).
+     * @param bool $newTab Open the link in a new tab (target="_blank").
      * @param string $method HTTP method. If it is not "GET", the link is rendered as a form (with CSRF token).
      * @param string|null $counterFrom Key of data() that returns the counter (int or null).
      * @param bool $collapseSidebar Collapse the sidebar on this page (when "kalion.layout.sidebar_state_per_page" is enabled).
@@ -262,6 +270,7 @@ final class KalionMenu
         ?string $route = null,
         array   $routeParams = [],
         ?string $url = null,
+        bool    $newTab = false,
         string  $method = 'GET',
         ?string $counterFrom = null,
         bool    $collapseSidebar = false,
@@ -278,6 +287,7 @@ final class KalionMenu
             route          : $route,
             routeParams    : $routeParams,
             url            : $url,
+            newTab         : $newTab,
             method         : $method,
             counterFrom    : $counterFrom,
             collapseSidebar: $collapseSidebar,

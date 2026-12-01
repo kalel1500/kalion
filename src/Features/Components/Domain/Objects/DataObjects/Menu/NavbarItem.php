@@ -27,13 +27,14 @@ final class NavbarItem extends MenuLink
         ?string                $route = null,
         array                  $routeParams = [],
         ?string                $url = null,
+        bool                   $newTab = false,
         public ?NavbarDropdown $dropdown = null,
         public ?string         $userInfoFrom = null,
     )
     {
         $this->type = self::ensureOneOf($type, [self::TYPE_ITEM, self::TYPE_THEME_TOGGLE, self::TYPE_USER], 'the navbar item "type"');
 
-        parent::__construct($code, $icon, $text, $tooltip, $route, $routeParams, $url);
+        parent::__construct($code, $icon, $text, $tooltip, $route, $routeParams, $url, $newTab);
     }
 
     public function isThemeToggle(): bool
