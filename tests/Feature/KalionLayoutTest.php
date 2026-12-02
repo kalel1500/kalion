@@ -8,10 +8,13 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ViewErrorBag;
 use PHPUnit\Framework\Attributes\Test;
 use Thehouseofel\Kalion\Features\Components\Infrastructure\KalionMenu;
+use Thehouseofel\Kalion\Tests\Support\CachesBladeIcons;
 use Thehouseofel\Kalion\Tests\TestCase;
 
 class KalionLayoutTest extends TestCase
 {
+    use CachesBladeIcons;
+
     protected function getPackageProviders($app)
     {
         return [

@@ -14,10 +14,13 @@ use PHPUnit\Framework\Attributes\Test;
 use Thehouseofel\Kalion\Features\Components\Domain\Objects\DataObjects\Menu\SidebarItem;
 use Thehouseofel\Kalion\Features\Components\Infrastructure\KalionMenu;
 use Thehouseofel\Kalion\Features\Components\Infrastructure\Menu\MenuRegistry;
+use Thehouseofel\Kalion\Tests\Support\CachesBladeIcons;
 use Thehouseofel\Kalion\Tests\TestCase;
 
 class KalionMenuTest extends TestCase
 {
+    use CachesBladeIcons;
+
     protected function getPackageProviders($app)
     {
         return [
