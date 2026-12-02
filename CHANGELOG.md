@@ -1,6 +1,110 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.65.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.66.0-beta.0...master)
+
+## [v0.66.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.65.0-beta.0...v0.66.0-beta.0) - 2026-12-02
+
+### Added
+
+* **Nuevo sistema de menú `KalionMenu`** (`Thehouseofel\Kalion\Features\Components\Infrastructure\KalionMenu`): los enlaces del navbar y del sidebar se definen en el `boot()` de un service provider con métodos estáticos en lugar de arrays de configuración, por lo que el IDE autocompleta y valida los parámetros:
+  * `KalionMenu::define(fn() => ...)`: define el menú llamando dentro a `KalionMenu::navbar(...)` y `KalionMenu::sidebar(...)`. Mientras la aplicación no defina su menú, el paquete muestra un menú de ejemplo.
+  * Métodos para crear los elementos:
+    * Navbar: `navbarItem()`, `navbarItemThemeToggle()`, `navbarItemUser()`, `navbarDropdown()`, `navbarDropdownItem()`, `navbarDropdownSeparator()` y `navbarDropdownFooter()`.
+    * Sidebar: `sidebarItem()` (se usa tanto para los elementos como para los de sus dropdowns y los del footer) y `sidebarSeparator()`.
+    * `userInfo(id, name, email)`: datos del usuario del dropdown del navbar.
+  * `KalionMenu::data([...])`: registra los callbacks de los datos dinámicos (reciben el elemento del menú). Los elementos los referencian por su key con `counterFrom` (contador del sidebar), `itemsFrom` (elementos del dropdown del navbar, que se añaden a los estáticos y pueden ser objetos `navbarDropdownItem()` o arrays) y `userInfoFrom` (datos del usuario; si no se indica, se usa el usuario autenticado de Kalion).
+  * `KalionMenu::visibility([...])`: indica, por el `code` de cada elemento, si se muestra (`bool` o callback que recibe el elemento y devuelve un `bool`). Si un elemento no tiene `code`, se usa el slug de su `text`. Los datos y la visibilidad se definen aparte de la estructura para que, en un futuro, el menú se pueda guardar en la base de datos solo con los códigos y los nombres de los callbacks.
+  * Los enlaces pueden apuntar a una ruta con nombre (`route` y `routeParams`) o a una URL (`url`, por ejemplo, externa), y pueden usar cualquier método HTTP con `method` (`GET`, `POST`, `PUT`, `PATCH` o `DELETE`). Los que no son `GET` se pintan como un formulario con el token CSRF   (y `@method` si hace falta). Con `newTab: true` se abren en una nueva pestaña (`target="_blank"`, añadiendo `rel="noopener noreferrer"` en los enlaces).
+  * Los textos (`text`, `shortText`, `tooltip` y `header`) se traducen con `__()` al pintar el menú, por lo que la caché no depende del idioma.
+  * Los separadores que quedan al principio, al final o duplicados (por ejemplo, al ocultar los elementos que había entre ellos) se eliminan, y los dropdowns del sidebar sin ningún elemento visible se ocultan.
+  * Se puede añadir un enlace (`route` o `url`) a los elementos del navbar que no tienen dropdown.
+* **Caché del menú:** nuevos comandos `kalion:menu-cache` y `kalion:menu-clear`, que también se ejecutan con `optimize` y `optimize:clear` de Laravel (a partir de Laravel 11.27). Solo se cachea la definición (`define()`), nunca los callbacks de `data()` y `visibility()`.
+* Nuevo método `kalion()->menu()` con el menú ya resuelto para la petición actual (`kalion()->menu()->navbar()` y `kalion()->menu()->sidebar()`). Es lo que usan los componentes `<x-kal::navbar.full/>` y `<x-kal::sidebar.full/>`, así que se pueden publicar y modificar sin importar ninguna clase.
+* Nuevos props `method` en los componentes `sidebar.item`, `sidebar.footer.item` y `sidebar.footer.subitem`, `newTab` en `navbar.item`, `navbar.dropdown.link`, `sidebar.item`, `sidebar.footer.item` y `sidebar.footer.subitem` y nuevos props `href` en `navbar.item` y `sidebar.footer.subitem` y `action` en `navbar.search-form`.
+* (stubs) Nuevo `App\Providers\MenuServiceProvider` con el menú de los ejemplos. El comando `kalion:start` lo copia y lo añade a `bootstrap/providers.php`.
+* **Layout unificado en `kalion()->layout()`** (`Thehouseofel\Kalion\Features\Components\Infrastructure\Layout\LayoutResolver`): reúne lo que antes estaba repartido entre `LayoutMetrics` y `LayoutAppAssembler` y resuelve los valores del layout para la petición actual (a partir de la configuración `kalion.layout`, la cookie de preferencias del usuario y el menú), para que los componentes no tengan lógica y se puedan publicar sin importar ninguna clase:
+  * Página: `headTitle(?string $title)` (el nombre de la aplicación por defecto).
+  * Tema: `theme()` (el `ThemeVo` elegido por el usuario o el de `kalion.layout.default_theme`).
+  * Sidebar: `sidebarEnabled()` y `sidebarCollapsed()` (según el `collapseSidebar` del elemento activo del menú si `sidebar_state_per_page` está activo o, si no, según el estado guardado por el usuario).
+  * Espaciado: `navbarHeight()`, `mainGap()` y `navbarTitleSpacingClass()`.
+  * Secciones y assets: `showFooter()`, `showDebugMainBorder()`, `logoPath()` y `faviconPath()`.
+  * Estilos: `getShadowClasses()` y `getRoundedClass()`.
+* Nueva configuración `kalion.layout.main_gap` (`KALION_LAYOUT_MAIN_GAP`, por defecto `20`) con el espacio entre el navbar y el contenido. Acepta un número (píxeles) o una longitud CSS (por ejemplo, `1.5rem`) y se puede sobrescribir en cada página con el nuevo prop `mainGap` del componente `layout.app` (`<x-kal::layout.app :main-gap="0">`).
+
+### Changed
+
+* **Nuevo sistema de menú `KalionMenu`:**
+  * (breaking) Se ha eliminado la configuración `config/kalion_links.php` (y su tag de publicación `kalion-config-links`).
+  * (breaking) Se han eliminado la clase `BaseLayoutData`, su interfaz `LayoutData` y la configuración `kalion.layout.data_provider` (`KALION_LAYOUT_DATA_PROVIDER`). Los datos dinámicos se registran ahora con `KalionMenu::data()`.
+  * (breaking) Se han sustituido los DTO y colecciones de `DataObjects\Navbar`, `DataObjects\Sidebar` y `DataObjects\Layout\UserInfoDto` por las clases de `Thehouseofel\Kalion\Features\Components\Domain\Objects\DataObjects\Menu` (`Navbar`, `NavbarItem`, `NavbarDropdown`, `NavbarDropdownItem`, `Sidebar`, `SidebarItem` y `UserInfo`).
+  * (breaking) Se han eliminado los assemblers `NavbarFullAssembler` y `SidebarFullAssembler` (y los métodos `kalion()->component()->navbarFull()` y `kalion()->component()->sidebarFull()`). Se sustituyen por `kalion()->menu()`.
+  * (breaking) Cambios en las keys de los enlaces (ahora son parámetros con nombre en `camelCase`):
+    * `route_name` => `route` y `route_params` => `routeParams`.
+    * `short_text` => `shortText`.
+    * `is_post` => `method` (`'POST'`). Ahora se puede usar en todos los enlaces, no solo en los del dropdown del navbar.
+    * `is_theme_toggle`, `is_user` e `is_separator` => métodos `navbarItemThemeToggle()`, `navbarItemUser()`, `navbarDropdownSeparator()` y `sidebarSeparator()`.
+    * `is_list` e `is_square` => `style` (`KalionMenu::DROPDOWN_STYLE_NORMAL`, `KalionMenu::DROPDOWN_STYLE_LIST` o `KalionMenu::DROPDOWN_STYLE_SQUARE`).
+    * `search.show` y `search.route` => `search` y `searchRoute`.
+    * Sidebar: `dropdown` => `dropdownItems`, `counter_action` => `counterFrom` y `collapsed` => `collapseSidebar`.
+    * Navbar: `get_data_action` => `itemsFrom` en los dropdowns y `userInfoFrom` en el elemento del usuario (antes era el `getUserInfo` del dropdown).
+  * (breaking) El prop `is_post` del componente `navbar.dropdown.link` pasa a ser `method`.
+  * (breaking) (stubs) Se ha eliminado `Src\Shared\Domain\Support\AppLayoutData` y la copia de `config/kalion_links.php` del comando `kalion:start`. Los pasos de la instalación se han renumerado.
+* La página activa (para el colapso del sidebar con `sidebar_state_per_page` y la apertura de los dropdowns) se calcula de forma recursiva en todos los niveles del sidebar. Antes solo se miraba el primer nivel de los dropdowns.
+* **Layout unificado en `kalion()->layout()`:**
+  * (breaking) Se han eliminado `ComponentAssemblerResolver` (y con él `kalion()->component()`), `LayoutAppAssembler` y `LayoutAppDto`.
+  * (breaking) `kalion()->layout()` devuelve ahora un `LayoutResolver` en lugar de `LayoutMetrics` (`Thehouseofel\Kalion\Core\Infrastructure\Utilities\Internal\LayoutMetrics`, eliminada). Sus métodos y constantes (`NAVBAR_HEIGHT`, `NAVBAR_TITLE_SPACING` y `ROUNDED_VARIANTS`) se mantienen.
+  * (breaking) El prop `flush` del componente `layout.app` se sustituye por `mainGap` (`:flush="true"` equivale a `:main-gap="0"`).
+  * Los componentes (`layout.app`, `layout.guest`, `navbar.full`, `navbar.brand` y `navbar.theme-toggle`) ya no leen directamente `config('kalion.layout.*')` ni `kalion()->userSettings()`, sino `kalion()->layout()`.
+
+### Fixed
+
+* El buscador del navbar no usaba la ruta configurada (siempre enviaba a `#`).
+* Los elementos de los dropdowns del footer del sidebar no tenían enlace (siempre era `#`).
+* Con el sidebar colapsado, los elementos sin `shortText` se quedaban sin texto. Ahora se usa el `text`.
+* El componente `render-icon` fallaba si no recibía ningún icono. Ahora no pinta nada.
+* Con el sidebar desactivado (`kalion.layout.sidebar_disabled`), el `<html>` recibía la clase `sc` (sidebar colapsado) si el usuario lo tenía colapsado.
+
+### Migration notes
+
+* **Menú:** pasa el contenido de `config/kalion_links.php` a un service provider (por ejemplo, `App\Providers\MenuServiceProvider`, registrado en `bootstrap/providers.php`) y elimina el archivo de configuración. Ejemplo:
+  ```php
+  use Thehouseofel\Kalion\Features\Components\Infrastructure\KalionMenu;
+
+  public function boot(): void
+  {
+      KalionMenu::define(function () {
+          KalionMenu::navbar(items: [
+              KalionMenu::navbarItemThemeToggle(),
+              KalionMenu::navbarItemUser(dropdown: KalionMenu::navbarDropdown(items: [
+                  KalionMenu::navbarDropdownItem(icon: 'heroicon-s-arrow-left-end-on-rectangle', text: 'Log Out', route: 'logout', method: 'POST'),
+              ])),
+          ]);
+
+          KalionMenu::sidebar(items: [
+              KalionMenu::sidebarItem(icon: 'heroicon-s-home', text: 'Home', route: 'home'),
+              KalionMenu::sidebarItem(icon: 'heroicon-s-inbox', text: 'Messages', route: 'messages', counterFrom: 'getMessageCounter'),
+              KalionMenu::sidebarSeparator(),
+          ]);
+      });
+
+      KalionMenu::data([
+          'getMessageCounter' => fn() => 5,
+      ]);
+  }
+  ```
+* **Datos dinámicos:** pasa los métodos de tu `AppLayoutData` a `KalionMenu::data()` (con la misma key que usas en `counterFrom`, `itemsFrom` o `userInfoFrom`), elimina la clase y quita `kalion.layout.data_provider` de tu `config/kalion.php` (y `KALION_LAYOUT_DATA_PROVIDER` del `.env`).
+  * Los callbacks de `itemsFrom` devuelven un array de `KalionMenu::navbarDropdownItem(...)` (o de arrays con sus parámetros) en lugar de una `NavbarItemCollection`.
+  * Los callbacks de `userInfoFrom` devuelven `KalionMenu::userInfo(...)`, un array (`id`, `name`, `email`) o `null`. Si usabas el `getUserInfo` por defecto, no hace falta indicar nada.
+* **Componentes publicados:** si tienes publicados `navbar/full`, `sidebar/full` o `sidebar/item-auto`, vuelve a publicarlos o cambia `kalion()->component()->navbarFull()->fromProps(...)`/`sidebarFull()` por `kalion()->menu()->navbar()`/`sidebar()` y adapta las propiedades a las nuevas clases. Si usas `<x-kal::navbar.dropdown.link :is_post="true">`, cámbialo por `method="POST"`.
+* **Caché:** si ejecutas `php artisan optimize` en el despliegue, el menú se cachea automáticamente. No llames a `__()` dentro de `define()`, ya que los textos se traducen al pintar el menú.
+* **Layout:**
+  * Cambia `:flush="true"` por `:main-gap="0"` en tus páginas. Si quieres otro espacio por defecto en todas las páginas, usa `kalion.layout.main_gap` (`KALION_LAYOUT_MAIN_GAP`).
+  * Si tienes publicado `layout/app`, vuelve a publicarlo o sustituye `$data = kalion()->component()->layoutApp()->fromProps(...)` por `$layout = kalion()->layout()`:
+    * `$data->headTitle` => `$layout->headTitle($headTitle)` y `$data->flush` => `$layout->mainGap($mainGap)`.
+    * `$data->darkMode`, `$data->dataTheme` y `$data->colorTheme` => `$layout->theme()->isDark()`, `$layout->theme()->getDataTheme()` y `$layout->theme()->value`.
+    * `$data->sidebarEnabled` y `$data->sidebarCollapsed` => `$layout->sidebarEnabled()` y `$layout->sidebarCollapsed()`.
+    * `$data->isFromPackage`, `$data->navbarTitle` y `$data->pageData` => los props `$package`, `$navbarTitle` y `$pageData`.
+  * Si tipabas el resultado de `kalion()->layout()` como `LayoutMetrics`, cámbialo por `LayoutResolver`.
 
 ## [v0.65.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.64.0-beta.0...v0.65.0-beta.0) - 2026-11-23
 
