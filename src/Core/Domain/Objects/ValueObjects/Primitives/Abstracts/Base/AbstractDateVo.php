@@ -124,6 +124,11 @@ abstract class AbstractDateVo extends AbstractValueObject
         return new static($date, $tz);
     }
 
+    public static function now(): static
+    {
+        return new static(CarbonImmutable::now());
+    }
+
     /**
      * Returns a new instance converted to the given timezone (the instant does not change).
      */
