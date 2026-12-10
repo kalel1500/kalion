@@ -160,7 +160,7 @@ abstract class AbstractDateVo extends AbstractValueObject
     }
 
     /**
-     * Keeps the timezone of the instance.
+     * @return DateNullVo
      */
     public function toNull()
     {
@@ -169,7 +169,7 @@ abstract class AbstractDateVo extends AbstractValueObject
     }
 
     /**
-     * Keeps the timezone of the instance.
+     * @return DateVo
      */
     public function toNotNull()
     {
