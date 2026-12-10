@@ -10,8 +10,8 @@ use DateTimeZone;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Parameters\DateFormat;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\DateNullVo;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\DateVo;
+use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\DateTimeNullVo;
+use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\DateTimeVo;
 use Thehouseofel\Kalion\Core\Domain\Support\DateHelper;
 use Throwable;
 
@@ -37,8 +37,8 @@ use Throwable;
  */
 abstract class AbstractDateTimeVo extends AbstractValueObject
 {
-    protected const CLASS_REQUIRED = DateVo::class;
-    protected const CLASS_NULLABLE = DateNullVo::class;
+    protected const CLASS_REQUIRED = DateTimeVo::class;
+    protected const CLASS_NULLABLE = DateTimeNullVo::class;
 
     /**
      * Formats allowed by `from()`. The first one is the storage format (`toDb()`).
@@ -165,7 +165,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
     }
 
     /**
-     * @return DateNullVo
+     * @return DateTimeNullVo
      */
     public function toNull()
     {
@@ -174,7 +174,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
     }
 
     /**
-     * @return DateVo
+     * @return DateTimeVo
      */
     public function toNotNull()
     {

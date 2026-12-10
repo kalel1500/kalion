@@ -13,8 +13,8 @@ use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\KalionReflectionException;
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\SnapshotDiff;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Parameters\DateFormat;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\DateNullVo;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\DateVo;
+use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\DateTimeNullVo;
+use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\DateTimeVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimeNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimestampNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimestampVo;
@@ -24,7 +24,7 @@ use Thehouseofel\Kalion\Tests\Support\Contexts\Shared\Domain\Objects\DataObjects
 use Thehouseofel\Kalion\Tests\Support\Contexts\Shared\Domain\Objects\Entities\ScheduleEntity;
 use PHPUnit\Framework\TestCase;
 
-class DateVoTest extends TestCase
+class DateTimeVoTest extends TestCase
 {
     private const ELOQUENT = '2026-03-29T02:30:00.000000Z'; // Eloquent toArray() (UTC)
     private const LOCAL    = '2026-03-29 04:30:00.000000';  // Same instant in Europe/Madrid (CEST, +02:00)
@@ -75,7 +75,7 @@ class DateVoTest extends TestCase
 
         $this->assertSame('America/New_York', $carbon->getTimezone()->getName());
         $this->assertSame('2026-03-29 04:30:00', $vo->toDatetimeYMD());
-        $this->assertSame('2026-03-29 04:30:00', (new DateVo(new DateTimeImmutable(self::ELOQUENT)))->toDatetimeYMD());
+        $this->assertSame('2026-03-29 04:30:00', (new DateTimeVo(new DateTimeImmutable(self::ELOQUENT)))->toDatetimeYMD());
     }
 
     public function test_constructor_rejects_null_in_required_vos(): void
@@ -101,7 +101,7 @@ class DateVoTest extends TestCase
     public function test_from_local_non_existent_wall_time_is_accepted_and_moved_forward(): void
     {
         // 02:30 does not exist in Europe/Madrid on 2026-03-29: like PHP/Carbon, it is moved forward to 03:30 CEST
-        $vo = DateVo::from('2026-03-29 02:30:00');
+        $vo = DateTimeVo::from('2026-03-29 02:30:00');
 
         $this->assertSame('2026-03-29 03:30:00', $vo->toDatetimeYMD());
         $this->assertSame('2026-03-29T01:30:00+00:00', $vo->utc()->toIso8601String());
@@ -109,7 +109,7 @@ class DateVoTest extends TestCase
 
     public function test_from_local_ambiguous_wall_time_is_accepted(): void
     {
-        $this->assertSame('2026-10-25 02:30:00', DateVo::from('2026-10-25 02:30:00')->toDatetimeYMD());
+        $this->assertSame('2026-10-25 02:30:00', DateTimeVo::from('2026-10-25 02:30:00')->toDatetimeYMD());
     }
 
     public function test_from_mixed_hydration_is_coherent(): void
@@ -162,9 +162,9 @@ class DateVoTest extends TestCase
     public function test_from_with_custom_formats(): void
     {
         // d/m/Y must never be interpreted as m/d/Y
-        $this->assertSame('2026-11-05 10:00:00', DateNullVo::from('05/11/2026 10:00:00', [DateFormat::datetime_DMY_slash->value])->toDatetimeYMD());
-        $this->assertSame('2026-11-18 10:00:00', DateNullVo::from('18/11/2026 10:00:00', [DateFormat::datetime_DMY_slash->value])->toDatetimeYMD());
-        $this->assertSame('2026-11-18 00:00:00', DateVo::from('2026-11-18', [DateFormat::date_YMD->value])->toDatetimeYMD());
+        $this->assertSame('2026-11-05 10:00:00', DateTimeNullVo::from('05/11/2026 10:00:00', [DateFormat::datetime_DMY_slash->value])->toDatetimeYMD());
+        $this->assertSame('2026-11-18 10:00:00', DateTimeNullVo::from('18/11/2026 10:00:00', [DateFormat::datetime_DMY_slash->value])->toDatetimeYMD());
+        $this->assertSame('2026-11-18 00:00:00', DateTimeVo::from('2026-11-18', [DateFormat::date_YMD->value])->toDatetimeYMD());
     }
 
     public function test_from_custom_formats_replace_the_default_formats(): void
@@ -172,13 +172,13 @@ class DateVoTest extends TestCase
         $this->expectException(InvalidValueException::class);
         $this->expectExceptionMessage('Needle formats: <d/m/Y H:i:s>');
 
-        DateNullVo::from('2026-11-05 10:00:00', [DateFormat::datetime_DMY_slash->value]);
+        DateTimeNullVo::from('2026-11-05 10:00:00', [DateFormat::datetime_DMY_slash->value]);
     }
 
     public function test_from_rejects_values_with_other_formats(): void
     {
         $this->expectException(InvalidValueException::class);
-        DateNullVo::from('2026-11-05 10:00:00', [DateFormat::datetime_DMY_slash->value]);
+        DateTimeNullVo::from('2026-11-05 10:00:00', [DateFormat::datetime_DMY_slash->value]);
     }
 
     public function test_from_rejects_values_not_matching_the_default_formats(): void
@@ -217,7 +217,7 @@ class DateVoTest extends TestCase
         $this->assertSame('2026-03-29 04:30:00', TimestampVo::parse('2026-03-28T22:30:00-04:00')->toDatetimeYMD());
         $this->assertSame('2026-03-29 04:30:00', TimestampVo::parse('2026-03-29 04:30')->toDatetimeYMD());
         $this->assertSame('2026-03-29 04:30:00', TimestampVo::parse(self::ELOQUENT)->toDatetimeYMD());
-        $this->assertSame('2026-03-29 00:00:00', DateVo::parse('29 March 2026')->toDatetimeYMD());
+        $this->assertSame('2026-03-29 00:00:00', DateTimeVo::parse('29 March 2026')->toDatetimeYMD());
         $this->assertSame('Europe/Madrid', TimestampVo::parse(self::ELOQUENT)->value->getTimezone()->getName());
     }
 
@@ -323,14 +323,14 @@ class DateVoTest extends TestCase
 
     public function test_to_null_and_to_not_null_keep_the_timezone(): void
     {
-        $vo = DateVo::from('05/11/2026 10:00:00', [DateFormat::datetime_DMY_slash->value])->utc();
+        $vo = DateTimeVo::from('05/11/2026 10:00:00', [DateFormat::datetime_DMY_slash->value])->utc();
 
         $nullable = $vo->toNull();
-        $this->assertInstanceOf(DateNullVo::class, $nullable);
+        $this->assertInstanceOf(DateTimeNullVo::class, $nullable);
         $this->assertSame('2026-11-05 09:00:00', $nullable->toDatetimeYMD());
 
         $required = $nullable->toNotNull();
-        $this->assertInstanceOf(DateVo::class, $required);
+        $this->assertInstanceOf(DateTimeVo::class, $required);
         $this->assertSame('2026-11-05 09:00:00', $required->toDatetimeYMD());
         $this->assertSame('UTC', $required->value->getTimezone()->getName());
     }
@@ -445,7 +445,7 @@ class DateVoTest extends TestCase
             'storage format'          => ['kalion.dates.serialization_format' => 'Y-m-d H:i:s'],
         ];
 
-        $classes = [DateVo::class, DateNullVo::class, TimestampVo::class, TimestampNullVo::class, TimeVo::class, TimeNullVo::class];
+        $classes = [DateTimeVo::class, DateTimeNullVo::class, TimestampVo::class, TimestampNullVo::class, TimeVo::class, TimeNullVo::class];
 
         $cases = [];
         foreach ($configs as $configName => $config) {
@@ -508,13 +508,13 @@ class DateVoTest extends TestCase
         $date = new DateTimeImmutable(self::ELOQUENT);
 
         $this->assertSame(self::LOCAL, TimestampVo::from($date, tz: 'Asia/Tokyo')->toDb());
-        $this->assertSame('2026-03-29 04:30:00', DateVo::from($date)->toDb());
+        $this->assertSame('2026-03-29 04:30:00', DateTimeVo::from($date)->toDb());
         $this->assertSame('04:30:00', TimeVo::from($date)->toDb());
         $this->assertNull(TimestampNullVo::from(null)->toDb());
 
         // The storage format is read back by from()
         $this->assertTrue(TimestampVo::from(TimestampVo::from($date)->toDb())->eq($date));
-        $this->assertTrue(DateVo::from(DateVo::from($date)->toDb())->eq($date));
+        $this->assertTrue(DateTimeVo::from(DateTimeVo::from($date)->toDb())->eq($date));
     }
 
     // ---------------------------------------------------------------------------------------------------------------
