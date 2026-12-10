@@ -35,7 +35,7 @@ use Throwable;
  *
  * @mixin CarbonImmutable
  */
-abstract class AbstractDateVo extends AbstractValueObject
+abstract class AbstractDateTimeVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = DateVo::class;
     protected const CLASS_NULLABLE = DateNullVo::class;

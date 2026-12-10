@@ -21,7 +21,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\Attributes\DisableReflec
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\AbstractId;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base\AbstractArrayVo;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base\AbstractDateVo;
+use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base\AbstractDateTimeVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base\AbstractBoolVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base\AbstractFloatVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base\AbstractIntVo;
@@ -107,7 +107,7 @@ trait ReflectionResolvable
         $isVo              = ! $classIsNull && is_a($class, class: AbstractValueObject::class, allow_string: true);
         $isArray           = ! $classIsNull && is_a($class, class: ArrayConvertible::class, allow_string: true);
         $isArrayResolvable = ! $classIsNull && is_a($class, class: ArrayResolvable::class, allow_string: true);
-        $isDateVo          = ! $classIsNull && is_a($class, class: AbstractDateVo::class, allow_string: true);
+        $isDateVo          = ! $classIsNull && is_a($class, class: AbstractDateTimeVo::class, allow_string: true);
 
         $makeMethod = match (true) {
             $classIsNull                   => null,
@@ -429,7 +429,7 @@ trait ReflectionResolvable
         $props = $this->props();
         foreach ($props as $key => $value) {
             $property = property_exists($this, (string)$key) ? ($this->{$key} ?? null) : null;
-            if ($property instanceof AbstractDateVo) {
+            if ($property instanceof AbstractDateTimeVo) {
                 $props[$key] = $property->toDb();
             }
         }
