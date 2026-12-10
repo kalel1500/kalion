@@ -24,17 +24,6 @@ use Throwable;
 
 class ExceptionHandler
 {
-
-    /**
-     * @deprecated Use the static method "handle" directly. Will be removed in v0.45.0-beta.0
-     */
-    public static function getUsingCallback(): callable
-    {
-        return function (Exceptions $exceptions) {
-            static::handle($exceptions);
-        };
-    }
-
     /**
      * Internamente Laravel primero llama al render()
      *
