@@ -28,7 +28,7 @@ class SystemProcessInspector
             '-NonInteractive',
             '-Command',
             '"Get-CimInstance Win32_Process -Filter \\"Name=\'php.exe\'\\" |',
-            'Where-Object { $_.CommandLine -match \'(?i)artisan\' -and $_.CommandLine -match ([regex]::Escape(\'' . $service->translate() . '\')) } |',
+            'Where-Object { $_.CommandLine -match \'(?i)artisan\' -and $_.CommandLine -match ([regex]::Escape(\'' . $service->label() . '\')) } |',
             'Select-Object -ExpandProperty ProcessId | Out-String"',
         ];
 
@@ -40,7 +40,7 @@ class SystemProcessInspector
     {
         // Linux/macOS: ps -> grep php -> grep artisan -> grep servicio (literal, -F) -> solo PID
         // Nota: el encadenado evita que 'grep' se detecte a sí mismo.
-        $bash = 'ps -eo pid,args --no-headers | grep -i -- "php" | grep -i -- "artisan" | grep -F -i -- "' . $service->translate() . '" | awk \'{print $1}\'';
+        $bash = 'ps -eo pid,args --no-headers | grep -i -- "php" | grep -i -- "artisan" | grep -F -i -- "' . $service->label() . '" | awk \'{print $1}\'';
 
         // Ejecutamos en bash -lc para respetar tuberías y variables
         return 'bash -lc ' . escapeshellarg($bash);
