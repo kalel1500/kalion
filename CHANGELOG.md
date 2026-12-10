@@ -1,6 +1,12 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.66.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.66.1-beta.0...master)
+
+## [v0.66.1-beta.0](https://github.com/kalel1500/kalion/compare/v0.66.0-beta.0...v0.66.1-beta.0) - 2026-12-10
+
+### Added
+
+* Nuevo método `now` en la clase `AbstractDateVo` para poder crear una nueva instancia con la fecha actual.
 
 ## [v0.66.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.65.0-beta.0...v0.66.0-beta.0) - 2026-12-02
 
