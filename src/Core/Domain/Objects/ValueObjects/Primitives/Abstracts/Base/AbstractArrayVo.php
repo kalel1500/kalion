@@ -11,6 +11,10 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
 
+/**
+ * @method ArrayVo toNotNull()
+ * @method ArrayNullVo toNull()
+ */
 abstract class AbstractArrayVo extends AbstractValueObject implements ArrayAccess, IteratorAggregate
 {
     protected const CLASS_REQUIRED = ArrayVo::class;

@@ -9,6 +9,10 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Ba
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimeNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimeVo;
 
+/**
+ * @method TimeVo toNotNull()
+ * @method TimeNullVo toNull()
+ */
 abstract class AbstractTimeVo extends AbstractDateVo
 {
     protected const CLASS_REQUIRED = TimeVo::class;

@@ -9,6 +9,10 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Ba
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\UnsignedIntNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\UnsignedIntVo;
 
+/**
+ * @method UnsignedIntVo toNotNull()
+ * @method UnsignedIntNullVo toNull()
+ */
 abstract class AbstractUnsignedIntVo extends AbstractIntVo
 {
     protected const CLASS_REQUIRED = UnsignedIntVo::class;

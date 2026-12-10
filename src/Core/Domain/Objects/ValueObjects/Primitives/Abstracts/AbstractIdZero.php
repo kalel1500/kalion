@@ -7,6 +7,10 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstra
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IdZeroNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IdZeroVo;
 
+/**
+ * @method IdZeroVo toNotNull()
+ * @method IdZeroNullVo toNull()
+ */
 abstract class AbstractIdZero extends AbstractId
 {
     protected const CLASS_REQUIRED = IdZeroVo::class;

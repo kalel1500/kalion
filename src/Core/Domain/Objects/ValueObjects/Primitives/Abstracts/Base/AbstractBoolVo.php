@@ -9,6 +9,10 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\BoolNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\BoolVo;
 
+/**
+ * @method BoolVo toNotNull()
+ * @method BoolNullVo toNull()
+ */
 abstract class AbstractBoolVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = BoolVo::class;

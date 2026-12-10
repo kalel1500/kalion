@@ -10,6 +10,10 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Ba
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IdNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IdVo;
 
+/**
+ * @method IdVo toNotNull()
+ * @method IdNullVo toNull()
+ */
 abstract class AbstractId extends AbstractIntVo
 {
     protected const CLASS_REQUIRED = IdVo::class;

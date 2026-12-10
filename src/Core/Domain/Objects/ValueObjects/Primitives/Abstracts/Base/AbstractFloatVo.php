@@ -8,6 +8,10 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\FloatNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\FloatVo;
 
+/**
+ * @method FloatVo toNotNull()
+ * @method FloatNullVo toNull()
+ */
 abstract class AbstractFloatVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = FloatVo::class;

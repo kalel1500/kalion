@@ -10,6 +10,10 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\JsonNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\JsonVo;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 
+/**
+ * @method JsonVo toNotNull()
+ * @method JsonNullVo toNull()
+ */
 abstract class AbstractJsonVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = JsonVo::class;

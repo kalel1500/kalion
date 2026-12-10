@@ -8,6 +8,10 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IntNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IntVo;
 
+/**
+ * @method IntVo toNotNull()
+ * @method IntNullVo toNull()
+ */
 abstract class AbstractIntVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = IntVo::class;
