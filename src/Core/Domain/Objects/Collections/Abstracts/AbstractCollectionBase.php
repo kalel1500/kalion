@@ -64,7 +64,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
             return self::$typeCache[$className];
         }
 
-        if (is_subclass_of($className, AbstractCollectionAny::class)) {
+        if (is_a($className, class: Collection::class, allow_string: true)) {
             return self::$typeCache[$className] = null;
         }
 
