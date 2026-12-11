@@ -118,10 +118,12 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
 
     private function newCollection(array $data): Collection
     {
-        return match (true) {
-            ! $this->isInstanceOfRelatable() => Collection::fromArray($data),
-            default                          => Collection::fromArray($data, $this->with, $this->isFull),
-        };
+        if ($this->isInstanceOfRelatable()) {
+            /** @var Relatable $this */
+            return Collection::fromArray($data, $this->with, $this->isFull);
+        }
+
+        return Collection::fromArray($data);
     }
 
     /**
