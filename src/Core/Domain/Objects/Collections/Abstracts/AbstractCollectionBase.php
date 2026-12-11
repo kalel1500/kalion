@@ -36,9 +36,6 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
 
     private static array $typeCache = [];
 
-    /** @var null|string */
-    protected const ITEM_TYPE = null;
-
     protected $items;
 
     protected bool    $shouldSkipValidation;
@@ -71,20 +68,14 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
 
             $ref = new ReflectionClass(static::class); // REFLECTION - cached
 
-            // Opción 1: Atributo #[CollectionOf(SomeClass::class)]
+            // Atributo #[CollectionOf(SomeClass::class)]
             $attributes = $ref->getAttributes(CollectionOf::class);
             if (! empty($attributes)) {
                 self::$typeCache[$className] = $attributes[0]->newInstance()->class;
                 return self::$typeCache[$className];
             }
 
-            // Opción 2: Constante ITEM_TYPE en la clase hija
-            if (! is_null(static::ITEM_TYPE)) {
-                self::$typeCache[$className] = static::ITEM_TYPE;
-                return self::$typeCache[$className];
-            }
-
-            throw new RequiredDefinitionException(sprintf('Collection %s must define either #[CollectionOf(...)] or const ITEM_TYPE', static::class));
+            throw new RequiredDefinitionException(sprintf('Collection %s must define #[CollectionOf(...)]', static::class));
         }
 
         return self::$typeCache[$className];
