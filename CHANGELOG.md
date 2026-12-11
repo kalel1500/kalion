@@ -1,6 +1,30 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.66.1-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.67.0-beta.0...master)
+
+## [v0.67.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.66.1-beta.0...v0.67.0-beta.0) - 2026-12-11
+
+### Added
+
+* Nuevos ValueObjects de fecha `DateVo` y `DateNullVo` (con su clase abstracta `AbstractDateVo`) que solo aceptan el formato `Y-m-d` (`DateFormat::date_YMD`).
+
+### Changed
+
+* (breaking) Se renombra la interfaz `Translatable` a `Labelable` y el trait `HasTranslations` a `HasLabels`.
+* (breaking) Se renombra los ValueObjects de fecha y hora:
+  * `AbstractDateVo` (`Primitives\Abstracts\Base`) => `AbstractDateTimeVo`.
+  * `DateVo` => `DateTimeVo` y `DateNullVo` => `DateTimeNullVo` (los nombres `DateVo` y `DateNullVo` los usan ahora los nuevos VOs de solo fecha).
+* (breaking) Se renombra el helper `collect_any()` a `kcollect()`.
+* (breaking) Se elimina la clase deprecada `AbstractBaseEnumVo` y con ella `AbstractEnumVo` y `AbstractEnumNullVo`. Hay que usar los enums nativos de PHP.
+* (breaking) Se elimina el método deprecado `ExceptionHandler::getUsingCallback()`. Hay que usar directamente el método estático `ExceptionHandler::handle()`.
+
+### Migration notes
+
+* Si usabas `DateVo` o `DateNullVo` para fechas con hora, sustitúyelos por `DateTimeVo` y `DateTimeNullVo` (y `AbstractDateVo` por `AbstractDateTimeVo`). Los nuevos `DateVo` y `DateNullVo` solo admiten `Y-m-d`.
+* Sustituye `Translatable` por `Labelable` y `HasTranslations` por `HasLabels`. Cambia las llamadas al metodo `translate()` por `label()`.
+* Sustituye `collect_any()` por `kcollect()`.
+* Sustituye `AbstractEnumVo`, `AbstractEnumNullVo` y `AbstractBaseEnumVo` por enums nativos de PHP.
+* Sustituye `ExceptionHandler::getUsingCallback()` por `ExceptionHandler::handle()`.
 
 ## [v0.66.1-beta.0](https://github.com/kalel1500/kalion/compare/v0.66.0-beta.0...v0.66.1-beta.0) - 2026-12-10
 
