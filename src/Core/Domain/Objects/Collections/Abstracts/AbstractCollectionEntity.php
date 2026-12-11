@@ -24,14 +24,6 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
      */
     protected ?PaginationDataDto $paginationData = null;
 
-    /**
-     * @return AbstractEntity|null
-     */
-    public function first(?callable $callback = null, $default = null): mixed
-    {
-        return parent::first(...func_get_args());
-    }
-
     public function jsonSerialize(): array
     {
         if (is_null($this->paginationData)) {

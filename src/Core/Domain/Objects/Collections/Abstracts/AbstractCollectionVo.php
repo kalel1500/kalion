@@ -8,14 +8,6 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 
 abstract class AbstractCollectionVo extends AbstractCollectionBase
 {
-    /**
-     * @return AbstractValueObject|null
-     */
-    public function first(?callable $callback = null, $default = null): mixed
-    {
-        return parent::first(...func_get_args());
-    }
-
     public function firstValue()
     {
         return $this->first()?->value;
