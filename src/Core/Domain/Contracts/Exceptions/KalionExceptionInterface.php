@@ -1,6 +1,6 @@
 <?php
 
-namespace Thehouseofel\Kalion\Core\Domain\Exceptions\Contracts;
+namespace Thehouseofel\Kalion\Core\Domain\Contracts\Exceptions;
 
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\ExceptionContextDto;
 

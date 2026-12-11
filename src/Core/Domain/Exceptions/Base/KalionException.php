@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Core\Domain\Exceptions\Base;
 
 use Exception;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Exceptions\KalionExceptionInterface;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Concerns\KalionExceptionBehavior;
-use Thehouseofel\Kalion\Core\Domain\Exceptions\Contracts\KalionExceptionInterface;
 use Throwable;
 
 class KalionException extends Exception implements KalionExceptionInterface

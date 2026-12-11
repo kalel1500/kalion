@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use Thehouseofel\Kalion\Core\Domain\Contracts\Exceptions\KalionExceptionInterface;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\AbortException;
-use Thehouseofel\Kalion\Core\Domain\Exceptions\Contracts\KalionExceptionInterface;
 use Thehouseofel\Kalion\Core\Domain\KalionKernel;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\CollectionAny;
 

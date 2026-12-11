@@ -7,8 +7,8 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\DataObjects;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Exceptions\KalionExceptionInterface;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Base\KalionHttpException;
-use Thehouseofel\Kalion\Core\Domain\Exceptions\Contracts\KalionExceptionInterface;
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\Attributes\DisableReflection;
 use Throwable;
 

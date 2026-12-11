@@ -6,8 +6,8 @@ namespace Thehouseofel\Kalion\Core\Domain\Exceptions\Base;
 
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Exceptions\KalionExceptionInterface;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Concerns\KalionExceptionBehavior;
-use Thehouseofel\Kalion\Core\Domain\Exceptions\Contracts\KalionExceptionInterface;
 use Throwable;
 
 class KalionHttpException extends RuntimeException implements KalionExceptionInterface, HttpExceptionInterface
