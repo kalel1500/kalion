@@ -60,25 +60,21 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     {
         $className = static::class;
 
-        if (! array_key_exists($className, self::$typeCache)) {
-            if (is_subclass_of($className, AbstractCollectionAny::class)) {
-                self::$typeCache[$className] = null;
-                return self::$typeCache[$className];
-            }
-
-            $ref = new ReflectionClass(static::class); // REFLECTION - cached
-
-            // Atributo #[CollectionOf(SomeClass::class)]
-            $attributes = $ref->getAttributes(CollectionOf::class);
-            if (! empty($attributes)) {
-                self::$typeCache[$className] = $attributes[0]->newInstance()->class;
-                return self::$typeCache[$className];
-            }
-
-            throw new RequiredDefinitionException(sprintf('Collection %s must define #[CollectionOf(...)]', static::class));
+        if (array_key_exists($className, self::$typeCache)) {
+            return self::$typeCache[$className];
         }
 
-        return self::$typeCache[$className];
+        if (is_subclass_of($className, AbstractCollectionAny::class)) {
+            return self::$typeCache[$className] = null;
+        }
+
+        $attributes = (new ReflectionClass($className))->getAttributes(CollectionOf::class); // REFLECTION - cached
+
+        if ($attributes === []) {
+            throw new RequiredDefinitionException(sprintf('Collection %s must define #[CollectionOf(...)]', $className));
+        }
+
+        return self::$typeCache[$className] = $attributes[0]->newInstance()->class;
     }
 
     private function assertItemsTypeResolved(array $items): array
