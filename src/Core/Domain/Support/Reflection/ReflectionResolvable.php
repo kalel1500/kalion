@@ -12,6 +12,7 @@ use ReflectionNamedType;
 use ReflectionParameter;
 use ReflectionProperty;
 use ReflectionUnionType;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayConvertible;
 use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayResolvable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\KalionReflectionException;
@@ -105,7 +106,8 @@ trait ReflectionResolvable
         $classIsNull       = $class === null;
         $isEnum            = ! $classIsNull && is_a($class, class: \BackedEnum::class, allow_string: true);
         $isVo              = ! $classIsNull && is_a($class, class: AbstractValueObject::class, allow_string: true);
-        $isArray           = ! $classIsNull && is_a($class, class: ArrayConvertible::class, allow_string: true);
+        $isConstructable   = ! $classIsNull && is_a($class, class: ArrayConvertible::class, allow_string: true);
+        $isArrayable       = ! $classIsNull && is_a($class, class: Arrayable::class, allow_string: true);
         $isArrayResolvable = ! $classIsNull && is_a($class, class: ArrayResolvable::class, allow_string: true);
         $isDateVo          = ! $classIsNull && is_a($class, class: AbstractDateTimeVo::class, allow_string: true);
 
@@ -116,14 +118,14 @@ trait ReflectionResolvable
             ($isVo && $resolve)            => 'parse',
             $isEnum || $isVo               => 'from',
             $isArrayResolvable && $resolve => 'resolveFromArray',
-            $isArray                       => 'fromArray',
+            $isConstructable               => 'fromArray',
             default                        => throw KalionReflectionException::unexpectedTypeInConstructor($className, $paramName),
         };
 
         $propsMethod = match (true) {
-            $isArray   => 'toArray',
-            $isDateVo  => 'jsonSerialize',
-            default    => null,
+            $isArrayable => 'toArray',
+            $isDateVo    => 'jsonSerialize',
+            default      => null,
         };
 
         $castType = match (true) {
@@ -468,7 +470,7 @@ trait ReflectionResolvable
             $returnClass = $returnType->isBuiltin() ? null : $returnType->getName();
             $isEnum      = $returnClass !== null && is_a($returnClass, class: \BackedEnum::class, allow_string: true);
             $isVo        = $returnClass !== null && is_a($returnClass, class: AbstractValueObject::class, allow_string: true);
-            $isArray     = $returnClass !== null && is_a($returnClass, class: ArrayConvertible::class, allow_string: true);
+            $isArrayable = $returnClass !== null && is_a($returnClass, class: Arrayable::class, allow_string: true);
 
             /** @var Computed $attr */
             $attr = $attrs[0]->newInstance();
@@ -479,7 +481,7 @@ trait ReflectionResolvable
                 addOnFull  : $attr->addOnFull,
                 isEnum     : $isEnum,
                 isVo       : $isVo,
-                propsMethod: $isArray ? 'toArray' : null,
+                propsMethod: $isArrayable ? 'toArray' : null,
             );
         }
 

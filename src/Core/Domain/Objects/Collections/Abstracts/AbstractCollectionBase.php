@@ -14,6 +14,7 @@ use IteratorAggregate;
 use JsonSerializable;
 use ReflectionClass;
 use Thehouseofel\Kalion\Core\Domain\Concerns\Relations\ParsesRelationFlags;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayConvertible;
 use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
@@ -29,7 +30,7 @@ use TypeError;
 /**
  * @template TItem Tipo de los items de la colección (entidad, DTO, Value Object... o `mixed` en `CollectionAny`).
  */
-abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, ArrayConvertible, JsonSerializable
+abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, Arrayable, ArrayConvertible, JsonSerializable
 {
     use ParsesRelationFlags;
 
@@ -1531,7 +1532,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         foreach ($this->items as $key => $item) {
             $item         = match (true) {
                 $item instanceof MakeArrayable && $forMakeArray => $item->toMakeArray(),
-                $item instanceof ArrayConvertible               => $item->toArray(),
+                $item instanceof Arrayable                      => $item->toArray(),
                 $item instanceof AbstractValueObject            => $item->value,
                 default                                         => $item,
             };

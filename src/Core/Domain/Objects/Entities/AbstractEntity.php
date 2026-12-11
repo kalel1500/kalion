@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use JsonSerializable;
 use ReflectionClass;
 use Thehouseofel\Kalion\Core\Domain\Concerns\Relations\ParsesRelationFlags;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayConvertible;
 use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayResolvable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Database\EntityRelationException;
@@ -21,7 +22,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ComputedMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\ReflectionResolvable;
 
-abstract class AbstractEntity implements ArrayConvertible, ArrayResolvable, JsonSerializable
+abstract class AbstractEntity implements Arrayable, ArrayConvertible, ArrayResolvable, JsonSerializable
 {
     use ReflectionResolvable, ParsesRelationFlags;
 
