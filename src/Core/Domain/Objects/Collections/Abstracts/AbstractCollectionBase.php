@@ -8,7 +8,7 @@ use ArrayAccess;
 use ArrayIterator;
 use Countable;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Collection as IlluminateCollection;
 use Illuminate\Support\Str;
 use IteratorAggregate;
 use JsonSerializable;
@@ -20,7 +20,7 @@ use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Attributes\CollectionOf;
-use Thehouseofel\Kalion\Core\Domain\Objects\Collections\CollectionAny;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IntVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\JsonVo;
@@ -28,7 +28,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 use TypeError;
 
 /**
- * @template TItem Tipo de los items de la colección (entidad, DTO, Value Object... o `mixed` en `CollectionAny`).
+ * @template TItem Tipo de los items de la colección (entidad, DTO, Value Object... o `mixed` en `Collection`).
  */
 abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, Arrayable, ArrayConvertible, JsonSerializable
 {
@@ -129,11 +129,11 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         $this->doAssertItemType($item, $expectedType);
     }
 
-    private function toAny(array $data): CollectionAny
+    private function newCollection(array $data): Collection
     {
         return match (true) {
-            ! $this->isInstanceOfRelatable() => CollectionAny::fromArray($data),
-            default                          => CollectionAny::fromArray($data, $this->with, $this->isFull),
+            ! $this->isInstanceOfRelatable() => Collection::fromArray($data),
+            default                          => Collection::fromArray($data, $this->with, $this->isFull),
         };
     }
 
@@ -220,7 +220,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     {
         return $items instanceof AbstractCollectionBase
             ? $items->all()
-            : (new Collection($items))->all();
+            : (new IlluminateCollection($items))->all();
     }
 
     /**
@@ -335,20 +335,20 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
      * en Laravel. Se trabaja sobre los items originales: los objetos que contengan (entidades, DTO, Value
      * Objects...) se conservan tal cual. Los items que no sean arrays ni colecciones se ignoran.
      *
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function collapse(): CollectionAny
+    public function collapse(): Collection
     {
         $results = [];
         foreach ($this->items as $values) {
             if (is_array($values)) {
                 $results[] = $values;
-            } elseif ($values instanceof AbstractCollectionBase || $values instanceof Collection) {
+            } elseif ($values instanceof AbstractCollectionBase || $values instanceof IlluminateCollection) {
                 $results[] = $values->all();
             }
         }
 
-        return $this->toAny(array_merge([], ...$results));
+        return $this->newCollection(array_merge([], ...$results));
     }
 
 //    public function collapseWithKeys()
@@ -593,9 +593,9 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
 
     /**
      * @param callable(TItem, int|string): mixed $callback
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function flatMap(callable $callback): CollectionAny
+    public function flatMap(callable $callback): Collection
     {
         return $this->map($callback)->collapse();
     }
@@ -605,15 +605,15 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
      * y, en los DTO, también los campos computed).
      *
      * Genera items nuevos (escalares), que no son del tipo de la colección, por lo que siempre
-     * devuelve una `CollectionAny`.
+     * devuelve una `Collection`.
      *
      * @param $depth
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function flatten($depth = INF): CollectionAny
+    public function flatten($depth = INF): Collection
     {
         $collResult = collect($this->toArray())->flatten($depth);
-        return $this->toAny($collResult->all());
+        return $this->newCollection($collResult->all());
     }
 
     /**
@@ -621,13 +621,13 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
      * que los valores sean escalares (por ejemplo, colecciones de Value Objects).
      *
      * Los nuevos valores son las claves antiguas, que no son del tipo de la colección, por lo que siempre
-     * devuelve una `CollectionAny`.
+     * devuelve una `Collection`.
      *
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function flip(): CollectionAny
+    public function flip(): Collection
     {
-        return $this->toAny(array_flip($this->toArray()));
+        return $this->newCollection(array_flip($this->toArray()));
     }
 
 //    public function forget()
@@ -666,9 +666,9 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
      *
      * @param (callable(TItem, int|string): array-key)|string|array $groupBy
      * @param $preserveKeys
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function groupBy($groupBy, $preserveKeys = false): CollectionAny
+    public function groupBy($groupBy, $preserveKeys = false): Collection
     {
         // --- 1. Separar el primer nivel del resto (igual que Laravel) ---
         $nextGroups = [];
@@ -682,33 +682,33 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
             // Con callable: se agrupan los items originales y cada grupo conserva las mismas instancias
             $mapped = collect($this->items)
                 ->groupBy($groupBy, $preserveKeys)
-                ->map(fn(Collection $group) => $this->fromItems($group->all()));
+                ->map(fn(IlluminateCollection $group) => $this->fromItems($group->all()));
         } else {
             // Por campo: se agrupa sobre la representación en array conservando siempre las claves, para
             // poder recuperar los items originales con fromResultKeys. Después se reindexa cada grupo
             // si no se pidió $preserveKeys (mismo orden que Laravel, que añade los items según los recorre).
             $mapped = collect($this->toArray())
                 ->groupBy($groupBy, true)
-                ->map(function (Collection $group) use ($preserveKeys) {
+                ->map(function (IlluminateCollection $group) use ($preserveKeys) {
                     $group = $this->fromResultKeys($group->all());
                     return $preserveKeys ? $group : $group->values();
                 });
         }
 
-        // --- 4. Envolver todo en una CollectionAny ---
+        // --- 4. Envolver todo en una Collection ---
         // Se usa all() y no toArray(): el toArray() de Laravel convertiría en array cualquier item Arrayable
-        $result = $this->toAny($mapped->all());
+        $result = $this->newCollection($mapped->all());
 
         // --- 5. Si quedan niveles, aplicar groupBy recursivamente en cada grupo ---
         if (!empty($nextGroups)) {
-            // $result es una CollectionAny cuyos items son colecciones tipadas.
+            // $result es una Collection cuyos items son colecciones tipadas.
             // Llamamos groupBy sobre cada una de ellas.
             $reGrouped = collect($result->all())->map(function ($subCollection) use ($nextGroups, $preserveKeys) {
                 // Cada $subCollection es ya una instancia de tu colección tipada
                 return $subCollection->groupBy($nextGroups, $preserveKeys);
             });
 
-            return $this->toAny($reGrouped->all());
+            return $this->newCollection($reGrouped->all());
         }
 
         return $result;
@@ -799,11 +799,11 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
 //    }
 
     /**
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function keys(): CollectionAny
+    public function keys(): Collection
     {
-        return new CollectionAny(array_keys($this->items));
+        return new Collection(array_keys($this->items));
     }
 
     /**
@@ -833,15 +833,15 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
 
     /**
      * El callback recibe los items originales de la colección y su clave. Los valores devueltos se
-     * guardan tal cual en la `CollectionAny` resultante (no se convierten a array).
+     * guardan tal cual en la `Collection` resultante (no se convierten a array).
      *
      * @param callable(TItem, int|string): mixed $callback
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function map(callable $callback): CollectionAny
+    public function map(callable $callback): Collection
     {
         $collResult = collect($this->items)->map($callback);
-        return $this->toAny($collResult->all());
+        return $this->newCollection($collResult->all());
     }
 
 //    public function mapInto()
@@ -861,15 +861,15 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
 
     /**
      * El callback recibe los items originales de la colección y su clave, y debe devolver un array
-     * `[clave => valor]`. Los valores se guardan tal cual en la `CollectionAny` resultante.
+     * `[clave => valor]`. Los valores se guardan tal cual en la `Collection` resultante.
      *
      * @param callable(TItem, int|string): array $callback
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function mapWithKeys(callable $callback): CollectionAny
+    public function mapWithKeys(callable $callback): Collection
     {
         $collResult = collect($this->items)->mapWithKeys($callback);
-        return $this->toAny($collResult->all());
+        return $this->newCollection($collResult->all());
     }
 
     /**
@@ -899,14 +899,14 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
      * entidades, DTO o Value Objects de ambos lados se conservan como objetos. Si `$items` es una
      * colección del paquete o de Laravel, se usan sus items (`all()`).
      *
-     * El resultado puede contener items de cualquier tipo, por lo que siempre devuelve una `CollectionAny`.
+     * El resultado puede contener items de cualquier tipo, por lo que siempre devuelve una `Collection`.
      *
      * @param iterable|\Illuminate\Contracts\Support\Arrayable|AbstractCollectionBase $items
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function merge($items): CollectionAny
+    public function merge($items): Collection
     {
-        return $this->toAny(array_merge($this->items, $this->getArrayableItems($items)));
+        return $this->newCollection(array_merge($this->items, $this->getArrayableItems($items)));
     }
 
 //    public function mergeRecursive()
@@ -1002,9 +1002,9 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     /**
      * @param string $value
      * @param string|null $key
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function pluck($value, $key = null): CollectionAny
+    public function pluck($value, $key = null): Collection
     {
         $relationName = $value;
 
@@ -1017,11 +1017,11 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         $result = collect($arr)->pluck($value, $key)->toArray();
 
         if (! $this->isInstanceOfRelatable() || is_null($this->with)) {
-            return CollectionAny::fromArray($result);
+            return Collection::fromArray($result);
         }
 
         if (str_contains($relationName, '.')) {
-            return CollectionAny::fromArray($result);
+            return Collection::fromArray($result);
         }
 
         $with = is_array($this->with) ? $this->with : [$this->with];
@@ -1053,7 +1053,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         }
         $newWith = (empty($newWith)) ? null : $newWith;
 
-        return CollectionAny::fromArray($result, $newWith, $newIsFull);
+        return Collection::fromArray($result, $newWith, $newIsFull);
     }
 
     private function normalizeDotPath(array $data, string $path): string
@@ -1237,16 +1237,16 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
 
     /**
      * Devuelve, para cada item, un array con solo los campos indicados, conservando las claves (igual que
-     * en Laravel). Genera items nuevos, por lo que siempre devuelve una `CollectionAny`.
+     * en Laravel). Genera items nuevos, por lo que siempre devuelve una `Collection`.
      *
      * @param string|array $keys
-     * @return CollectionAny
+     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
      */
-    public function select($keys): CollectionAny
+    public function select($keys): Collection
     {
         $keys       = is_array($keys) ? $keys : func_get_args();
         $collResult = collect($this->toArray())->select($keys);
-        return $this->toAny($collResult->all());
+        return $this->newCollection($collResult->all());
     }
 
 //    public function shift()
@@ -1570,7 +1570,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         return Serialization::jsonToObject($this->toArray());
     }
 
-    public function toCollect(): Collection
+    public function toBase(): IlluminateCollection
     {
         return collect($this->toArray());
     }

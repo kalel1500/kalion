@@ -7,7 +7,7 @@ namespace Thehouseofel\Kalion\Tests\Unit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts\AbstractCollectionBase;
-use Thehouseofel\Kalion\Core\Domain\Objects\Collections\CollectionAny;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Collections\CollectionStrings;
 use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\Collections\PostCollection;
 use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\PostEntity;
@@ -19,7 +19,7 @@ class CollectionNullInputTest extends TestCase
     public static function collectionClasses(): array
     {
         return [
-            [CollectionAny::class],
+            [Collection::class],
             [ExampleDtoCollection::class],
             [PostCollection::class],
             [CollectionStrings::class],

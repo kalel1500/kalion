@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Thehouseofel\Kalion\Core\Domain\Contracts\Exceptions\KalionExceptionInterface;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\AbortException;
 use Thehouseofel\Kalion\Core\Domain\KalionKernel;
-use Thehouseofel\Kalion\Core\Domain\Objects\Collections\CollectionAny;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
 
 if (! defined('KALION_ENUM_NULL_VALUE')) {
     define('KALION_ENUM_NULL_VALUE', 'k_null');
@@ -60,9 +60,9 @@ if (! function_exists('is_kalion_exception')) {
 }
 
 if (! function_exists('kcollect')) {
-    function kcollect(array $array): CollectionAny
+    function kcollect(array $array): Collection
     {
-        return CollectionAny::fromArray($array);
+        return Collection::fromArray($array);
     }
 }
 

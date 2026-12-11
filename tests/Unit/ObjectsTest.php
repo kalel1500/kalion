@@ -4,7 +4,7 @@ namespace Thehouseofel\Kalion\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Thehouseofel\Kalion\Core\Domain\Objects\Collections\CollectionAny;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Parameters\CheckableProcessVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\StringVo;
 use Thehouseofel\Kalion\Tests\Support\Contexts\Shared\Domain\Objects\DataObjects\ExampleDto;
@@ -86,14 +86,14 @@ class ObjectsTest extends TestCase
             ],
         ];
         return [
-            [CollectionAny::class, $array],
+            [Collection::class, $array],
         ];
     }
 
     #[DataProvider('getCollection')]
     public function test_collection_filter($collection, $data)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection($data['users']);
         $result = $data
             ->filter(function (array $value, $key) {
@@ -109,7 +109,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_flatten($collection)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection(['name' => 'Taylor', 'languages' => ['PHP', 'JavaScript']]);
         $result = $data->flatten()->all();
         $this->assertEquals(['Taylor', 'PHP', 'JavaScript'], $result);
@@ -118,7 +118,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_sort($collection)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection([5, 3, 1, 2, 4]);
         $result = $data->sort()->values()->all();
         $this->assertEquals([1, 2, 3, 4, 5], $result);
@@ -127,7 +127,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_sort_by($collection, $data)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection($data['users']);
         $result = $data->sortBy('name')->pluck('name')->take(3)->all();
         $this->assertEquals(['Ander', 'David', 'Jaime'], $result);
@@ -136,7 +136,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_sort_desc($collection)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection([1, 2, 3, 4, 5]);
         $result = $data->sortDesc()->values()->all();
         $this->assertEquals([5, 4, 3, 2, 1], $result);
@@ -145,7 +145,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_take($collection)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection([1, 2, 3, 4, 5]);
         $result = $data->take(3)->all();
         $this->assertEquals([1, 2, 3], $result);
@@ -154,7 +154,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_unique($collection, $data)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data1 = new $collection([1, 1, 2, 2, 3, 4, 2]);
         $result1 = $data1->unique()->values()->all();
         $this->assertEquals([1, 2, 3, 4], $result1);
@@ -170,7 +170,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_where($collection, $data)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection($data['products']);
         $result = $data
             ->where('price', 100)
@@ -183,7 +183,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_where_in($collection, $data)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection($data['products']);
         $result = $data
             ->whereIn('price', [80, 100])
@@ -197,7 +197,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_where_not_in($collection, $data)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection($data['products']);
         $result = $data
             ->whereNotIn('price', [30, 150, 200])
@@ -211,7 +211,7 @@ class ObjectsTest extends TestCase
     #[DataProvider('getCollection')]
     public function test_collection_map($collection, $data)
     {
-        /** @var CollectionAny $collection */
+        /** @var Collection $collection */
         $data = new $collection($data['products']);
         $result = $data
             ->map(function (array $item, int $key) {

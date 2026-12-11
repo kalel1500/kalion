@@ -7,7 +7,7 @@ namespace Thehouseofel\Kalion\Tests\Unit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionProperty;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts\AbstractCollectionBase;
-use Thehouseofel\Kalion\Core\Domain\Objects\Collections\CollectionAny;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Parameters\CheckableProcessVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Collections\CollectionInts;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Collections\CollectionStrings;
@@ -115,7 +115,7 @@ class CollectionItemCallbacksTest extends TestCase
             'entity' => [fn(self $t) => $t->tagTypes()],
             'dto'    => [fn(self $t) => $t->dtos()],
             'vo'     => [fn() => CollectionStrings::fromArray(['a', 'b', 'c'])],
-            'any'    => [fn() => new CollectionAny([(object)['a' => 1], (object)['a' => 2], (object)['a' => 3]])],
+            'any'    => [fn() => new Collection([(object)['a' => 1], (object)['a' => 2], (object)['a' => 3]])],
         ];
     }
 
@@ -171,9 +171,9 @@ class CollectionItemCallbacksTest extends TestCase
         }
     }
 
-    public function test_relatable_collection_any_keeps_with_and_is_full(): void
+    public function test_relatable_collection_keeps_with_and_is_full(): void
     {
-        $collection = CollectionAny::fromArray([1, 2, 3], ['posts'], 'context');
+        $collection = Collection::fromArray([1, 2, 3], ['posts'], 'context');
 
         $result = $collection->filter(fn(int $item) => $item > 1);
 
@@ -198,7 +198,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_slice_preserves_keys(): void
     {
-        $collection = new CollectionAny(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4]);
+        $collection = new Collection(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4]);
 
         $this->assertSame(['b' => 2, 'c' => 3], $collection->slice(1, 2)->all());
         $this->assertSame(['c' => 3, 'd' => 4], $collection->slice(2)->all());
@@ -206,7 +206,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_reverse_preserves_keys(): void
     {
-        $collection = new CollectionAny([1, 2, 3]);
+        $collection = new Collection([1, 2, 3]);
 
         $this->assertSame([2 => 3, 1 => 2, 0 => 1], $collection->reverse()->all());
     }
@@ -313,13 +313,13 @@ class CollectionItemCallbacksTest extends TestCase
         $byCallback = $dtos->sort(fn(ExampleDto $a, ExampleDto $b) => $b->number <=> $a->number);
         $this->assertSame([$dtos[2], $dtos[1], $dtos[0]], $byCallback->values()->all());
 
-        $plain = new CollectionAny([3, 1, 2]);
+        $plain = new Collection([3, 1, 2]);
         $this->assertSame([1 => 1, 2 => 2, 0 => 3], $plain->sort()->all());
     }
 
     public function test_sort_desc_keeps_order_and_identity(): void
     {
-        $plain = new CollectionAny([3, 1, 2]);
+        $plain = new Collection([3, 1, 2]);
         $this->assertSame([0 => 3, 2 => 2, 1 => 1], $plain->sortDesc()->all());
 
         $vos    = CollectionStrings::fromArray(['b', 'c', 'a']);
@@ -416,7 +416,7 @@ class CollectionItemCallbacksTest extends TestCase
 
         $groups = $dtos->groupBy(fn(ExampleDto $dto, int $key) => $dto->modelString->value);
 
-        $this->assertInstanceOf(CollectionAny::class, $groups);
+        $this->assertInstanceOf(Collection::class, $groups);
         $this->assertSame(['foo', 'bar'], $groups->keys()->all());
         $this->assertInstanceOf(ExampleDtoCollection::class, $groups['foo']);
         $this->assertSame([$dtos[0], $dtos[2]], $groups['foo']->all());
@@ -586,9 +586,9 @@ class CollectionItemCallbacksTest extends TestCase
         $dtos[] = ['string1' => 'raw array'];
     }
 
-    public function test_collection_any_accepts_any_item_on_prepend_and_offset_set(): void
+    public function test_collection_accepts_any_item_on_prepend_and_offset_set(): void
     {
-        $any = new CollectionAny([1]);
+        $any = new Collection([1]);
 
         $any->prepend('a');
         $any[] = ['x' => 1];
@@ -597,19 +597,19 @@ class CollectionItemCallbacksTest extends TestCase
     }
 
     /* -----------------------------------------------------------------
-     | flatten / flip generan items nuevos: devuelven CollectionAny
+     | flatten / flip generan items nuevos: devuelven Collection
      | ----------------------------------------------------------------- */
 
-    public function test_flatten_returns_collection_any_on_typed_collections(): void
+    public function test_flatten_returns_collection_on_typed_collections(): void
     {
         $strings = CollectionStrings::fromArray(['a', 'b']);
         $result  = $strings->flatten();
-        $this->assertSame(CollectionAny::class, $result::class);
+        $this->assertSame(Collection::class, $result::class);
         $this->assertSame(['a', 'b'], $result->all());
 
         $dtos   = new ExampleDtoCollection(new ExampleDto('aaa', 'x', 1, null, StringVo::from('foo')));
         $result = $dtos->flatten();
-        $this->assertSame(CollectionAny::class, $result::class);
+        $this->assertSame(Collection::class, $result::class);
         // Se aplana toArray(), que en los DTO incluye los campos computed (only_in_to_array)
         $this->assertSame(['aaa', 'x', 1, null, 'foo', 'text'], $result->all());
     }
@@ -618,19 +618,19 @@ class CollectionItemCallbacksTest extends TestCase
     {
         $result = $this->tagTypes()->setWith('tags')->setIsFull(true)->flatten();
 
-        $this->assertSame(CollectionAny::class, $result::class);
+        $this->assertSame(Collection::class, $result::class);
         $this->assertSame([1, 'Tecnología', 'tech', 2, 'Deportes', 'sport', 3, 'Música', 'music'], $result->all());
         $this->assertSame('tags', $this->readProperty($result, 'with'));
         $this->assertTrue($this->readProperty($result, 'isFull'));
     }
 
-    public function test_flip_returns_collection_any_on_typed_collections(): void
+    public function test_flip_returns_collection_on_typed_collections(): void
     {
         $strings = CollectionStrings::fromArray(['a', 'b', 'c']);
 
         $result = $strings->flip();
 
-        $this->assertSame(CollectionAny::class, $result::class);
+        $this->assertSame(Collection::class, $result::class);
         $this->assertSame(['a' => 0, 'b' => 1, 'c' => 2], $result->all());
 
         $ints = CollectionInts::fromArray([10, 20]);
@@ -678,7 +678,7 @@ class CollectionItemCallbacksTest extends TestCase
 
         $result = $tags->map(fn(TagEntity $tag) => $tag);
 
-        $this->assertSame(CollectionAny::class, $result::class);
+        $this->assertSame(Collection::class, $result::class);
         $this->assertSame([$tags[0], $tags[1], $tags[2]], $result->all());
     }
 
@@ -701,8 +701,8 @@ class CollectionItemCallbacksTest extends TestCase
 
         // Por campo, varios niveles
         $byField = $dtos->groupBy(['modelString', 'string1']);
-        $this->assertSame(CollectionAny::class, $byField::class);
-        $this->assertSame(CollectionAny::class, $byField['foo']::class);
+        $this->assertSame(Collection::class, $byField::class);
+        $this->assertSame(Collection::class, $byField['foo']::class);
         $this->assertInstanceOf(ExampleDtoCollection::class, $byField['foo']['aaa']);
         $this->assertInstanceOf(ExampleDtoCollection::class, $byField['foo']['ccc']);
         $this->assertSame($dtos[0], $byField['foo']['aaa']->first());
@@ -828,7 +828,7 @@ class CollectionItemCallbacksTest extends TestCase
     {
         $tagTypes = $this->tagTypes();
 
-        $result = $tagTypes->diffKeys(new CollectionAny([1 => 'x']));
+        $result = $tagTypes->diffKeys(new Collection([1 => 'x']));
         $this->assertInstanceOf(TagTypeCollection::class, $result);
         $this->assertSame([0, 2], $result->keys()->all());
         $this->assertSame($tagTypes[0], $result[0]);
@@ -925,7 +925,7 @@ class CollectionItemCallbacksTest extends TestCase
 
         $result = CollectionStrings::fromArray(['a'])->merge([$laravelCollection]);
 
-        $this->assertSame(CollectionAny::class, $result::class);
+        $this->assertSame(Collection::class, $result::class);
         $this->assertInstanceOf(StringVo::class, $result[0]);
         $this->assertSame('a', $result[0]->value);
         $this->assertSame($laravelCollection, $result[1]);
@@ -940,7 +940,7 @@ class CollectionItemCallbacksTest extends TestCase
         $tagTypes = $this->tagTypes();
 
         $collapsed = $tagTypes->groupBy('code')->collapse();
-        $this->assertSame(CollectionAny::class, $collapsed::class);
+        $this->assertSame(Collection::class, $collapsed::class);
         $this->assertSame($tagTypes->all(), $collapsed->all());
 
         $flat = $tagTypes->flatMap(fn(TagTypeEntity $t) => [$t, $t]);
@@ -955,7 +955,7 @@ class CollectionItemCallbacksTest extends TestCase
 
         $result = $tagTypes->merge($tagTypes->take(1));
 
-        $this->assertSame(CollectionAny::class, $result::class);
+        $this->assertSame(Collection::class, $result::class);
         $this->assertCount(4, $result);
         $this->assertSame($tagTypes[0], $result[0]);
         $this->assertSame($tagTypes[0], $result[3]);
