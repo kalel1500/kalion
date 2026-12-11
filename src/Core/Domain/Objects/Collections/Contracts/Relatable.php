@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Contracts;
 
-use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayConvertible;
-
-interface Relatable extends ArrayConvertible
+interface Relatable
 {
     public function setWith(string|array|null $with): static;
 
