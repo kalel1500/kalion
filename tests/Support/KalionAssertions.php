@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thehouseofel\Kalion\Core\Domain\Concerns;
+namespace Thehouseofel\Kalion\Tests\Support;
 
 use PHPUnit\Framework\Assert;
 

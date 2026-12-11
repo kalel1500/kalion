@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Thehouseofel\Kalion\Core\Domain\Concerns\KalionAssertions;
+use Thehouseofel\Kalion\Tests\Support\KalionAssertions;
 use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\Collections\OtherCollection;
 use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\OtherEntity;
 use Thehouseofel\Kalion\Tests\TestCase;
