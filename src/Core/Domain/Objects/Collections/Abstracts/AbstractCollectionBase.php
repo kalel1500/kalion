@@ -60,7 +60,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     {
         $className = static::class;
 
-        if (! isset(self::$typeCache[$className])) {
+        if (! array_key_exists($className, self::$typeCache)) {
             if (is_subclass_of($className, AbstractCollectionAny::class)) {
                 self::$typeCache[$className] = null;
                 return self::$typeCache[$className];
