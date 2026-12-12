@@ -26,6 +26,7 @@ abstract class CollectionBase
      */
     public function toCollection(string $collectionClass)
     {
+        /** @var CollectionBase $collectionClass */
         return $collectionClass::fromArray($this->toArray());
     }
 
