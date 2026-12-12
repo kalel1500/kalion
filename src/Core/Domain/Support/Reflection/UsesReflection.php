@@ -53,7 +53,7 @@ trait UsesReflection
         return self::$reflectionConfigCache[$className] ??= static::reflectionConfig();
     }
 
-    private static function getParamMetadata(ReflectionParameter|ReflectionProperty $param, bool $allowUnionTypes, bool $resolve): ParamMetadata
+    private static function getParamMetadata(ReflectionParameter|ReflectionProperty $param, bool $allowUnionTypes, bool $hydrate): ParamMetadata
     {
         $className = static::class;
         $paramName = $param->getName();
@@ -115,9 +115,9 @@ trait UsesReflection
             $classIsNull              => null,
             $useMethod !== null       => $useMethod,
             $isId                     => 'resolve',
-            ($isVo && $resolve)       => 'parse',
+            ($isVo && $hydrate)       => 'parse',
             $isEnum || $isVo          => 'from',
-            $isHydratable && $resolve => 'resolveFromArray',
+            $isHydratable && $hydrate => 'resolveFromArray',
             $isConstructable          => 'fromArray',
             default                   => throw KalionReflectionException::unexpectedTypeInConstructor($className, $paramName),
         };
@@ -155,10 +155,10 @@ trait UsesReflection
         );
     }
 
-    private static function resolveConstructorParams(bool $resolve): ConstructorParams
+    private static function resolveConstructorParams(bool $hydrate): ConstructorParams
     {
         $className = static::class;
-        $cacheKey  = $className . ($resolve ? ':resolve' : '');
+        $cacheKey  = $className . ($hydrate ? ':hydrate' : '');
 
         if (! isset(self::$reflectionCache[$cacheKey])) {
             $reflection  = new ReflectionClass($className); // REFLECTION - cached
@@ -172,12 +172,12 @@ trait UsesReflection
             $newParamsProps = [];
 
             foreach ($constructor->getParameters() as $param) {
-                $newParamsMake[] = self::getParamMetadata($param, allowUnionTypes: false, resolve: $resolve);
+                $newParamsMake[] = self::getParamMetadata($param, allowUnionTypes: false, hydrate: $hydrate);
             }
 
             if (self::config()->props_from_public) {
                 foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $prop) {
-                    $newParamsProps[] = self::getParamMetadata($prop, allowUnionTypes: true, resolve: $resolve);
+                    $newParamsProps[] = self::getParamMetadata($prop, allowUnionTypes: true, hydrate: $hydrate);
                 }
             } else {
                 $newParamsProps = $newParamsMake;
@@ -260,9 +260,9 @@ trait UsesReflection
     }
 
 
-    private static function castResolvedValue(mixed $value, ?string $castType, bool $resolve): mixed
+    private static function castResolvedValue(mixed $value, ?string $castType, bool $hydrate): mixed
     {
-        if (! $resolve || $value === null || $castType === null) {
+        if (! $hydrate || $value === null || $castType === null) {
             return $value;
         }
 
@@ -312,7 +312,7 @@ trait UsesReflection
         }
     }
 
-    protected static function build(array $data, bool $resolve = false): static
+    protected static function build(array $data, bool $hydrate = false): static
     {
         $disabled = self::reflectionDisabledData();
         if ($disabled->isDisabled) {
@@ -321,14 +321,14 @@ trait UsesReflection
 
         $args = [];
 
-        $params = self::resolveConstructorParams($resolve)->make;
+        $params = self::resolveConstructorParams($hydrate)->make;
         $isAssoc = Arr::isAssoc($data);
 
         foreach ($params as $key => $meta) {
             $sourceKey = $isAssoc ? $meta->paramName : $key;
             $value     = $data[$sourceKey] ?? null;
 
-            $value    = self::castResolvedValue($value, $meta->castType, $resolve);
+            $value    = self::castResolvedValue($value, $meta->castType, $hydrate);
             $value    = self::hydrateParamValue($meta, $value);
             $args[]   = $value;
         }
@@ -336,7 +336,7 @@ trait UsesReflection
         return self::executeHydrationWrite(fn() => new static(...$args));
     }
 
-    public function updateProps(array $data, bool $resolve = false): static
+    public function updateProps(array $data, bool $hydrate = false): static
     {
         $disabled = self::reflectionDisabledData();
         if ($disabled->isDisabled) {
@@ -349,7 +349,7 @@ trait UsesReflection
             return $this;
         }
 
-        $params  = self::resolveConstructorParams($resolve)->make;
+        $params  = self::resolveConstructorParams($hydrate)->make;
         $isAssoc = Arr::isAssoc($data);
 
         foreach ($params as $key => $meta) {
@@ -361,7 +361,7 @@ trait UsesReflection
 
             $paramName = $meta->paramName;
             $value     = $data[$sourceKey];
-            $value     = self::castResolvedValue($value, $meta->castType, $resolve);
+            $value     = self::castResolvedValue($value, $meta->castType, $hydrate);
             $value     = self::hydrateParamValue($meta, $value);
 
             self::executeHydrationWrite(function () use ($paramName, $value): void {
