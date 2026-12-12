@@ -20,12 +20,12 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Entities\Attributes\Computed;
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\Attributes\RelationOf;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ComputedMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
-use Thehouseofel\Kalion\Core\Domain\Support\Reflection\ReflectionResolvable;
+use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, JsonSerializable
 {
-    use ReflectionResolvable, ParsesRelationFlags;
+    use UsesReflection, ParsesRelationFlags;
 
     protected static ?array       $fillable      = null;
     protected static string       $primaryKey    = 'id';

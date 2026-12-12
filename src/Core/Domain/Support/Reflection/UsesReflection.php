@@ -37,7 +37,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ParamMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\UnionTypeResolution;
 
-trait ReflectionResolvable
+trait UsesReflection
 {
     private static array $reflectionCache         = [];
     private static array $reflectionDisabledCache = [];

@@ -14,12 +14,12 @@ use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
-use Thehouseofel\Kalion\Core\Domain\Support\Reflection\ReflectionResolvable;
+use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractDataTransferObject implements Arrayable, Constructable, Hydratable, MakeArrayable, Jsonable, JsonSerializable, Stringable
 {
-    use ReflectionResolvable;
+    use UsesReflection;
 
     protected static function reflectionConfig(): ReflectionConfig
     {
