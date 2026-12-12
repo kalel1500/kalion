@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections;
 
-use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayConvertible;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts\AbstractCollectionBase;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasRelatableOptions;
 
-class Collection extends AbstractCollectionBase  implements Relatable, Arrayable, ArrayConvertible
+class Collection extends AbstractCollectionBase  implements Relatable
 {
     use HasRelatableOptions;
 
