@@ -15,7 +15,7 @@ use JsonSerializable;
 use ReflectionClass;
 use Thehouseofel\Kalion\Core\Domain\Concerns\Relations\ParsesRelationFlags;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayConvertible;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
@@ -30,7 +30,7 @@ use TypeError;
 /**
  * @template TItem Tipo de los items de la colección (entidad, DTO, Value Object... o `mixed` en `Collection`).
  */
-abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, Arrayable, ArrayConvertible, JsonSerializable
+abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, Arrayable, Constructable, JsonSerializable
 {
     use ParsesRelationFlags;
 

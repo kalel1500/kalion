@@ -8,15 +8,15 @@ use Illuminate\Contracts\Support\Jsonable;
 use JsonSerializable;
 use Stringable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayConvertible;
 use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayResolvable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
+use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\ReflectionResolvable;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
 
-abstract class AbstractDataTransferObject implements Arrayable, ArrayConvertible, ArrayResolvable, MakeArrayable, Jsonable, JsonSerializable, Stringable
+abstract class AbstractDataTransferObject implements Arrayable, Constructable, ArrayResolvable, MakeArrayable, Jsonable, JsonSerializable, Stringable
 {
     use ReflectionResolvable;
 
