@@ -15,62 +15,78 @@ Esta es la estructura de archivos de mi paquete Kalion:
     -Core
         -Domain
             -Concerns
+                -Enums
+                    -HasArray.php
+                    -HasFromOr.php
+                    -HasIds.php
+                    -HasLabels.php
+                    -Nullable.php
+                -Relations
+                    -ParsesRelationFlags.php
+                -CountMethods.php
+                -InteractsWithContainer.php
             -Contracts
+                -Enums
+                   -ArrayableEnum.php
+                   -Identifiable.php
+                   -Labelable.php
+                -Exceptions
+                    -KalionExceptionInterface.php
+                -Arrayable.php
+                -Constructable.php
+                -Hydratable.php
+                -MakeArrayable.php
+                -Relatable.php
             -Exceptions
             -Objects
                 -Attributes
                 -Collections
                     -Abstracts
-                        -AbstractCollectionAny.php
                         -AbstractCollectionBase.php
                         -AbstractCollectionDto.php
                         -AbstractCollectionEntity.php
                         -AbstractCollectionVo.php
                     -Attributes
                     -Concerns
-                    -Contracts
-                    -CollectionAny.php
+                        -HasRelatableOptions.php (trait especifico de las colecciones)
+                    -Collection.php
                 -DataObjects
                     -Attributes
-                    -Contracts
+                    -Collections
                     -Responses
                     -AbstractDataTransferObject.php
                     -ExceptionContextDto.php
                     -PaginationDataDto.php
                     -ResultDto.php
-                    -UserPreferencesDto.php
-                -Entities
+                    -SnapshotDiff.php
+                    -TabulatorFilterDto.php
+                    -TabulatorSortDto.php
+                -Entities (solo la entidad abstracta porque las concretas estan en "src/Features")
                     -Attributes
-                    -Concerns
                     -AbstractEntity.php
-                -ValueObjects
+                -ValueObjects (todos los value objects del paquete incluyendo el abstracto)
                     -Parameters
-                        -ArrayTabulatorFiltersVo.php
                         -CheckableProcessVo.php
                         -DateFormat.php
                         -EnvVo.php
-                        -JsonMethodVo.php
                         -ProcessStatusKeysVo.php
                         -SidebarState.php
-                        -StatusPluckFieldVo.php
-                        -StatusPluckKeyVo.php
                         -ThemeVo.php
                     -Primitives
                         -Abstracts
                             -Base
                                 -AbstractArrayVo.php
-                                -AbstractBaseEnumVo.php
                                 -AbstractBoolVo.php
+                                -AbstractDateTimeVo.php
                                 -AbstractFloatVo.php
                                 -AbstractIntVo.php
                                 -AbstractJsonVo.php
                                 -AbstractStringVo.php
                             -AbstractDateVo.php
-                            -AbstractEnumNullVo.php
-                            -AbstractEnumVo.php
                             -AbstractId.php
                             -AbstractIdZero.php
                             -AbstractTimestampVo.php
+                            -AbstractTimeVo.php
                             -AbstractUnsignedIntVo.php
                         -Collections
                             -CollectionIds.php
@@ -81,6 +97,8 @@ Esta es la estructura de archivos de mi paquete Kalion:
                         -BoolNullVo.php
                         -BoolVo.php
                         -DateNullVo.php
+                        -DateTimeNullVo.php
+                        -DateTimeVo.php
                         -DateVo.php
                         -FloatNullVo.php
                         -FloatVo.php
@@ -94,57 +112,47 @@ Esta es la estructura de archivos de mi paquete Kalion:
                         -JsonVo.php
                         -StringNullVo.php
                         -StringVo.php
+                        -TimeNullVo.php
                         -TimestampNullVo.php
                         -TimestampVo.php
+                        -TimeVo.php
                         -UnsignedIntNullVo.php
                         -UnsignedIntVo.php
                     -AbstractValueObject.php
-            -Support
-                -helpers_domain.php
+            -Support (clases de soporte del dominio, es decir que no importan clases de infra de Laravel)
+                -Internal
+                -Random
+                -Reflection
+                -Arr.php
+                -DateHelper.php
+                -KalionConfigReader.php
+                -Os.php
+                -Path.php
+                -Random.php
+                -Str.php
+                -Type.php
+                -Utf8Normalizer.php
+            -KalionKernel.php
         -Infrastructure
-            -Laravel
+            -Support (clases propias de Laravel como fachadas, controllers o middlewares)
                 -Console
-                    -Commands
-                        -ClearAll.php
-                        -ConfigCheck.php
-                        -Install.php
-                        -JobDispatch.php
-                        -LogsClear.php
-                        -ProcessCheck.php
                 -Exceptions
-                    -ExceptionHandler.php
                 -Facades
-                    -Broadcast.php
-                    -Process.php
                 -Http
-                    -Controllers
-                        -Controller.php
-                    -Middleware
-                        -AddPreferencesCookies.php
-                        -ForceArraySessionInCloud.php
-                        -UserHasPermission.php
-                        -UserHasRole.php
-            -Support
+            -Utilities (utilidades del paquete pero que dependen de clases de Laravel como Cache o helpers como "config()")
                 -Broadcasting
-                    BroadcastDispatcher.php
                 -Config
-                    -KalionConfig.php
-                -Date
-                    -DateHelper.php
+                -Cookies
+                -Cooldown
+                -Filters
                 -Install
-                    -Attributes
-                    -Exceptions
-                    -Objects
-                    -InstallStepProcessor.php
-                    -ProcessorBuilder.php
-                    -StepBase.php
-                -Layout
-                    -PackageAssets.php
+                -Internal
+                -Output
                 -Process
-                    -ProcessStateStore.php
-                    -SystemProcessInspector.php
-                -helpers_infrastructure.php
-    -Features
+                -Response
+        -helpers_domain.php
+        -helpers_infrastructure.php
+    -Features (bloques completos de funcionalidad con casos de uso, entidades, repositorios, controladores (rutas, blades)...)
         -Auth
         -AuthFlow
         -Components
