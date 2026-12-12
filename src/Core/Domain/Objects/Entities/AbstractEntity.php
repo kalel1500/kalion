@@ -21,6 +21,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Entities\Attributes\RelationOf;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ComputedMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\ReflectionResolvable;
+use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractEntity implements Arrayable, Constructable, ArrayResolvable, JsonSerializable
 {
@@ -49,17 +50,21 @@ abstract class AbstractEntity implements Arrayable, Constructable, ArrayResolvab
 
     /**
      * @template T of array|null
-     * @param T $data
+     * @param T $value
      * @param array|string|null $with
      * @param bool|string $isFull
      * @return (T is null ? null : static)
      */
-    public static function fromArray(?array $data, string|array|null $with = null, bool|string|null $isFull = null): ?static
+    public static function fromArray($value, string|array|null $with = null, bool|string|null $isFull = null): ?static
     {
-        if (empty($data)) return null;
+        $value = Type::ensureArrayOrNull($value);
 
-        $self                = static::make($data);
-        $self->originalArray = $data;
+        if ($value === null) {
+            return null;
+        }
+
+        $self                = static::make($value);
+        $self->originalArray = $value;
         $self->isFull        = $isFull;
         $self->with($with);
         return $self;
@@ -67,17 +72,21 @@ abstract class AbstractEntity implements Arrayable, Constructable, ArrayResolvab
 
     /**
      * @template T of array|null
-     * @param T $data
+     * @param T $value
      * @param array|string|null $with
      * @param bool|string $isFull
      * @return (T is null ? null : static)
      */
-    public static function resolveFromArray(?array $data, string|array|null $with = null, bool|string|null $isFull = null): ?static
+    public static function resolveFromArray($value, string|array|null $with = null, bool|string|null $isFull = null): ?static
     {
-        if (empty($data)) return null;
+        $value = Type::ensureArrayOrNull($value);
 
-        $self                = static::make($data, true);
-        $self->originalArray = $data;
+        if ($value === null) {
+            return null;
+        }
+
+        $self                = static::make($value, true);
+        $self->originalArray = $value;
         $self->isFull        = $isFull;
         $self->with($with);
         return $self;

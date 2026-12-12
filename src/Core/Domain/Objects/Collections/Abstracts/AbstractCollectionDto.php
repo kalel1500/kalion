@@ -7,6 +7,7 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts;
 use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayResolvable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\AbstractDataTransferObject;
+use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractCollectionDto extends AbstractCollectionBase implements MakeArrayable, ArrayResolvable
 {
@@ -18,13 +19,15 @@ abstract class AbstractCollectionDto extends AbstractCollectionBase implements M
     /**
      * A null value represents an empty collection.
      */
-    public static function fromArray(?array $data): static
+    public static function fromArray($value): static
     {
-        /** @var AbstractDataTransferObject $valueClass */
-        $valueClass = static::resolveItemType();
+        $value = Type::ensureArrayOrNull($value);
+
+        /** @var AbstractDataTransferObject $itemType */
+        $itemType = static::resolveItemType();
         $res        = [];
-        foreach ($data ?? [] as $key => $value) {
-            $res[$key] = ($value instanceof $valueClass) ? $value : $valueClass::fromArray($value);
+        foreach ($value ?? [] as $key => $item) {
+            $res[$key] = ($item instanceof $itemType) ? $item : $itemType::fromArray($item);
         }
         return new static($res);
     }
@@ -32,13 +35,15 @@ abstract class AbstractCollectionDto extends AbstractCollectionBase implements M
     /**
      * A null value represents an empty collection.
      */
-    public static function resolveFromArray(?array $data): static
+    public static function resolveFromArray($value): static
     {
-        /** @var AbstractDataTransferObject $valueClass */
-        $valueClass = static::resolveItemType();
+        $value = Type::ensureArrayOrNull($value);
+
+        /** @var AbstractDataTransferObject $itemType */
+        $itemType = static::resolveItemType();
         $res        = [];
-        foreach ($data ?? [] as $key => $value) {
-            $res[$key] = ($value instanceof $valueClass) ? $value : $valueClass::resolveFromArray($value);
+        foreach ($value ?? [] as $key => $item) {
+            $res[$key] = ($item instanceof $itemType) ? $item : $itemType::resolveFromArray($item);
         }
         return new static($res);
     }

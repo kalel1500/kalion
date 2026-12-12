@@ -15,6 +15,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\ReflectionResolvable;
+use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractDataTransferObject implements Arrayable, Constructable, ArrayResolvable, MakeArrayable, Jsonable, JsonSerializable, Stringable
 {
@@ -32,24 +33,34 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, A
 
     /**
      * @template T of array|null
-     * @param T $data
+     * @param T $value
      * @return (T is null ? null : static)
      */
-    public static function fromArray(?array $data): ?static
+    public static function fromArray($value): ?static
     {
-        if (empty($data)) return null;
-        return static::make($data);
+        $value = Type::ensureArrayOrNull($value);
+
+        if ($value === null) {
+            return null;
+        }
+
+        return static::make($value);
     }
 
     /**
      * @template T of array|null
-     * @param T $data
+     * @param T $value
      * @return (T is null ? null : static)
      */
-    public static function resolveFromArray(?array $data): ?static
+    public static function resolveFromArray($value): ?static
     {
-        if (empty($data)) return null;
-        return static::make($data, true);
+        $value = Type::ensureArrayOrNull($value);
+
+        if ($value === null) {
+            return null;
+        }
+
+        return static::make($value, true);
     }
 
     /**

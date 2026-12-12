@@ -13,5 +13,5 @@ interface Relatable
     /**
      * A null value represents an empty collection.
      */
-    public static function fromArray(?array $data, string|array|null $with = null, bool|string|null $isFull = null): static;
+    public static function fromArray($value, string|array|null $with = null, bool|string|null $isFull = null): static;
 }

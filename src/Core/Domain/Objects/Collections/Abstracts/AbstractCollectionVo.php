@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts;
 
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
+use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractCollectionVo extends AbstractCollectionBase
 {
@@ -16,18 +17,20 @@ abstract class AbstractCollectionVo extends AbstractCollectionBase
     /**
      * A null value represents an empty collection.
      */
-    public static function fromArray(?array $data, ?callable $valueModifierCallback = null): static
+    public static function fromArray($value, ?callable $valueModifierCallback = null): static
     {
-        $valueClass = static::resolveItemType();
+        $value = Type::ensureArrayOrNull($value);
+
+        $itemType = static::resolveItemType();
         $res        = [];
-        foreach ($data ?? [] as $key => $value) {
-            if ($value instanceof $valueClass) {
-                $res[$key] = $value;
+        foreach ($value ?? [] as $key => $item) {
+            if ($item instanceof $itemType) {
+                $res[$key] = $item;
             } else {
                 if (! is_null($valueModifierCallback)) {
-                    $value = $valueModifierCallback($value);
+                    $item = $valueModifierCallback($item);
                 }
-                $res[$key] = new $valueClass($value);
+                $res[$key] = new $itemType($item);
             }
         }
         return new static($res);

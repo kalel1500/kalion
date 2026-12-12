@@ -13,6 +13,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasRelatableOpt
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\PaginationDataDto;
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
+use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractCollectionEntity extends AbstractCollectionBase implements Relatable, ArrayResolvable
 {
@@ -94,17 +95,21 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
     /**
      * A null value represents an empty collection.
      */
-    public static function fromArray(?array $data, string|array|null $with = null, bool|string|null $isFull = null): static
+    public static function fromArray($value, string|array|null $with = null, bool|string|null $isFull = null): static
     {
-        return static::fromArrayBase($data, $with, $isFull, false);
+        $value = Type::ensureArrayOrNull($value);
+
+        return static::fromArrayBase($value, $with, $isFull, false);
     }
 
     /**
      * A null value represents an empty collection.
      */
-    public static function resolveFromArray(?array $data, string|array|null $with = null, bool|string|null $isFull = null): static
+    public static function resolveFromArray($value, string|array|null $with = null, bool|string|null $isFull = null): static
     {
-        return static::fromArrayBase($data, $with, $isFull, true);
+        $value = Type::ensureArrayOrNull($value);
+
+        return static::fromArrayBase($value, $with, $isFull, true);
     }
 
     public function isPaginate(): bool

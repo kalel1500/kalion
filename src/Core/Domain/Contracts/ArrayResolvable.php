@@ -6,5 +6,5 @@ namespace Thehouseofel\Kalion\Core\Domain\Contracts;
 
 interface ArrayResolvable
 {
-    public static function resolveFromArray(?array $data): ?static;
+    public static function resolveFromArray($value): ?static;
 }
