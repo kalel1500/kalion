@@ -62,7 +62,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
             return null;
         }
 
-        $self                = static::make($value);
+        $self                = static::build($value);
         $self->originalArray = $value;
         $self->isFull        = $isFull;
         $self->with($with);
@@ -84,7 +84,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
             return null;
         }
 
-        $self                = static::make($value, true);
+        $self                = static::build($value, true);
         $self->originalArray = $value;
         $self->isFull        = $isFull;
         $self->with($with);

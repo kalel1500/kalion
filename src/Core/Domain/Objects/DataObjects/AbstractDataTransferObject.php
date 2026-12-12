@@ -44,7 +44,7 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
             return null;
         }
 
-        return static::make($value);
+        return static::build($value);
     }
 
     /**
@@ -60,7 +60,7 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
             return null;
         }
 
-        return static::make($value, true);
+        return static::build($value, true);
     }
 
     /**

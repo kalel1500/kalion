@@ -312,7 +312,7 @@ trait UsesReflection
         }
     }
 
-    protected static function make(array $data, bool $resolve = false): static
+    protected static function build(array $data, bool $resolve = false): static
     {
         $disabled = self::reflectionDisabledData();
         if ($disabled->isDisabled) {
