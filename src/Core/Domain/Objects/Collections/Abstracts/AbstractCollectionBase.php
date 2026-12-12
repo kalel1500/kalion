@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use IteratorAggregate;
 use JsonSerializable;
 use ReflectionClass;
-use Thehouseofel\Kalion\Core\Domain\Concerns\Relations\ParsesRelationFlags;
+use Thehouseofel\Kalion\Core\Domain\Objects\Entities\ParsesRelationFlags;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
