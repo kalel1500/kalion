@@ -17,7 +17,7 @@ final readonly class UpdateOrCreateTagUseCase
 
     public function __invoke(array $params): void
     {
-        $tag = TagEntity::fromArray($params);
+        $tag = TagEntity::from($params);
 
         $this->tagRepository->throwIfExists($tag);
 

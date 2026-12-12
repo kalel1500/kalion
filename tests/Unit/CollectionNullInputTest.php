@@ -30,7 +30,7 @@ class CollectionNullInputTest extends TestCase
     #[DataProvider('collectionClasses')]
     public function test_collections_build_empty_instance_from_null(string $collectionClass): void
     {
-        $collection = $collectionClass::fromArray(null);
+        $collection = $collectionClass::from(null);
 
         $this->assertInstanceOf($collectionClass, $collection);
         $this->assertCount(0, $collection);
@@ -46,7 +46,7 @@ class CollectionNullInputTest extends TestCase
     #[DataProvider('collectionClasses')]
     public function test_collections_still_build_empty_instance_from_empty_array(string $collectionClass): void
     {
-        $collection = $collectionClass::fromArray([]);
+        $collection = $collectionClass::from([]);
 
         $this->assertInstanceOf($collectionClass, $collection);
         $this->assertCount(0, $collection);
@@ -54,9 +54,9 @@ class CollectionNullInputTest extends TestCase
 
     public function test_non_collection_objects_keep_nullable_behavior(): void
     {
-        $this->assertNull(ExampleDto::fromArray(null));
+        $this->assertNull(ExampleDto::from(null));
         $this->assertNull(ExampleDto::resolveFromArray(null));
-        $this->assertNull(PostEntity::fromArray(null));
+        $this->assertNull(PostEntity::from(null));
         $this->assertNull(PostEntity::resolveFromArray(null));
     }
 }

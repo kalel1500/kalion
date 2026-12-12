@@ -18,7 +18,7 @@ class EloquentJobRepository implements JobRepository
     public function allExceptProcessing(): JobCollection
     {
         $eloquentResult = $this->model::query()->whereNull('reserved_at')->get();
-        return JobCollection::fromArray($eloquentResult->toArray());
+        return JobCollection::from($eloquentResult->toArray());
     }
 
     public function deleteAllExceptThoseNotInProcess(): void
@@ -31,6 +31,6 @@ class EloquentJobRepository implements JobRepository
     public function allFailed(): FailedJobCollection
     {
         $eloquentResult = $this->modelFailedJobs::query()->orderBy('failed_at', 'desc')->get();
-        return FailedJobCollection::fromArray($eloquentResult->toArray());
+        return FailedJobCollection::from($eloquentResult->toArray());
     }
 }

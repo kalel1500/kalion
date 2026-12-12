@@ -27,12 +27,12 @@ final readonly class GetViewDataTagsUseCase
             $this->tagTypeRepository->findByCode($code->toNotNull());
 
         if ($expectsJson) {
-            return FrontTagsDto::fromArray([
+            return FrontTagsDto::from([
                 'currentTagType' => $currentTagType,
                 'pluckedTypes' => $tagTypes->pluck('name', 'id'),
             ]);
         }
-        return ViewTagsDto::fromArray([
+        return ViewTagsDto::from([
             'currentTagType' => $currentTagType,
             'tagTypes'       => $tagTypes,
         ]);

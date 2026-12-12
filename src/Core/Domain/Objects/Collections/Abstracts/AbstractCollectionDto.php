@@ -19,7 +19,7 @@ abstract class AbstractCollectionDto extends AbstractCollectionBase implements M
     /**
      * A null value represents an empty collection.
      */
-    public static function fromArray($value): static
+    public static function from($value): static
     {
         $value = Type::ensureArrayOrNull($value);
 
@@ -27,7 +27,7 @@ abstract class AbstractCollectionDto extends AbstractCollectionBase implements M
         $itemType = static::resolveItemType();
         $res        = [];
         foreach ($value ?? [] as $key => $item) {
-            $res[$key] = ($item instanceof $itemType) ? $item : $itemType::fromArray($item);
+            $res[$key] = ($item instanceof $itemType) ? $item : $itemType::from($item);
         }
         return new static($res);
     }

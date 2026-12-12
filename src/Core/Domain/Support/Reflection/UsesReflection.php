@@ -111,6 +111,7 @@ trait UsesReflection
         $isHydratable    = ! $classIsNull && is_a($class, class: Hydratable::class, allow_string: true);
         $isDateVo        = ! $classIsNull && is_a($class, class: AbstractDateTimeVo::class, allow_string: true);
 
+        // TODO - Rehacer cuando este todo migrado
         $makeMethod = match (true) {
             $classIsNull              => null,
             $useMethod !== null       => $useMethod,
@@ -118,7 +119,7 @@ trait UsesReflection
             ($isVo && $hydrate)       => 'parse',
             $isEnum || $isVo          => 'from',
             $isHydratable && $hydrate => 'resolveFromArray',
-            $isConstructable          => 'fromArray',
+            $isConstructable          => 'from',
             default                   => throw KalionReflectionException::unexpectedTypeInConstructor($className, $paramName),
         };
 
@@ -424,7 +425,7 @@ trait UsesReflection
     /**
      * Same as `props()`, but with the dates in their storage format (`AbstractDateVo::toDb()`) instead of the
      * serialization one, so the result does not depend on `kalion.dates.serialization_*` and can be read back
-     * with the strict `fromArray()` (`AbstractDateVo::from()`).
+     * with the strict `from()` (`AbstractDateVo::from()`).
      */
     protected function storageProps(): array
     {

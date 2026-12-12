@@ -30,7 +30,7 @@ class CollectionItemCallbacksTest extends TestCase
 {
     private function tagTypes(string|array|null $with = null, bool|string|null $isFull = null): TagTypeCollection
     {
-        return TagTypeCollection::fromArray([
+        return TagTypeCollection::from([
             ['id' => 1, 'name' => 'Tecnología', 'code' => 'tech'],
             ['id' => 2, 'name' => 'Deportes', 'code' => 'sport'],
             ['id' => 3, 'name' => 'Música', 'code' => 'music'],
@@ -97,7 +97,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_filter_receives_value_object_instances(): void
     {
-        $collection = CollectionStrings::fromArray(['a', 'bb', 'ccc']);
+        $collection = CollectionStrings::from(['a', 'bb', 'ccc']);
 
         $result = $collection->filter(fn(StringVo $vo) => strlen($vo->value) > 1);
 
@@ -114,7 +114,7 @@ class CollectionItemCallbacksTest extends TestCase
         return [
             'entity' => [fn(self $t) => $t->tagTypes()],
             'dto'    => [fn(self $t) => $t->dtos()],
-            'vo'     => [fn() => CollectionStrings::fromArray(['a', 'b', 'c'])],
+            'vo'     => [fn() => CollectionStrings::from(['a', 'b', 'c'])],
             'any'    => [fn() => new Collection([(object)['a' => 1], (object)['a' => 2], (object)['a' => 3]])],
         ];
     }
@@ -173,7 +173,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_relatable_collection_keeps_with_and_is_full(): void
     {
-        $collection = Collection::fromArray([1, 2, 3], ['posts'], 'context');
+        $collection = Collection::from([1, 2, 3], ['posts'], 'context');
 
         $result = $collection->filter(fn(int $item) => $item > 1);
 
@@ -322,7 +322,7 @@ class CollectionItemCallbacksTest extends TestCase
         $plain = new Collection([3, 1, 2]);
         $this->assertSame([0 => 3, 2 => 2, 1 => 1], $plain->sortDesc()->all());
 
-        $vos    = CollectionStrings::fromArray(['b', 'c', 'a']);
+        $vos    = CollectionStrings::from(['b', 'c', 'a']);
         $result = $vos->sortDesc();
         $this->assertInstanceOf(CollectionStrings::class, $result);
         $this->assertSame([1, 0, 2], $result->keys()->all());
@@ -446,7 +446,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_reject_with_int_value_on_int_value_objects(): void
     {
-        $ints = CollectionInts::fromArray([1, 5, 7, 5]);
+        $ints = CollectionInts::from([1, 5, 7, 5]);
 
         $result = $ints->reject(5);
 
@@ -458,7 +458,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_reject_with_string_value_on_string_value_objects(): void
     {
-        $strings = CollectionStrings::fromArray(['a', 'b', 'c']);
+        $strings = CollectionStrings::from(['a', 'b', 'c']);
 
         $result = $strings->reject('b');
 
@@ -602,7 +602,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_flatten_returns_collection_on_typed_collections(): void
     {
-        $strings = CollectionStrings::fromArray(['a', 'b']);
+        $strings = CollectionStrings::from(['a', 'b']);
         $result  = $strings->flatten();
         $this->assertSame(Collection::class, $result::class);
         $this->assertSame(['a', 'b'], $result->all());
@@ -626,14 +626,14 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_flip_returns_collection_on_typed_collections(): void
     {
-        $strings = CollectionStrings::fromArray(['a', 'b', 'c']);
+        $strings = CollectionStrings::from(['a', 'b', 'c']);
 
         $result = $strings->flip();
 
         $this->assertSame(Collection::class, $result::class);
         $this->assertSame(['a' => 0, 'b' => 1, 'c' => 2], $result->all());
 
-        $ints = CollectionInts::fromArray([10, 20]);
+        $ints = CollectionInts::from([10, 20]);
         $this->assertSame([10 => 0, 20 => 1], $ints->flip()->all());
     }
 
@@ -643,7 +643,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     private function tags(): TagCollection
     {
-        return TagCollection::fromArray([
+        return TagCollection::from([
             ['id' => 1, 'name' => 'PHP', 'code' => 'php', 'tag_type_id' => 10],
             ['id' => 2, 'name' => 'Laravel', 'code' => 'laravel', 'tag_type_id' => 20],
             ['id' => 3, 'name' => 'Vue', 'code' => 'vue', 'tag_type_id' => 30],
@@ -847,7 +847,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     private function paginatedTagTypes(): TagTypeCollection
     {
-        return TagTypeCollection::fromArray([
+        return TagTypeCollection::from([
             'current_page' => 1,
             'data'         => [
                 ['id' => 1, 'name' => 'Tecnología', 'code' => 'tech'],
@@ -923,7 +923,7 @@ class CollectionItemCallbacksTest extends TestCase
     {
         $laravelCollection = collect(['x', 'y']);
 
-        $result = CollectionStrings::fromArray(['a'])->merge([$laravelCollection]);
+        $result = CollectionStrings::from(['a'])->merge([$laravelCollection]);
 
         $this->assertSame(Collection::class, $result::class);
         $this->assertInstanceOf(StringVo::class, $result[0]);
@@ -964,7 +964,7 @@ class CollectionItemCallbacksTest extends TestCase
     public function test_where_in_accepts_package_collections(): void
     {
         $tagTypes = $this->tagTypes();
-        $ids      = CollectionInts::fromArray([1, 3]);
+        $ids      = CollectionInts::from([1, 3]);
 
         $this->assertSame([0, 2], $tagTypes->whereIn('id', $ids)->keys()->all());
         $this->assertSame([1], $tagTypes->whereNotIn('id', $ids)->keys()->all());

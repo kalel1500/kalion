@@ -73,11 +73,11 @@ class KalionReflectionException extends KalionRuntimeException
     public static function failedToHydrateValueObject(string $class, string $param, string $expectedClass, $value, string $errorMessage): static
     {
         $type = get_debug_type($value);
-        return new static("Failed to hydrate $class using fromArray(): parameter \"$param\" expected an instance of $expectedClass (or a compatible primitive), but received $type. Error: $errorMessage");
+        return new static("Failed to hydrate $class using from(): parameter \"$param\" expected an instance of $expectedClass (or a compatible primitive), but received $type. Error: $errorMessage");
     }
 
     public static function failedToHydrateClass(string $class, string $errorMessage): static
     {
-        return new static("Failed to hydrate $class using fromArray(). Error: $errorMessage");
+        return new static("Failed to hydrate $class using from(). Error: $errorMessage");
     }
 }

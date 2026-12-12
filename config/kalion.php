@@ -125,7 +125,7 @@ return [
     |                           always accepts this format, so an entity or DTO
     |                           can be rebuilt from its own "toArray()" (formats
     |                           without some fields, like "d/m/Y", lose them).
-    |                           It does not affect "from()"/"fromArray()" nor
+    |                           It does not affect "from()" nor
     |                           "toArrayDb()"/"toMakeArray()", which use the
     |                           storage formats of each VO.
     |

@@ -27,6 +27,6 @@ class EntityRelationException extends KalionLogicException
 
     public static function relationNotSetInEntitySetup(string $relation = '', string $entity = ''): static
     {
-        return new static("The relation '{$relation}' was not set when creating the entity '{$entity}'. Ensure it is properly initialized in the 'fromArray()' method.");
+        return new static("The relation '{$relation}' was not set when creating the entity '{$entity}'. Ensure it is properly initialized in the 'from()' method.");
     }
 }

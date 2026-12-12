@@ -53,7 +53,7 @@ class EntityGuard implements Guard
 
         /** @var AuthenticatableEntity $entityClass */
         $entityClass = $this->getClassUserEntity();
-        $this->userEntity = $entityClass::fromArray($user->toArray(), $with);
+        $this->userEntity = $entityClass::from($user->toArray(), $with);
         $this->userEntity->setGuard($this->guard);
         $this->userEntity->fillStaticAbilities();
 

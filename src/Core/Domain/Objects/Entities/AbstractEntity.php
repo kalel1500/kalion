@@ -54,7 +54,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
      * @param bool|string $isFull
      * @return (T is null ? null : static)
      */
-    public static function fromArray($value, string|array|null $with = null, bool|string|null $isFull = null): ?static
+    public static function from($value, string|array|null $with = null, bool|string|null $isFull = null): ?static
     {
         $value = Type::ensureArrayOrNull($value);
 
@@ -243,7 +243,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
 
         /** @var AbstractEntity|AbstractCollectionEntity $class */
         $class                      = $attributes[0]->newInstance()->class;
-        $this->relations[$relation] = $class::fromArray($relationData);
+        $this->relations[$relation] = $class::from($relationData);
     }
 
     private function setDeepRelations(string $relation, string|array|null $relationRels, bool|string|null $isFull): void

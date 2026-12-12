@@ -26,7 +26,7 @@ final class EloquentTagRepository implements TagRepository
     public function all(): TagCollection
     {
         $data = $this->model::query()->get();
-        return TagCollection::fromArray($data->toArray());
+        return TagCollection::from($data->toArray());
     }
 
     public function searchByType(StringNullVo $typeCode): TagCollection
@@ -40,7 +40,7 @@ final class EloquentTagRepository implements TagRepository
                 }
             })
             ->get();
-        return TagCollection::fromArray($data->toArray());
+        return TagCollection::from($data->toArray());
     }
 
     public function create(TagEntity $tag): void

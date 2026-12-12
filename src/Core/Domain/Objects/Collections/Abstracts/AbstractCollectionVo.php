@@ -17,7 +17,7 @@ abstract class AbstractCollectionVo extends AbstractCollectionBase
     /**
      * A null value represents an empty collection.
      */
-    public static function fromArray($value, ?callable $valueModifierCallback = null): static
+    public static function from($value, ?callable $valueModifierCallback = null): static
     {
         $value = Type::ensureArrayOrNull($value);
 

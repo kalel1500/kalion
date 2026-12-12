@@ -20,7 +20,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
     use HasRelatableOptions;
 
     /**
-     * Datos de paginación. Solo existen si la colección se creó a partir de una página (`fromArray()` con
+     * Datos de paginación. Solo existen si la colección se creó a partir de una página (`from()` con
      * `current_page`); es la única fuente de verdad de `isPaginate()`.
      */
     protected ?PaginationDataDto $paginationData = null;
@@ -81,7 +81,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
             if ($item instanceof $entity) {
                 $array[$key] = $item;
             } else {
-                $createdEntity = $hydrate ? $entity::resolveFromArray($item, $with, $isFull) : $entity::fromArray($item, $with, $isFull);
+                $createdEntity = $hydrate ? $entity::resolveFromArray($item, $with, $isFull) : $entity::from($item, $with, $isFull);
                 $array[$key]   = $createdEntity;
             }
         }
@@ -95,7 +95,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
     /**
      * A null value represents an empty collection.
      */
-    public static function fromArray($value, string|array|null $with = null, bool|string|null $isFull = null): static
+    public static function from($value, string|array|null $with = null, bool|string|null $isFull = null): static
     {
         $value = Type::ensureArrayOrNull($value);
 

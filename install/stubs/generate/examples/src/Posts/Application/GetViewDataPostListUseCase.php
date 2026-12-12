@@ -22,7 +22,7 @@ final readonly class GetViewDataPostListUseCase
     {
         $tags  = $this->repositoryTag->all();
         $posts = $this->repositoryPost->searchByTag(StringNullVo::from($tag));
-        return ViewDataPostListDto::fromArray([
+        return ViewDataPostListDto::from([
             $tags,
             $posts,
             $posts->count(),

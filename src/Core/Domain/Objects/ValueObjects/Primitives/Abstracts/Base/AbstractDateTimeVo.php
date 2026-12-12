@@ -23,7 +23,7 @@ use Throwable;
  *   of the data (for example, `2026-03-29T02:30:00.000000Z` and `2026-03-29 04:30:00.000000` are the same date
  *   with `Europe/Madrid`).
  * - Storage representation (strict and independent of the config): `toDb()` (used by `toArrayDb()` of the entities
- *   and `toMakeArray()` of the DTOs) returns the first of `static::$formats`, and `from()` (used by `fromArray()`)
+ *   and `toMakeArray()` of the DTOs) returns the first of `static::$formats`, and `from()` (used by `from()`)
  *   only accepts `static::$formats` (or the `$formats` received). Use it to read from the database or to check
  *   whether a string is a valid date.
  * - Serialization (configurable): `jsonSerialize()` (and therefore `toArray()` of entities, collections and DTOs)
@@ -260,7 +260,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
     /**
      * Storage representation of the date: the first format of `static::$formats` in the timezone that `from()`
      * uses to read it back (the application timezone or `UTC` if the format contains `\Z`).
-     * It does not depend on the serialization config, so an object can be rebuilt from it with `fromArray()`.
+     * It does not depend on the serialization config, so an object can be rebuilt from it with `from()`.
      */
     public function toDb(): ?string
     {

@@ -36,7 +36,7 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
      * @param T $value
      * @return (T is null ? null : static)
      */
-    public static function fromArray($value): ?static
+    public static function from($value): ?static
     {
         $value = Type::ensureArrayOrNull($value);
 
@@ -71,13 +71,13 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
     public static function fromJson(?string $data): static|null
     {
         if (is_null($data)) return null;
-        return static::fromArray(json_decode($data, true));
+        return static::from(json_decode($data, true));
     }
 
     public static function tryFromArray($data): ?static
     {
         try {
-            return static::fromArray($data);
+            return static::from($data);
         } catch (\Throwable) {
             return null;
         }

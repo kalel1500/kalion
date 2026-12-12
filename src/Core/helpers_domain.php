@@ -62,7 +62,7 @@ if (! function_exists('is_kalion_exception')) {
 if (! function_exists('kcollect')) {
     function kcollect(array $array): Collection
     {
-        return Collection::fromArray($array);
+        return Collection::from($array);
     }
 }
 

@@ -17,13 +17,13 @@ class EloquentRoleRepository implements RoleRepository
     public function all(): RoleCollection
     {
         $data = $this->model::all();
-        return RoleCollection::fromArray($data->toArray());
+        return RoleCollection::from($data->toArray());
     }
 
     public function searchStatic(): RoleCollection
     {
         $data = $this->model::query()->where('is_query', false)->get();
-        return RoleCollection::fromArray($data->toArray());
+        return RoleCollection::from($data->toArray());
     }
 
     public function findByName(StringVo $name): RoleEntity
@@ -31,6 +31,6 @@ class EloquentRoleRepository implements RoleRepository
         $data = $this->model::query()
             ->where('name', $name->value)
             ->firstOrFail();
-        return RoleEntity::fromArray($data->toArray());
+        return RoleEntity::from($data->toArray());
     }
 }

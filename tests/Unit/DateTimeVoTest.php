@@ -532,7 +532,7 @@ class DateTimeVoTest extends TestCase
             'created_at' => self::ELOQUENT,
         ];
 
-        $post = PostEntity::fromArray($data);
+        $post = PostEntity::from($data);
         $this->assertSame('29/03/2026 04:30:00', $post->created_at->toDatetimeDMYSlash());
 
         // toArray() serializes the dates (jsonSerialize) and resolveFromArray() can rebuild the entity from it
@@ -547,25 +547,25 @@ class DateTimeVoTest extends TestCase
         $this->assertSame('28/03/2026 22:30', $array['created_at']);
         $this->assertTrue(PostEntity::resolveFromArray($array)->created_at->eq($post->created_at->value));
 
-        // fromArray() is strict: it does not accept the serialization format
+        // from() is strict: it does not accept the serialization format
         $this->expectException(KalionReflectionException::class);
         $this->expectExceptionMessage('does not allow this format value <28/03/2026 22:30>');
-        PostEntity::fromArray($array);
+        PostEntity::from($array);
     }
 
     public function test_resolve_from_array_uses_parse(): void
     {
-        $post     = PostEntity::fromArray(['id' => 1, 'title' => 'T', 'content' => 'C', 'slug' => 't', 'user_id' => 1, 'created_at' => self::ELOQUENT]);
+        $post     = PostEntity::from(['id' => 1, 'title' => 'T', 'content' => 'C', 'slug' => 't', 'user_id' => 1, 'created_at' => self::ELOQUENT]);
         $resolved = PostEntity::resolveFromArray(['id' => 1, 'title' => 'T', 'content' => 'C', 'slug' => 't', 'user_id' => 1, 'created_at' => '2026-03-29T04:30:00+02:00']);
 
         $this->assertTrue($resolved->created_at->eq($post->created_at->value));
     }
 
-    public function test_entity_to_array_db_uses_the_storage_format_and_rebuilds_the_entity_with_from_array(): void
+    public function test_entity_to_array_db_uses_the_storage_format_and_rebuilds_the_entity_with_from(): void
     {
         kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i:s', 'kalion.dates.serialize_to_local_tz' => true, 'kalion.dates.local_timezone' => 'America/New_York']);
 
-        $entity = ScheduleEntity::fromArray([
+        $entity = ScheduleEntity::from([
             'id'        => 1,
             'starts_at' => self::ELOQUENT,
             'ends_on'   => null,
@@ -588,7 +588,7 @@ class DateTimeVoTest extends TestCase
 
         $rebuildings = [
             'toArray + resolveFromArray'   => ScheduleEntity::resolveFromArray($entity->toArray()),
-            'toArrayDb + fromArray'        => ScheduleEntity::fromArray($entity->toArrayDb(true)),
+            'toArrayDb + from'             => ScheduleEntity::from($entity->toArrayDb(true)),
             'toArrayDb + resolveFromArray' => ScheduleEntity::resolveFromArray($entity->toArrayDb(true)),
         ];
 
@@ -603,7 +603,7 @@ class DateTimeVoTest extends TestCase
     {
         kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i:s', 'kalion.dates.serialize_to_local_tz' => true, 'kalion.dates.local_timezone' => 'America/New_York']);
 
-        $dto = ScheduleDto::fromArray([
+        $dto = ScheduleDto::from([
             'starts_at' => self::ELOQUENT,
             'ends_on'   => '2026-03-30 10:00:00',
             'opens_at'  => '04:30:00',
@@ -617,16 +617,16 @@ class DateTimeVoTest extends TestCase
     {
         kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i:s', 'kalion.dates.serialize_to_local_tz' => true, 'kalion.dates.local_timezone' => 'America/New_York']);
 
-        $dto = ScheduleDto::fromArray([
+        $dto = ScheduleDto::from([
             'starts_at' => self::ELOQUENT,
             'ends_on'   => '2026-03-30 10:00:00',
             'opens_at'  => '04:30:00',
         ]);
 
         $rebuildings = [
-            'toMakeArray + fromArray'       => ScheduleDto::fromArray($dto->toMakeArray()),
-            'toArray + resolveFromArray'    => ScheduleDto::resolveFromArray($dto->toArray()),
-            'toJson + resolveFromArray'     => ScheduleDto::resolveFromArray(json_decode($dto->toJson(), true)),
+            'toMakeArray + from'             => ScheduleDto::from($dto->toMakeArray()),
+            'toArray + resolveFromArray'     => ScheduleDto::resolveFromArray($dto->toArray()),
+            'toJson + resolveFromArray'      => ScheduleDto::resolveFromArray(json_decode($dto->toJson(), true)),
             'toMakeArray + resolveFromArray' => ScheduleDto::resolveFromArray($dto->toMakeArray()),
         ];
 

@@ -63,7 +63,7 @@ class TabulatorDataCollectionTest extends TestCase
 
     public function test_to_tabulator_round_trip(): void
     {
-        $original = TabulatorFilterCollection::fromArray([
+        $original = TabulatorFilterCollection::from([
             ['field' => 'status', 'type' => '=', 'value' => 'active'],
         ]);
 
@@ -74,7 +74,7 @@ class TabulatorDataCollectionTest extends TestCase
 
     public function test_except_removes_filters_by_field(): void
     {
-        $collection = TabulatorFilterCollection::fromArray([
+        $collection = TabulatorFilterCollection::from([
             ['field' => 'status', 'type' => '=', 'value' => 'active'],
             ['field' => 'email', 'type' => 'like', 'value' => '@example.com'],
         ]);

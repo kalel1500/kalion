@@ -13,7 +13,7 @@ class BlogCollectionsTest extends TestCase
 
     public function test_collection_entity_map()
     {
-        $test = OtherCollection::fromArray([
+        $test = OtherCollection::from([
             [
                 'id'      => 1,
                 'title'   => 'aa',

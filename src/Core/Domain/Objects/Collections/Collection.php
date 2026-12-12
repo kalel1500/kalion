@@ -19,7 +19,7 @@ class Collection extends AbstractCollectionBase  implements Relatable
         parent::__construct($items);
     }
 
-    public static function fromArray($value, string|array|null $with = null, bool|string|null $isFull = null): static
+    public static function from($value, string|array|null $with = null, bool|string|null $isFull = null): static
     {
         $value = Type::ensureArrayOrNull($value);
 

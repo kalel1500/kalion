@@ -120,22 +120,22 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     {
         if ($this->isInstanceOfRelatable()) {
             /** @var Relatable $this */
-            return Collection::fromArray($data, $this->with, $this->isFull);
+            return Collection::from($data, $this->with, $this->isFull);
         }
 
-        return Collection::fromArray($data);
+        return Collection::from($data);
     }
 
     /**
      * Crea una nueva instancia de la colección a partir de items ya construidos (entidades, DTOs, VOs...),
-     * sin pasar por `fromArray()`: los items no se serializan ni se reconstruyen, por lo que se conserva
+     * sin pasar por `from()`: los items no se serializan ni se reconstruyen, por lo que se conserva
      * su identidad (mismas instancias, valores `computed` cacheados, estado interno...).
      *
      * Se usa `clone` para no depender del constructor (variádico o redefinido en las clases hijas) y para
      * conservar el estado de la colección: `with` e `isFull` en las colecciones `Relatable`, y el tipo
      * de item ya resuelto. Los items no se revalidan porque proceden de esta misma colección.
      *
-     * Por defecto la información de paginación no se conserva (igual que al reconstruir con `fromArray()`),
+     * Por defecto la información de paginación no se conserva (igual que al reconstruir con `from()`),
      * ya que deja de corresponderse con los items resultantes. Los métodos que solo reordenan o reindexan
      * la página actual (`values`, `reverse`, `sort*`) pasan `$keepPagination = true` para conservarla.
      *
@@ -1006,11 +1006,11 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         $result = collect($arr)->pluck($value, $key)->toArray();
 
         if (! $this->isInstanceOfRelatable() || is_null($this->with)) {
-            return Collection::fromArray($result);
+            return Collection::from($result);
         }
 
         if (str_contains($relationName, '.')) {
-            return Collection::fromArray($result);
+            return Collection::from($result);
         }
 
         $with = is_array($this->with) ? $this->with : [$this->with];
@@ -1042,7 +1042,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         }
         $newWith = (empty($newWith)) ? null : $newWith;
 
-        return Collection::fromArray($result, $newWith, $newIsFull);
+        return Collection::from($result, $newWith, $newIsFull);
     }
 
     private function normalizeDotPath(array $data, string $path): string
@@ -1513,7 +1513,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
      *   los campos computed y cualquier override de `toArray()`). Es la que usan todos los métodos que
      *   comparan, filtran, ordenan o extraen campos (`where*`, `sort*`, `unique`, `contains`, `pluck`...).
      * - con `$forMakeArray = true` (`toArrayMake()`): en los items `MakeArrayable` (DTO), solo los datos
-     *   necesarios para reconstruirlos con `fromArray()`. En el resto de items es igual que `toArray()`.
+     *   necesarios para reconstruirlos con `from()`. En el resto de items es igual que `toArray()`.
      */
     private function buildArray(bool $forMakeArray): array
     {
@@ -1531,7 +1531,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     }
 
     /**
-     * Representación en array pensada para reconstruir los items con `fromArray()`. Solo se usa en
+     * Representación en array pensada para reconstruir los items con `from()`. Solo se usa en
      * `toCollection()`; para comparar, filtrar o extraer campos se usa siempre `toArray()`.
      */
     private function toArrayMake(): array
@@ -1573,9 +1573,9 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     public function toCollection(string $collectionClass): AbstractCollectionBase
     {
         if (is_subclass_of($collectionClass, Relatable::class)) {
-            return $collectionClass::fromArray($this->toArrayMake(), $this->with, $this->isFull);
+            return $collectionClass::from($this->toArrayMake(), $this->with, $this->isFull);
         }
-        return $collectionClass::fromArray($this->toArrayMake());
+        return $collectionClass::from($this->toArrayMake());
     }
 
     /**

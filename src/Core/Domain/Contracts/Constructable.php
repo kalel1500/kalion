@@ -6,5 +6,5 @@ namespace Thehouseofel\Kalion\Core\Domain\Contracts;
 
 interface Constructable
 {
-    public static function fromArray($value): ?static;
+    public static function from($value): ?static;
 }

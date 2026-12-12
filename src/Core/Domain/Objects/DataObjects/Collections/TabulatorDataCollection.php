@@ -39,7 +39,7 @@ abstract class TabulatorDataCollection extends AbstractCollectionDto
             }
         }
 
-        return static::fromArray($value);
+        return static::from($value);
     }
 
     public function toTabulator(): string

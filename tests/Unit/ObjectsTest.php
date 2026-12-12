@@ -43,9 +43,9 @@ class ObjectsTest extends TestCase
         $this->assertIsArray($dto->toArray());
     }
 
-    public function test_dto_from_array_with_null_values()
+    public function test_dto_from_with_null_values()
     {
-        $dto = ExampleDto::fromArray([
+        $dto = ExampleDto::from([
             'string1' => 'aaa',
             'string2' => 'bbb',
             'number' => 1,

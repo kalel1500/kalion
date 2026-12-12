@@ -16,7 +16,7 @@ class EloquentStatusRepository implements StatusRepository
     public function all(): StatusCollection
     {
         $statuses = $this->model::query()->get();
-        return StatusCollection::fromArray($statuses->toArray());
+        return StatusCollection::from($statuses->toArray());
     }
 
     public function searchByType(string $type): StatusCollection
@@ -25,7 +25,7 @@ class EloquentStatusRepository implements StatusRepository
             ->where('type', $type)
             ->get();
 
-        return StatusCollection::fromArray($statuses->toArray());
+        return StatusCollection::from($statuses->toArray());
     }
 
     public function findByCode(string $code): StatusEntity
@@ -33,6 +33,6 @@ class EloquentStatusRepository implements StatusRepository
         $status = $this->model::query()
             ->where('code', $code)
             ->firstOrFail();
-        return StatusEntity::fromArray($status->toArray());
+        return StatusEntity::from($status->toArray());
     }
 }

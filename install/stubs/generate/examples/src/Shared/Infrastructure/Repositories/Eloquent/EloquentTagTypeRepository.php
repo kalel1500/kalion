@@ -22,12 +22,12 @@ final class EloquentTagTypeRepository implements TagTypeRepository
     public function all(): TagTypeCollection
     {
         $data = $this->model::query()->get();
-        return TagTypeCollection::fromArray($data->toArray());
+        return TagTypeCollection::from($data->toArray());
     }
 
     public function findByCode(StringVo $code): TagTypeEntity
     {
         $data = $this->model::query()->where('code', $code->value)->firstOrFail();
-        return TagTypeEntity::fromArray($data->toArray());
+        return TagTypeEntity::from($data->toArray());
     }
 }

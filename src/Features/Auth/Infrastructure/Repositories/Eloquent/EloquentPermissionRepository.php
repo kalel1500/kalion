@@ -17,13 +17,13 @@ class EloquentPermissionRepository implements PermissionRepository
     public function all(): PermissionCollection
     {
         $data = $this->model::all();
-        return PermissionCollection::fromArray($data->toArray());
+        return PermissionCollection::from($data->toArray());
     }
 
     public function searchStatic(): PermissionCollection
     {
         $data = $this->model::query()->whereHas('roles', fn($q) => $q->where('is_query', false))->get();
-        return PermissionCollection::fromArray($data->toArray());
+        return PermissionCollection::from($data->toArray());
     }
 
     public function findByName(StringVo $permission): PermissionEntity
@@ -32,6 +32,6 @@ class EloquentPermissionRepository implements PermissionRepository
             ->with('roles')
             ->where('name', $permission->value)
             ->firstOrFail();
-        return PermissionEntity::fromArray($data->toArray(), ['roles']);
+        return PermissionEntity::from($data->toArray(), ['roles']);
     }
 }

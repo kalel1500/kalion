@@ -13,7 +13,7 @@ class BlogEntitiesTest extends TestCase
 
     public function test_create_entity_without_id()
     {
-        $test = PostEntity::fromArray([
+        $test = PostEntity::from([
             'title'   => 'aa',
             'content' => 'bb',
             'slug'    => 'cc',
@@ -24,7 +24,7 @@ class BlogEntitiesTest extends TestCase
 
     public function test_create_a_dto_with_entity_with_relation()
     {
-        $detail = DetailDto::fromArray([
+        $detail = DetailDto::from([
             'name' => 'aa',
             'post' => [
                 'title'   => 'aa',
