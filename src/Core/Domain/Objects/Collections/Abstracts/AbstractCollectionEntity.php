@@ -47,7 +47,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
         return $this->toArrayDynamic(__FUNCTION__, $fields);
     }
 
-    protected static function fromArrayBase(?array $data, string|array|null $with, bool|string|null $isFull, bool $resolve): static
+    protected static function build(?array $data, string|array|null $with, bool|string|null $isFull, bool $hydrate): static
     {
         $data ??= [];
 
@@ -81,7 +81,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
             if ($item instanceof $entity) {
                 $array[$key] = $item;
             } else {
-                $createdEntity = $resolve ? $entity::resolveFromArray($item, $with, $isFull) : $entity::fromArray($item, $with, $isFull);
+                $createdEntity = $hydrate ? $entity::resolveFromArray($item, $with, $isFull) : $entity::fromArray($item, $with, $isFull);
                 $array[$key]   = $createdEntity;
             }
         }
@@ -99,7 +99,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
     {
         $value = Type::ensureArrayOrNull($value);
 
-        return static::fromArrayBase($value, $with, $isFull, false);
+        return static::build($value, $with, $isFull, false);
     }
 
     /**
@@ -109,7 +109,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
     {
         $value = Type::ensureArrayOrNull($value);
 
-        return static::fromArrayBase($value, $with, $isFull, true);
+        return static::build($value, $with, $isFull, true);
     }
 
     public function isPaginate(): bool
