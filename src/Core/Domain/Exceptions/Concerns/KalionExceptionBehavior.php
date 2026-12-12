@@ -38,7 +38,7 @@ trait KalionExceptionBehavior
         $this->statusCode = $statusCode;
 
         // Guardar código y montar estructura del Json a devolver // INFO kalel1500 - mi_estructura_de_respuesta
-        $this->exceptionContext = ExceptionContextDto::from(
+        $this->exceptionContext = ExceptionContextDto::fromException(
             e        : $this,
             data     : $data,
             success  : $success,

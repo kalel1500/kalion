@@ -80,7 +80,7 @@ class ExceptionContextDto extends AbstractDataTransferObject
     /*----------------------------------------------------------------------------------------------------------------*/
     /*---------------------------------------------- Create Functions -----------------------------------------------*/
 
-    public static function from(
+    public static function fromException(
         Throwable $e,
         ?array    $data = null,
         bool      $success = false,
@@ -113,7 +113,7 @@ class ExceptionContextDto extends AbstractDataTransferObject
 
     private function arrayDebugInfo(): array
     {
-        $previousData = is_null($this->previous) ? null : static::from($this->previous);
+        $previousData = is_null($this->previous) ? null : static::fromException($this->previous);
         return [
             'exception'  => $this->exception,
             'file'       => $this->file,

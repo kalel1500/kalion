@@ -35,7 +35,7 @@ if (! function_exists('response_json_error')) {
     function response_json_error(Throwable $e, bool $throwInDebugMode = true): JsonResponse
     {
         // INFO kalel1500 - mi_estructura_de_respuesta
-        $exceptionData = ExceptionContextDto::from($e);
+        $exceptionData = ExceptionContextDto::fromException($e);
         return response()->json($exceptionData->toArray($throwInDebugMode), $exceptionData->statusCode);
     }
 }
