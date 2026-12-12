@@ -10,8 +10,8 @@ use JsonSerializable;
 use ReflectionClass;
 use Thehouseofel\Kalion\Core\Domain\Concerns\Relations\ParsesRelationFlags;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayResolvable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Database\EntityRelationException;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts\AbstractCollectionEntity;
@@ -23,7 +23,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\ReflectionResolvable;
 use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
-abstract class AbstractEntity implements Arrayable, Constructable, ArrayResolvable, JsonSerializable
+abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, JsonSerializable
 {
     use ReflectionResolvable, ParsesRelationFlags;
 

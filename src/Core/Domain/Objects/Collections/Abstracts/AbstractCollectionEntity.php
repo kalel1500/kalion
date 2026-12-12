@@ -6,7 +6,7 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts;
 
 use Illuminate\Support\Arr;
 use stdClass;
-use Thehouseofel\Kalion\Core\Domain\Contracts\ArrayResolvable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasRelatableOptions;
@@ -15,7 +15,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
-abstract class AbstractCollectionEntity extends AbstractCollectionBase implements Relatable, ArrayResolvable
+abstract class AbstractCollectionEntity extends AbstractCollectionBase implements Relatable, Hydratable
 {
     use HasRelatableOptions;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Contracts;
 
-interface ArrayResolvable
+interface Hydratable
 {
     public static function resolveFromArray($value): ?static;
 }
