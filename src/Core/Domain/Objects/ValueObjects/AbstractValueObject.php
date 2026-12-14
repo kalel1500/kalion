@@ -7,13 +7,15 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects;
 use JsonSerializable;
 use Stringable;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Parsable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Support\Str;
 
 /**
  * @template T of AbstractValueObject
  */
-abstract class AbstractValueObject implements JsonSerializable, Stringable
+abstract class AbstractValueObject implements Constructable, Parsable, JsonSerializable, Stringable
 {
     use HasTryFrom;
 

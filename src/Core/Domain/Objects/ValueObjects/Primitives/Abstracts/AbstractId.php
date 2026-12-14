@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts;
 
 use Illuminate\Support\Str;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Resolvable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base\AbstractIntVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IdNullVo;
@@ -14,7 +15,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IdVo;
  * @method IdVo toNotNull()
  * @method IdNullVo toNull()
  */
-abstract class AbstractId extends AbstractIntVo
+abstract class AbstractId extends AbstractIntVo implements Resolvable
 {
     protected const CLASS_REQUIRED = IdVo::class;
     protected const CLASS_NULLABLE = IdNullVo::class;
@@ -41,9 +42,9 @@ abstract class AbstractId extends AbstractIntVo
 
     /**
      * @param int|null $value
-     * @return ($value is null ? null : IdVo|IdNullVo)
+     * @return ($value is null ? IdNullVo : IdVo)
      */
-    public static function resolve(?int $value)
+    public static function resolve($value): object
     {
         $class = is_null($value) ? static::CLASS_NULLABLE : static::CLASS_REQUIRED;
         return $class::parse($value);

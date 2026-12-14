@@ -15,7 +15,9 @@ use ReflectionUnionType;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Parsable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Resolvable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\KalionReflectionException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\BuildParams;
 use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\UseMethod;
@@ -115,20 +117,22 @@ trait UsesReflection
         $isEnum          = ! $classIsNull && is_a($class, class: \BackedEnum::class, allow_string: true);
         $isVo            = ! $classIsNull && is_a($class, class: AbstractValueObject::class, allow_string: true);
         $isConstructable = ! $classIsNull && is_a($class, class: Constructable::class, allow_string: true);
-        $isArrayable     = ! $classIsNull && is_a($class, class: Arrayable::class, allow_string: true);
         $isHydratable    = ! $classIsNull && is_a($class, class: Hydratable::class, allow_string: true);
+        $isParsable      = ! $classIsNull && is_a($class, class: Parsable::class, allow_string: true);
+        $isResolvable    = ! $classIsNull && is_a($class, class: Resolvable::class, allow_string: true);
+        $isArrayable     = ! $classIsNull && is_a($class, class: Arrayable::class, allow_string: true);
         $isDateVo        = ! $classIsNull && is_a($class, class: AbstractDateTimeVo::class, allow_string: true);
 
-        // TODO - Rehacer cuando este todo migrado
+        // Metodo con el que se crea el valor: from() al construir; hydrate()/parse() al hidratar (datos serializados
+        // que hay que castear); resolve() en las uniones de Ids (IdVo|IdNullVo) para elegir la clase según el valor.
         $makeMethod = match (true) {
-            $classIsNull              => null,
-            $useMethod !== null       => $useMethod,
-            $isId                     => 'resolve',
-            ($isVo && $hydrate)       => 'parse',
-            $isEnum || $isVo          => 'from',
-            $isHydratable && $hydrate => 'hydrate',
-            $isConstructable          => 'from',
-            default                   => throw KalionReflectionException::unexpectedTypeInConstructor($className, $paramName),
+            $classIsNull                => null,
+            $useMethod !== null         => $useMethod,
+            $isId && $isResolvable      => 'resolve',
+            $hydrate && $isParsable     => 'parse',
+            $hydrate && $isHydratable   => 'hydrate',
+            $isEnum || $isConstructable => 'from',
+            default                     => throw KalionReflectionException::unexpectedTypeInConstructor($className, $paramName),
         };
 
         $propsMethod = match (true) {
