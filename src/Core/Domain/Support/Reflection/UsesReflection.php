@@ -23,7 +23,6 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\BuildParams;
 use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\UseMethod;
 use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\With;
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\Attributes\DisableReflection;
-use Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity;
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\Attributes\Computed;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\AbstractId;
@@ -110,7 +109,7 @@ trait UsesReflection
         // Attr: With
         $withAttrs = $param->getAttributes(With::class);
         $with      = ! empty($withAttrs) ? $withAttrs[0]->newInstance() : null;
-        if ($with !== null && ($classIsNull || ! (is_a($class, AbstractEntity::class, true) || is_a($class, Relatable::class, true)))) {
+        if ($with !== null && ($classIsNull || ! is_a($class, Relatable::class, true))) {
             throw KalionReflectionException::withAttributeNotSupported($className, $paramName, $typeName);
         }
 

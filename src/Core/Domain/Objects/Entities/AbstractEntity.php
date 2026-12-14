@@ -12,6 +12,7 @@ use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Database\EntityRelationException;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts\AbstractCollectionEntity;
@@ -22,7 +23,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ComputedMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
-abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, JsonSerializable
+abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, Relatable, JsonSerializable
 {
     use UsesReflection, ParsesRelationFlags, HasTryFrom;
 
@@ -219,7 +220,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
         /** @var AbstractEntity|AbstractCollectionEntity|null $relationItem */
         $relationItem = $this->relations[$relation];
 
-        if ($relationItem instanceof AbstractEntity || $relationItem instanceof AbstractCollectionEntity) {
+        if ($relationItem instanceof Relatable) {
             $relationItem->with($relationRels, $isFull);
         }
     }
