@@ -28,13 +28,13 @@ use TypeError;
 
 class CollectionItemCallbacksTest extends TestCase
 {
-    private function tagTypes(string|array|null $with = null, bool|string|null $isFull = null): TagTypeCollection
+    private function tagTypes(): TagTypeCollection
     {
         return TagTypeCollection::from([
-            ['id' => 1, 'name' => 'Tecnología', 'code' => 'tech'],
-            ['id' => 2, 'name' => 'Deportes', 'code' => 'sport'],
-            ['id' => 3, 'name' => 'Música', 'code' => 'music'],
-        ], $with, $isFull);
+            ['id' => 1, 'name' => 'Tecnología', 'code' => 'tech', 'tags' => []],
+            ['id' => 2, 'name' => 'Deportes', 'code' => 'sport', 'tags' => []],
+            ['id' => 3, 'name' => 'Música', 'code' => 'music', 'tags' => []],
+        ]);
     }
 
     private function dtos(): ExampleDtoCollection
@@ -154,7 +154,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_relatable_entity_collection_keeps_with_and_is_full(): void
     {
-        $collection = $this->tagTypes()->setWith('tags', true);
+        $collection = $this->tagTypes()->with('tags', true);
 
         $results = [
             $collection->filter(fn() => true),
@@ -173,7 +173,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_relatable_collection_keeps_with_and_is_full(): void
     {
-        $collection = Collection::from([1, 2, 3], ['posts'], 'context');
+        $collection = Collection::from([1, 2, 3])->with(['posts'], 'context');
 
         $result = $collection->filter(fn(int $item) => $item > 1);
 
@@ -347,7 +347,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_where_with_callable_preserves_identity(): void
     {
-        $tagTypes = $this->tagTypes()->setWith('tags', true);
+        $tagTypes = $this->tagTypes()->with('tags', true);
 
         $result = $tagTypes->where(fn(TagTypeEntity $tagType) => $tagType->code->value === 'music');
 
@@ -363,7 +363,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_values_reindexes_and_preserves_identity(): void
     {
-        $tagTypes = $this->tagTypes()->setWith('tags', true);
+        $tagTypes = $this->tagTypes()->with('tags', true);
         $filtered = $tagTypes->filter(fn(TagTypeEntity $tagType) => $tagType->code->value !== 'tech');
 
         $values = $filtered->values();
@@ -616,10 +616,11 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_flatten_keeps_with_and_is_full_on_relatable_collections(): void
     {
-        $result = $this->tagTypes()->setWith('tags', true)->flatten();
+        $result = $this->tagTypes()->with('tags', true)->flatten();
 
         $this->assertSame(Collection::class, $result::class);
-        $this->assertSame([1, 'Tecnología', 'tech', 2, 'Deportes', 'sport', 3, 'Música', 'music'], $result->all());
+        // with('tags', true) se aplica a cada entidad: toArray() incluye el computed `slug` y la relación `tags` (vacía)
+        $this->assertSame([1, 'Tecnología', 'tech', 'tecnologia', 2, 'Deportes', 'sport', 'deportes', 3, 'Música', 'music', 'musica'], $result->all());
         $this->assertSame('tags', $this->readProperty($result, 'with'));
         $this->assertTrue($this->readProperty($result, 'isFull'));
     }

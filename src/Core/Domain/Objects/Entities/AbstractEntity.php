@@ -31,8 +31,8 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
     protected static bool         $incrementing  = true;
 
     protected ?array           $with      = null;
-    protected bool|string|null $isFull;
-    protected array            $originalArray;
+    protected bool|string|null $isFull    = null;
+    protected array            $originalArray = [];
     protected array            $relations = [];
     protected array            $computed  = [];
     protected array            $domainEvents = [];
@@ -50,11 +50,9 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
     /**
      * @template T of array|null
      * @param T $value
-     * @param array|string|null $with
-     * @param bool|string $isFull
      * @return (T is null ? null : static)
      */
-    public static function from($value, string|array|null $with = null, bool|string|null $isFull = null): ?static
+    public static function from($value): ?static
     {
         $value = Type::ensureArrayOrNull($value);
 
@@ -64,18 +62,15 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
 
         $self                = static::build($value);
         $self->originalArray = $value;
-        $self->with($with, $isFull);
         return $self;
     }
 
     /**
      * @template T of array|null
      * @param T $value
-     * @param array|string|null $with
-     * @param bool|string $isFull
      * @return (T is null ? null : static)
      */
-    public static function hydrate($value, string|array|null $with = null, bool|string|null $isFull = null): ?static
+    public static function hydrate($value): ?static
     {
         $value = Type::ensureArrayOrNull($value);
 
@@ -85,7 +80,6 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
 
         $self                = static::build($value, true);
         $self->originalArray = $value;
-        $self->with($with, $isFull);
         return $self;
     }
 
@@ -248,22 +242,11 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
 
     private function setDeepRelations(string $relation, string|array|null $relationRels, bool|string|null $isFull): void
     {
-        /** @var AbstractEntity|AbstractCollectionEntity $relationItem */
+        /** @var AbstractEntity|AbstractCollectionEntity|null $relationItem */
         $relationItem = $this->relations[$relation];
 
-        $isEntity     = is_subclass_of($relationItem, AbstractEntity::class);
-        $isCollection = is_subclass_of($relationItem, AbstractCollectionEntity::class);
-
-        if ($isEntity) {
-            /** @var AbstractEntity $relationItem */
+        if ($relationItem instanceof AbstractEntity || $relationItem instanceof AbstractCollectionEntity) {
             $relationItem->with($relationRels, $isFull);
-        }
-        if ($isCollection) {
-            foreach ($relationItem as $entity) {
-                /** @var AbstractEntity $entity */
-                $entity->with($relationRels, $isFull);
-            }
-            $relationItem->setWith($relationRels, $isFull);
         }
     }
 

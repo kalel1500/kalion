@@ -41,6 +41,12 @@ class KalionReflectionException extends KalionRuntimeException
         return new static("Unexpected argument type when constructing the class $class. The argument $parameter was passed with an incorrect type. It was expected to be a primitive type (such as string, int, bool, etc.) or an instance of a class that extends BackedEnum or AbstractValueObject (or ArrayConvertible in DTO).");
     }
 
+    public static function withAttributeNotSupported(string $class, string $parameter, ?string $type): static
+    {
+        $type ??= 'mixed';
+        return new static("The #[With] attribute of the \$$parameter parameter in $class can only be used with entities or relatable collections, $type given.");
+    }
+
     public static function disabledReflection(string $class): static
     {
         return new self(

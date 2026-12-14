@@ -25,7 +25,7 @@ final class EloquentPostRepository implements PostRepository
     public function all(): PostCollection
     {
         $data = $this->model::query()->with('comments')->get();
-        return PostCollection::from($data->toArray(), ['comments']);
+        return PostCollection::from($data->toArray())->with(['comments']);
     }
 
     public function searchByTag(StringNullVo $tag_code): PostCollection
@@ -40,13 +40,13 @@ final class EloquentPostRepository implements PostRepository
                 }
             })
             ->get();
-        return PostCollection::from($data->toArray(), ['tags']);
+        return PostCollection::from($data->toArray())->with(['tags']);
     }
 
     public function find(IdVo $id): PostEntity
     {
         $data = $this->model::query()->with('comments')->findOrFail($id);
-        return PostEntity::from($data->toArray(), ['comments']);
+        return PostEntity::from($data->toArray())->with(['comments']);
     }
 
     public function findBySlug(StringVo $slug): PostEntity
@@ -55,6 +55,6 @@ final class EloquentPostRepository implements PostRepository
             ->with('comments')
             ->where('slug', $slug->value)
             ->firstOrFail();
-        return PostEntity::from($data->toArray(), ['comments']);
+        return PostEntity::from($data->toArray())->with(['comments']);
     }
 }

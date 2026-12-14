@@ -120,7 +120,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     {
         if ($this->isInstanceOfRelatable()) {
             /** @var Relatable $this */
-            return Collection::from($data, $this->with, $this->isFull);
+            return Collection::from($data)->with($this->with, $this->isFull);
         }
 
         return Collection::from($data);
@@ -1042,7 +1042,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         }
         $newWith = (empty($newWith)) ? null : $newWith;
 
-        return Collection::from($result, $newWith, $newIsFull);
+        return Collection::from($result)->with($newWith, $newIsFull);
     }
 
     private function normalizeDotPath(array $data, string $path): string
@@ -1573,7 +1573,7 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
     public function toCollection(string $collectionClass): AbstractCollectionBase
     {
         if (is_subclass_of($collectionClass, Relatable::class)) {
-            return $collectionClass::from($this->toArrayMake(), $this->with, $this->isFull);
+            return $collectionClass::from($this->toArrayMake())->with($this->with, $this->isFull);
         }
         return $collectionClass::from($this->toArrayMake());
     }

@@ -15,10 +15,13 @@ use ReflectionUnionType;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\KalionReflectionException;
+use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\BuildParams;
 use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\UseMethod;
-use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\WithParams;
+use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\With;
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\Attributes\DisableReflection;
+use Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity;
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\Attributes\Computed;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\AbstractId;
@@ -95,11 +98,19 @@ trait UsesReflection
         $useMethodAttr = $param->getAttributes(UseMethod::class);
         $useMethod     = ! empty($useMethodAttr) ? $useMethodAttr[0]->newInstance()->method : null;
 
-        // Attr: WithParams
-        $withParamsAttrs = $param->getAttributes(WithParams::class);
-        $makeParams      = ! empty($withParamsAttrs) ? $withParamsAttrs[0]->newInstance()->params : null;
+        // Attr: BuildParams
+        $buildParamsAttrs = $param->getAttributes(BuildParams::class);
+        $makeParams       = ! empty($buildParamsAttrs) ? $buildParamsAttrs[0]->newInstance()->params : null;
 
         $classIsNull     = $class === null;
+
+        // Attr: With
+        $withAttrs = $param->getAttributes(With::class);
+        $with      = ! empty($withAttrs) ? $withAttrs[0]->newInstance() : null;
+        if ($with !== null && ($classIsNull || ! (is_a($class, AbstractEntity::class, true) || is_a($class, Relatable::class, true)))) {
+            throw KalionReflectionException::withAttributeNotSupported($className, $paramName, $typeName);
+        }
+
         $isEnum          = ! $classIsNull && is_a($class, class: \BackedEnum::class, allow_string: true);
         $isVo            = ! $classIsNull && is_a($class, class: AbstractValueObject::class, allow_string: true);
         $isConstructable = ! $classIsNull && is_a($class, class: Constructable::class, allow_string: true);
@@ -144,6 +155,7 @@ trait UsesReflection
             allowsNull : $allowsNull,
             useMethod  : $useMethod,
             makeParams : $makeParams,
+            with       : $with,
             isEnum     : $isEnum,
             isVo       : $isVo,
             makeMethod : $makeMethod,
@@ -280,13 +292,20 @@ trait UsesReflection
         $isEnum     = $meta->isEnum;
         $method     = $meta->makeMethod;
         $makeParams = $meta->makeParams ?? [];
+        $with       = $meta->with;
 
         try {
-            return match (true) {
-                ($allowsNull && $value === null) || $method === null || ($value instanceof $class) => $value,
-                (! $allowsNull && $value === null && $isEnum)                                      => $class::$method(KALION_ENUM_NULL_VALUE),
-                default                                                                            => $class::$method($value, ...$makeParams),
-            };
+            if (($allowsNull && $value === null) || $method === null || ($value instanceof $class)) {
+                return $value;
+            }
+
+            if (! $allowsNull && $value === null && $isEnum) {
+                return $class::$method(KALION_ENUM_NULL_VALUE);
+            }
+
+            $result = $class::$method($value, ...$makeParams);
+
+            return ($with === null || $result === null) ? $result : $result->with($with->relations, $with->isFull);
         } catch (\Throwable $th) {
             throw KalionReflectionException::resolveFailedToHydrate(
                 th           : $th,

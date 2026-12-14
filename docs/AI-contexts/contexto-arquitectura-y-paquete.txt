@@ -426,13 +426,13 @@ Con este sistema el ejemplo de antes se puede reducir a esto:
         public function all(): PostCollection
         {
             $data = $this->model::query()->with('comments')->get();
-            return PostCollection::fromArray($data->toArray(), ['comments']);
+            return PostCollection::from($data->toArray())->with(['comments']);
         }
 
         public function find(IdVo $id): PostEntity
         {
             $data = $this->model::query()->with('comments')->findOrFail($id);
-            return PostEntity::fromArray($data->toArray(), ['comments']);
+            return PostEntity::from($data->toArray())->with(['comments']);
         }
 
     }

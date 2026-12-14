@@ -32,6 +32,6 @@ class EloquentPermissionRepository implements PermissionRepository
             ->with('roles')
             ->where('name', $permission->value)
             ->firstOrFail();
-        return PermissionEntity::from($data->toArray(), ['roles']);
+        return PermissionEntity::from($data->toArray())->with(['roles']);
     }
 }

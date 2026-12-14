@@ -25,7 +25,7 @@ final class EloquentCommentRepository implements CommentRepository
             ->with('post')
             ->where('post_id', $post_id->value)
             ->get();
-        return CommentCollection::from($data->toArray(), ['post']);
+        return CommentCollection::from($data->toArray())->with(['post']);
     }
 
     public function create(CommentEntity $comment): void

@@ -6,10 +6,9 @@ namespace Thehouseofel\Kalion\Core\Domain\Contracts;
 
 interface Relatable
 {
-    public function setWith(string|array|null $with): static;
-
     /**
-     * A null value represents an empty collection.
+     * Guarda las relaciones (`with`) e `isFull` de la colección. En las colecciones de entidades, además,
+     * se aplican a cada uno de sus items.
      */
-    public static function from($value, string|array|null $with = null, bool|string|null $isFull = null): static;
+    public function with(string|array|null $relations = null, bool|string|null $isFull = null): static;
 }

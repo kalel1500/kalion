@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto;
 
+use Thehouseofel\Kalion\Core\Domain\Objects\Attributes\With;
+
 readonly class ParamMetadata
 {
     public function __construct(
@@ -14,6 +16,7 @@ readonly class ParamMetadata
         public bool    $allowsNull,
         public ?string $useMethod,
         public ?array  $makeParams,
+        public ?With   $with,
         public bool    $isEnum,
         public bool    $isVo,
         public ?string $makeMethod,

@@ -47,13 +47,9 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
         return $this->toArrayDynamic(__FUNCTION__, $fields);
     }
 
-    protected static function build(?array $data, string|array|null $with, bool|string|null $isFull, bool $hydrate): static
+    protected static function build(?array $data, bool $hydrate): static
     {
         $data ??= [];
-
-        if (! is_null($with) && ($with === '' || is_array($with) && in_array('', $with))) {
-            throw new InvalidValueException(sprintf('$with can not contain empty values on <%s>:<%s>. Maybe you can see the class AbstractEntity::setFirstRelation', class_basename(static::class), 'fromData'));
-        }
 
         $paginationData = null;
         if (array_key_exists('current_page', $data)) {
@@ -81,35 +77,51 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
             if ($item instanceof $entity) {
                 $array[$key] = $item;
             } else {
-                $createdEntity = $hydrate ? $entity::hydrate($item, $with, $isFull) : $entity::from($item, $with, $isFull);
-                $array[$key]   = $createdEntity;
+                $array[$key] = $hydrate ? $entity::hydrate($item) : $entity::from($item);
             }
         }
         $collection                 = new static($array);
         $collection->paginationData = $paginationData;
-        $collection->with           = $with;
-        $collection->isFull         = $isFull;
         return $collection;
     }
 
     /**
      * A null value represents an empty collection.
      */
-    public static function from($value, string|array|null $with = null, bool|string|null $isFull = null): static
+    public static function from($value): static
     {
         $value = Type::ensureArrayOrNull($value);
 
-        return static::build($value, $with, $isFull, false);
+        return static::build($value, false);
     }
 
     /**
      * A null value represents an empty collection.
      */
-    public static function hydrate($value, string|array|null $with = null, bool|string|null $isFull = null): static
+    public static function hydrate($value): static
     {
         $value = Type::ensureArrayOrNull($value);
 
-        return static::build($value, $with, $isFull, true);
+        return static::build($value, true);
+    }
+
+    /**
+     * Guarda las relaciones (`with`) e `isFull` de la colección y las aplica a cada una de sus entidades.
+     */
+    public function with(string|array|null $relations = null, bool|string|null $isFull = null): static
+    {
+        if (! is_null($relations) && ($relations === '' || is_array($relations) && in_array('', $relations))) {
+            throw new InvalidValueException(sprintf('$with can not contain empty values on <%s>:<%s>. Maybe you can see the class AbstractEntity::setFirstRelation', class_basename(static::class), 'with'));
+        }
+
+        foreach ($this->items as $entity) {
+            /** @var AbstractEntity $entity */
+            $entity->with($relations, $isFull);
+        }
+
+        $this->with   = $relations;
+        $this->isFull = $isFull;
+        return $this;
     }
 
     public function isPaginate(): bool

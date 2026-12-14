@@ -16,8 +16,8 @@ final class GetPostDataUseCase
             ->with(['tags.tagType', 'tags.posts', 'comments'])
             ->limit(3)
             ->get();
-        $posts = PostCollection::from($data->toArray(), ['tags:f' => ['tagType:f', 'posts'], 'comments'], true);
-        // $posts = PostCollection::from($data->toArray(), ['tags:f.tagType:f', 'tags.posts'], 'comments);
+        $posts = PostCollection::from($data->toArray())->with(['tags:f' => ['tagType:f', 'posts'], 'comments'], true);
+        // $posts = PostCollection::from($data->toArray())->with(['tags:f.tagType:f', 'tags.posts', 'comments'], true);
 
         if ($posts->countInt()->isLessThan(1)) {
             throw TestException::emptyCollection('Posts');
