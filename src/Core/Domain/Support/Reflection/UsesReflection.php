@@ -39,6 +39,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\DisabledData;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ParamMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\UnionTypeResolution;
+use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 trait UsesReflection
 {
@@ -328,7 +329,48 @@ trait UsesReflection
         }
     }
 
-    protected static function build(array $data, bool $hydrate = false): static
+    /**
+     * @template T of array|null
+     * @param T $value
+     * @return (T is null ? null : static)
+     */
+    public static function from($value): ?static
+    {
+        return self::build($value, false);
+    }
+
+    /**
+     * @template T of array|null
+     * @param T $value
+     * @return (T is null ? null : static)
+     */
+    public static function hydrate($value): ?static
+    {
+        return self::build($value, true);
+    }
+
+    private static function build($value, bool $hydrate): ?static
+    {
+        $value = Type::ensureArrayOrNull($value);
+
+        if ($value === null) {
+            return null;
+        }
+
+        $self = self::buildFromReflection($value, $hydrate);
+        $self->afterBuild($value);
+        return $self;
+    }
+
+    /**
+     * Hook que se ejecuta tras crear la instancia con `from()` o `hydrate()`, con los datos de origen.
+     */
+    protected function afterBuild(array $data): void
+    {
+        //
+    }
+
+    private static function buildFromReflection(array $data, bool $hydrate): static
     {
         $disabled = self::reflectionDisabledData();
         if ($disabled->isDisabled) {

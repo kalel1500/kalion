@@ -20,7 +20,6 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Entities\Attributes\RelationOf;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ComputedMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
-use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, JsonSerializable
 {
@@ -47,40 +46,9 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
         );
     }
 
-    /**
-     * @template T of array|null
-     * @param T $value
-     * @return (T is null ? null : static)
-     */
-    public static function from($value): ?static
+    protected function afterBuild(array $data): void
     {
-        $value = Type::ensureArrayOrNull($value);
-
-        if ($value === null) {
-            return null;
-        }
-
-        $self          = static::build($value);
-        $self->rawData = $value;
-        return $self;
-    }
-
-    /**
-     * @template T of array|null
-     * @param T $value
-     * @return (T is null ? null : static)
-     */
-    public static function hydrate($value): ?static
-    {
-        $value = Type::ensureArrayOrNull($value);
-
-        if ($value === null) {
-            return null;
-        }
-
-        $self          = static::build($value, true);
-        $self->rawData = $value;
-        return $self;
+        $this->rawData = $data;
     }
 
     public function toArray(): array

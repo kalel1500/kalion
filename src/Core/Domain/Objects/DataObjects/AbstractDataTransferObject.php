@@ -15,7 +15,6 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
-use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
 abstract class AbstractDataTransferObject implements Arrayable, Constructable, Hydratable, MakeArrayable, Jsonable, JsonSerializable, Stringable
 {
@@ -29,38 +28,6 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
             allow_disable_reflection: true,
             expected_exception_class: AbstractDataTransferObject::class,
         );
-    }
-
-    /**
-     * @template T of array|null
-     * @param T $value
-     * @return (T is null ? null : static)
-     */
-    public static function from($value): ?static
-    {
-        $value = Type::ensureArrayOrNull($value);
-
-        if ($value === null) {
-            return null;
-        }
-
-        return static::build($value);
-    }
-
-    /**
-     * @template T of array|null
-     * @param T $value
-     * @return (T is null ? null : static)
-     */
-    public static function hydrate($value): ?static
-    {
-        $value = Type::ensureArrayOrNull($value);
-
-        if ($value === null) {
-            return null;
-        }
-
-        return static::build($value, true);
     }
 
     /**
