@@ -27,7 +27,7 @@ use Throwable;
  *   only accepts `static::$formats` (or the `$formats` received). Use it to read from the database or to check
  *   whether a string is a valid date.
  * - Serialization (configurable): `jsonSerialize()` (and therefore `toArray()` of entities, collections and DTOs)
- *   returns `serializationFormat()`, and `parse()` (used by `resolveFromArray()`) accepts it, as well as any value
+ *   returns `serializationFormat()`, and `parse()` (used by `hydrate()`) accepts it, as well as any value
  *   understood by `CarbonImmutable::parse()`. Use it with dates received from the front or to rebuild an object
  *   from its own `toArray()`.
  * - The methods of Carbon can be called directly on the VO (`$vo->toDateTimeString()`, `$vo->diffForHumans()`...).
@@ -250,7 +250,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
 
     /**
      * Serialization of the date (`serializationFormat()` in `serializationTimezone()`).
-     * `parse()` always accepts it, so an object can be rebuilt from its own `toArray()` with `resolveFromArray()`.
+     * `parse()` always accepts it, so an object can be rebuilt from its own `toArray()` with `hydrate()`.
      */
     public function jsonSerialize(): mixed
     {

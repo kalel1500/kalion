@@ -6,5 +6,5 @@ namespace Thehouseofel\Kalion\Core\Domain\Contracts;
 
 interface Hydratable
 {
-    public static function resolveFromArray($value): ?static;
+    public static function hydrate($value): ?static;
 }

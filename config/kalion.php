@@ -121,7 +121,7 @@ return [
     |                           "2026-03-29T04:30:00.000000+02:00" if
     |                           "serialize_to_local_tz" is true).
     |
-    |                           "parse()" (and therefore "resolveFromArray()")
+    |                           "parse()" (and therefore "hydrate()")
     |                           always accepts this format, so an entity or DTO
     |                           can be rebuilt from its own "toArray()" (formats
     |                           without some fields, like "d/m/Y", lose them).

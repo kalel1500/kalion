@@ -81,7 +81,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
             if ($item instanceof $entity) {
                 $array[$key] = $item;
             } else {
-                $createdEntity = $hydrate ? $entity::resolveFromArray($item, $with, $isFull) : $entity::from($item, $with, $isFull);
+                $createdEntity = $hydrate ? $entity::hydrate($item, $with, $isFull) : $entity::from($item, $with, $isFull);
                 $array[$key]   = $createdEntity;
             }
         }
@@ -105,7 +105,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
     /**
      * A null value represents an empty collection.
      */
-    public static function resolveFromArray($value, string|array|null $with = null, bool|string|null $isFull = null): static
+    public static function hydrate($value, string|array|null $with = null, bool|string|null $isFull = null): static
     {
         $value = Type::ensureArrayOrNull($value);
 

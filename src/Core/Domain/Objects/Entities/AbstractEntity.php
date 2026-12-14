@@ -76,7 +76,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
      * @param bool|string $isFull
      * @return (T is null ? null : static)
      */
-    public static function resolveFromArray($value, string|array|null $with = null, bool|string|null $isFull = null): ?static
+    public static function hydrate($value, string|array|null $with = null, bool|string|null $isFull = null): ?static
     {
         $value = Type::ensureArrayOrNull($value);
 

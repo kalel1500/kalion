@@ -118,7 +118,7 @@ trait UsesReflection
             $isId                     => 'resolve',
             ($isVo && $hydrate)       => 'parse',
             $isEnum || $isVo          => 'from',
-            $isHydratable && $hydrate => 'resolveFromArray',
+            $isHydratable && $hydrate => 'hydrate',
             $isConstructable          => 'from',
             default                   => throw KalionReflectionException::unexpectedTypeInConstructor($className, $paramName),
         };

@@ -38,8 +38,8 @@ class CollectionNullInputTest extends TestCase
 
     public function test_resolvable_collections_build_empty_instance_from_null(): void
     {
-        $this->assertCount(0, ExampleDtoCollection::resolveFromArray(null));
-        $this->assertCount(0, PostCollection::resolveFromArray(null));
+        $this->assertCount(0, ExampleDtoCollection::hydrate(null));
+        $this->assertCount(0, PostCollection::hydrate(null));
     }
 
     /** @param class-string<AbstractCollectionBase> $collectionClass */
@@ -55,9 +55,9 @@ class CollectionNullInputTest extends TestCase
     public function test_non_collection_objects_keep_nullable_behavior(): void
     {
         $this->assertNull(ExampleDto::from(null));
-        $this->assertNull(ExampleDto::resolveFromArray(null));
+        $this->assertNull(ExampleDto::hydrate(null));
         $this->assertNull(PostEntity::from(null));
-        $this->assertNull(PostEntity::resolveFromArray(null));
+        $this->assertNull(PostEntity::hydrate(null));
     }
 }
 

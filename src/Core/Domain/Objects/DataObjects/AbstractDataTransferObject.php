@@ -52,7 +52,7 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
      * @param T $value
      * @return (T is null ? null : static)
      */
-    public static function resolveFromArray($value): ?static
+    public static function hydrate($value): ?static
     {
         $value = Type::ensureArrayOrNull($value);
 

@@ -535,17 +535,17 @@ class DateTimeVoTest extends TestCase
         $post = PostEntity::from($data);
         $this->assertSame('29/03/2026 04:30:00', $post->created_at->toDatetimeDMYSlash());
 
-        // toArray() serializes the dates (jsonSerialize) and resolveFromArray() can rebuild the entity from it
+        // toArray() serializes the dates (jsonSerialize) and hydrate() can rebuild the entity from it
         $array = $post->toArray();
         $this->assertSame(self::ELOQUENT, $array['created_at']);
         $this->assertSame(self::ELOQUENT, json_decode(json_encode($post), true)['created_at']);
-        $this->assertTrue(PostEntity::resolveFromArray($array)->created_at->eq($post->created_at->value));
+        $this->assertTrue(PostEntity::hydrate($array)->created_at->eq($post->created_at->value));
 
-        // The serialization config is also applied to toArray(), and resolveFromArray() can still rebuild the entity
+        // The serialization config is also applied to toArray(), and hydrate() can still rebuild the entity
         kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i', 'kalion.dates.serialize_to_local_tz' => true, 'kalion.dates.local_timezone' => 'America/New_York']);
         $array = $post->toArray();
         $this->assertSame('28/03/2026 22:30', $array['created_at']);
-        $this->assertTrue(PostEntity::resolveFromArray($array)->created_at->eq($post->created_at->value));
+        $this->assertTrue(PostEntity::hydrate($array)->created_at->eq($post->created_at->value));
 
         // from() is strict: it does not accept the serialization format
         $this->expectException(KalionReflectionException::class);
@@ -556,7 +556,7 @@ class DateTimeVoTest extends TestCase
     public function test_resolve_from_array_uses_parse(): void
     {
         $post     = PostEntity::from(['id' => 1, 'title' => 'T', 'content' => 'C', 'slug' => 't', 'user_id' => 1, 'created_at' => self::ELOQUENT]);
-        $resolved = PostEntity::resolveFromArray(['id' => 1, 'title' => 'T', 'content' => 'C', 'slug' => 't', 'user_id' => 1, 'created_at' => '2026-03-29T04:30:00+02:00']);
+        $resolved = PostEntity::hydrate(['id' => 1, 'title' => 'T', 'content' => 'C', 'slug' => 't', 'user_id' => 1, 'created_at' => '2026-03-29T04:30:00+02:00']);
 
         $this->assertTrue($resolved->created_at->eq($post->created_at->value));
     }
@@ -587,9 +587,9 @@ class DateTimeVoTest extends TestCase
         ], $entity->toArrayDb(true));
 
         $rebuildings = [
-            'toArray + resolveFromArray'   => ScheduleEntity::resolveFromArray($entity->toArray()),
-            'toArrayDb + from'             => ScheduleEntity::from($entity->toArrayDb(true)),
-            'toArrayDb + resolveFromArray' => ScheduleEntity::resolveFromArray($entity->toArrayDb(true)),
+            'toArray + hydrate'   => ScheduleEntity::hydrate($entity->toArray()),
+            'toArrayDb + from'    => ScheduleEntity::from($entity->toArrayDb(true)),
+            'toArrayDb + hydrate' => ScheduleEntity::hydrate($entity->toArrayDb(true)),
         ];
 
         foreach ($rebuildings as $name => $rebuilt) {
@@ -624,10 +624,10 @@ class DateTimeVoTest extends TestCase
         ]);
 
         $rebuildings = [
-            'toMakeArray + from'             => ScheduleDto::from($dto->toMakeArray()),
-            'toArray + resolveFromArray'     => ScheduleDto::resolveFromArray($dto->toArray()),
-            'toJson + resolveFromArray'      => ScheduleDto::resolveFromArray(json_decode($dto->toJson(), true)),
-            'toMakeArray + resolveFromArray' => ScheduleDto::resolveFromArray($dto->toMakeArray()),
+            'toMakeArray + from'    => ScheduleDto::from($dto->toMakeArray()),
+            'toArray + hydrate'     => ScheduleDto::hydrate($dto->toArray()),
+            'toJson + hydrate'      => ScheduleDto::hydrate(json_decode($dto->toJson(), true)),
+            'toMakeArray + hydrate' => ScheduleDto::hydrate($dto->toMakeArray()),
         ];
 
         foreach ($rebuildings as $name => $rebuilt) {
