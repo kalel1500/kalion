@@ -6,16 +6,14 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts;
 
 use Illuminate\Support\Arr;
 use stdClass;
-use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasRelatableOptions;
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\PaginationDataDto;
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
-use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
-abstract class AbstractCollectionEntity extends AbstractCollectionBase implements Relatable, Hydratable
+abstract class AbstractCollectionEntity extends AbstractCollectionBase implements Relatable
 {
     use HasRelatableOptions;
 
@@ -47,10 +45,12 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
         return $this->toArrayDynamic(__FUNCTION__, $fields);
     }
 
-    protected static function build(?array $data, bool $hydrate): static
+    /**
+     * Extrae los datos de paginación (si `$data` es una página) y normaliza los items `stdClass` antes de
+     * construir la colección.
+     */
+    protected static function build(array $data, bool $hydrate): static
     {
-        $data ??= [];
-
         $paginationData = null;
         if (array_key_exists('current_page', $data)) {
             $paginationData = new PaginationDataDto(
@@ -70,39 +70,9 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
             $data = Serialization::jsonToArray($data);
         }
 
-        /** @var class-string<AbstractEntity> $entity */
-        $entity = static::resolveItemType();
-        $array  = [];
-        foreach ($data as $key => $item) {
-            if ($item instanceof $entity) {
-                $array[$key] = $item;
-            } else {
-                $array[$key] = $hydrate ? $entity::hydrate($item) : $entity::from($item);
-            }
-        }
-        $collection                 = new static($array);
+        $collection                 = parent::build($data, $hydrate);
         $collection->paginationData = $paginationData;
         return $collection;
-    }
-
-    /**
-     * A null value represents an empty collection.
-     */
-    public static function from($value): static
-    {
-        $value = Type::ensureArrayOrNull($value);
-
-        return static::build($value, false);
-    }
-
-    /**
-     * A null value represents an empty collection.
-     */
-    public static function hydrate($value): static
-    {
-        $value = Type::ensureArrayOrNull($value);
-
-        return static::build($value, true);
     }
 
     /**

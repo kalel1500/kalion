@@ -17,7 +17,9 @@ use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\ParsesRelationFlags;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Parsable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Attributes\CollectionOf;
@@ -26,12 +28,13 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IntVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\JsonVo;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
+use Thehouseofel\Kalion\Core\Domain\Support\Type;
 use TypeError;
 
 /**
  * @template TItem Tipo de los items de la colección (entidad, DTO, Value Object... o `mixed` en `Collection`).
  */
-abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, Arrayable, Constructable, JsonSerializable
+abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, Arrayable, Constructable, Hydratable, JsonSerializable
 {
     use ParsesRelationFlags, HasTryFrom;
 
@@ -76,6 +79,58 @@ abstract class AbstractCollectionBase implements Countable, ArrayAccess, Iterato
         }
 
         return self::$typeCache[$className] = $attributes[0]->newInstance()->class;
+    }
+
+    /**
+     * A null value represents an empty collection.
+     */
+    public static function from($value): static
+    {
+        return static::build(Type::ensureArrayOrNull($value) ?? [], false);
+    }
+
+    /**
+     * A null value represents an empty collection.
+     */
+    public static function hydrate($value): static
+    {
+        return static::build(Type::ensureArrayOrNull($value) ?? [], true);
+    }
+
+    /**
+     * Crea la colección a partir de los datos, construyendo cada item con el método que corresponda a su tipo
+     * (ver `resolveItemMakeMethod()`). Los items que ya son instancias del tipo se mantienen tal cual.
+     */
+    protected static function build(array $data, bool $hydrate): static
+    {
+        $itemType = static::resolveItemType();
+        $method   = self::resolveItemMakeMethod($itemType, $hydrate);
+
+        if ($method === null) {
+            return new static($data);
+        }
+
+        $items = [];
+        foreach ($data as $key => $item) {
+            $items[$key] = ($item instanceof $itemType) ? $item : $itemType::$method($item);
+        }
+
+        return new static($items);
+    }
+
+    /**
+     * Mismo criterio que la reflexión de entidades y DTOs: `hydrate()`/`parse()` al hidratar y `from()` al construir.
+     */
+    private static function resolveItemMakeMethod(?string $itemType, bool $hydrate): ?string
+    {
+        return match (true) {
+            $itemType === null                                                 => null,
+            $hydrate && is_a($itemType, Hydratable::class, allow_string: true) => 'hydrate',
+            $hydrate && is_a($itemType, Parsable::class, allow_string: true)   => 'parse',
+            is_a($itemType, \BackedEnum::class, allow_string: true),
+            is_a($itemType, Constructable::class, allow_string: true)          => 'from',
+            default                                                            => null,
+        };
     }
 
     private function assertItemsTypeResolved(array $items): array

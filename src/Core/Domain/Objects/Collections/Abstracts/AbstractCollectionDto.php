@@ -4,47 +4,13 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts;
 
-use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
 use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\AbstractDataTransferObject;
-use Thehouseofel\Kalion\Core\Domain\Support\Type;
 
-abstract class AbstractCollectionDto extends AbstractCollectionBase implements MakeArrayable, Hydratable
+abstract class AbstractCollectionDto extends AbstractCollectionBase implements MakeArrayable
 {
     public function toMakeArray(): array
     {
         return array_map(fn(AbstractDataTransferObject $item) => $item->toMakeArray(), $this->items);
-    }
-
-    /**
-     * A null value represents an empty collection.
-     */
-    public static function from($value): static
-    {
-        $value = Type::ensureArrayOrNull($value);
-
-        /** @var AbstractDataTransferObject $itemType */
-        $itemType = static::resolveItemType();
-        $res        = [];
-        foreach ($value ?? [] as $key => $item) {
-            $res[$key] = ($item instanceof $itemType) ? $item : $itemType::from($item);
-        }
-        return new static($res);
-    }
-
-    /**
-     * A null value represents an empty collection.
-     */
-    public static function hydrate($value): static
-    {
-        $value = Type::ensureArrayOrNull($value);
-
-        /** @var AbstractDataTransferObject $itemType */
-        $itemType = static::resolveItemType();
-        $res        = [];
-        foreach ($value ?? [] as $key => $item) {
-            $res[$key] = ($item instanceof $itemType) ? $item : $itemType::hydrate($item);
-        }
-        return new static($res);
     }
 }
