@@ -10,14 +10,9 @@ trait HasRelatableOptions
     protected string|array|null $with   = null;
     protected bool|string|null  $isFull = null;
 
-    public function setWith(string|array|null $with): static
+    public function setWith(string|array|null $with = null, bool|string|null $isFull = null): static
     {
         $this->with = $with;
-        return $this;
-    }
-
-    public function setIsFull(bool|string|null $isFull): static
-    {
         $this->isFull = $isFull;
         return $this;
     }

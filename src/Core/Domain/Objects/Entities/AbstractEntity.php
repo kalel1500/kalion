@@ -263,7 +263,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
                 /** @var AbstractEntity $entity */
                 $entity->with($relationRels, $isFull);
             }
-            $relationItem->setWith($relationRels)->setIsFull($isFull);
+            $relationItem->setWith($relationRels, $isFull);
         }
     }
 

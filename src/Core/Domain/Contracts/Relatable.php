@@ -8,8 +8,6 @@ interface Relatable
 {
     public function setWith(string|array|null $with): static;
 
-    public function setIsFull(bool|string|null $isFull): static;
-
     /**
      * A null value represents an empty collection.
      */

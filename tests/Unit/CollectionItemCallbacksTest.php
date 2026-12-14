@@ -154,7 +154,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_relatable_entity_collection_keeps_with_and_is_full(): void
     {
-        $collection = $this->tagTypes()->setWith('tags')->setIsFull(true);
+        $collection = $this->tagTypes()->setWith('tags', true);
 
         $results = [
             $collection->filter(fn() => true),
@@ -347,7 +347,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_where_with_callable_preserves_identity(): void
     {
-        $tagTypes = $this->tagTypes()->setWith('tags')->setIsFull(true);
+        $tagTypes = $this->tagTypes()->setWith('tags', true);
 
         $result = $tagTypes->where(fn(TagTypeEntity $tagType) => $tagType->code->value === 'music');
 
@@ -363,7 +363,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_values_reindexes_and_preserves_identity(): void
     {
-        $tagTypes = $this->tagTypes()->setWith('tags')->setIsFull(true);
+        $tagTypes = $this->tagTypes()->setWith('tags', true);
         $filtered = $tagTypes->filter(fn(TagTypeEntity $tagType) => $tagType->code->value !== 'tech');
 
         $values = $filtered->values();
@@ -616,7 +616,7 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_flatten_keeps_with_and_is_full_on_relatable_collections(): void
     {
-        $result = $this->tagTypes()->setWith('tags')->setIsFull(true)->flatten();
+        $result = $this->tagTypes()->setWith('tags', true)->flatten();
 
         $this->assertSame(Collection::class, $result::class);
         $this->assertSame([1, 'Tecnología', 'tech', 2, 'Deportes', 'sport', 3, 'Música', 'music'], $result->all());
