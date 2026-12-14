@@ -32,7 +32,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
 
     protected ?array           $with      = null;
     protected bool|string|null $isFull    = null;
-    protected array            $originalArray = [];
+    protected array            $rawData       = [];
     protected array            $relations = [];
     protected array            $computed  = [];
     protected array            $domainEvents = [];
@@ -60,8 +60,8 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
             return null;
         }
 
-        $self                = static::build($value);
-        $self->originalArray = $value;
+        $self          = static::build($value);
+        $self->rawData = $value;
         return $self;
     }
 
@@ -78,8 +78,8 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
             return null;
         }
 
-        $self                = static::build($value, true);
-        $self->originalArray = $value;
+        $self          = static::build($value, true);
+        $self->rawData = $value;
         return $self;
     }
 
@@ -208,24 +208,29 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
             $this->setDeepRelations($entityRelName, $subRels, $currentIsFull);
         }
 
-//        $this->originalArray = null;
         $this->with   = $entityRelations;
         return $this;
     }
 
-    public function updateRelations(array $data, string|array $with): static
+    /**
+     * Añade (o sobrescribe) datos crudos de la entidad, normalmente relaciones cargadas después de crearla.
+     * No aplica ninguna relación: hay que llamar después a `with()` con las relaciones e `isFull` deseados.
+     *
+     * Ej: `$post->mergeRawData(['tags' => $tags])->with(['comments', 'tags'], true);`
+     */
+    public function mergeRawData(array $data): static
     {
-        $this->originalArray = array_merge($this->originalArray ?? [], $data);
-        return $this->with($with);
+        $this->rawData = array_merge($this->rawData, $data);
+        return $this;
     }
 
     private function setCurrentRelation(string $relation): void
     {
         $relationName = Str::snake($relation);
-        if (! array_key_exists($relationName, $this->originalArray)) {
+        if (! array_key_exists($relationName, $this->rawData)) {
             throw EntityRelationException::relationNotLoadedInEloquentResult($relationName, static::class);
         }
-        $relationData = $this->originalArray[$relationName];
+        $relationData = $this->rawData[$relationName];
 
         $ref        = new ReflectionClass(static::class); // REFLECTION - delete
         $attributes = $ref->getMethod($relation)->getAttributes(RelationOf::class);

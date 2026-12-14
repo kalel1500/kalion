@@ -77,6 +77,22 @@ class EntityWithRelationsTest extends TestCase
         PostEntity::from($this->postData(1))->with('tags');
     }
 
+    public function test_entity_merge_raw_data_allows_loading_new_relations(): void
+    {
+        $post = PostEntity::from($this->postData(1))->with('comments', true);
+
+        $result = $post->mergeRawData(['tags' => []]);
+        $this->assertSame($post, $result);
+        $this->assertSame(['comments'], $this->readProperty($post, 'with'));
+
+        $post->with(['comments', 'tags'], true);
+
+        $array = $post->toArray();
+        $this->assertCount(2, $array['comments']);
+        $this->assertSame([], $array['tags']);
+        $this->assertSame(2, $array['number_comments']);
+    }
+
     public function test_entity_collection_with_applies_relations_to_each_item(): void
     {
         $posts = PostCollection::from([$this->postData(1), $this->postData(2)])->with(['comments.user'], true);
