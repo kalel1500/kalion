@@ -58,7 +58,6 @@ trait UsesReflection
         $className = static::class;
         $paramName = $param->getName();
         $paramType = $param->getType();
-        $attrs     = $param->getAttributes(WithParams::class);
 
         // Intersection type → no permitido
         if ($paramType instanceof ReflectionIntersectionType) {
@@ -68,7 +67,6 @@ trait UsesReflection
         $typeName   = null;
         $class      = null;
         $allowsNull = true;
-        $makeParams = null;
         $isId       = false;
 
         // Union type (ej. [ent => IdVo|IdNullVo, dto => in props])
@@ -97,11 +95,9 @@ trait UsesReflection
         $useMethodAttr = $param->getAttributes(UseMethod::class);
         $useMethod     = ! empty($useMethodAttr) ? $useMethodAttr[0]->newInstance()->method : null;
 
-        if (! empty($attrs)) {
-            /** @var WithParams $attr */
-            $attr       = $attrs[0]->newInstance();
-            $makeParams = $attr->params;
-        }
+        // Attr: WithParams
+        $withParamsAttrs = $param->getAttributes(WithParams::class);
+        $makeParams      = ! empty($withParamsAttrs) ? $withParamsAttrs[0]->newInstance()->params : null;
 
         $classIsNull     = $class === null;
         $isEnum          = ! $classIsNull && is_a($class, class: \BackedEnum::class, allow_string: true);
