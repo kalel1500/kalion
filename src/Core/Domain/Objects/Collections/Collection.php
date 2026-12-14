@@ -11,10 +11,4 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasRelatableOpt
 class Collection extends AbstractCollectionBase  implements Relatable
 {
     use HasRelatableOptions;
-
-    public function __construct($items = null)
-    {
-        $items = (is_null($items)) ? [] : $items;
-        parent::__construct($items);
-    }
 }
