@@ -6,6 +6,7 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects;
 
 use JsonSerializable;
 use Stringable;
+use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Support\Str;
 
@@ -14,6 +15,8 @@ use Thehouseofel\Kalion\Core\Domain\Support\Str;
  */
 abstract class AbstractValueObject implements JsonSerializable, Stringable
 {
+    use HasTryFrom;
+
     protected const CLASS_REQUIRED = null;
     protected const CLASS_NULLABLE = null;
 
@@ -23,15 +26,6 @@ abstract class AbstractValueObject implements JsonSerializable, Stringable
     public static function from($value): static
     {
         return new static($value);
-    }
-
-    public static function tryFrom($value): ?static
-    {
-        try {
-            return static::from($value);
-        } catch (\Throwable) {
-            return null;
-        }
     }
 
     public static function parse($value): static

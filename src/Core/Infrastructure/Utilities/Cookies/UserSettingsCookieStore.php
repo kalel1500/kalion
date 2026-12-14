@@ -38,7 +38,7 @@ class UserSettingsCookieStore implements CookieStore
     {
         $object = ($payload instanceof UserSettingsDto)
             ? $payload
-            : UserSettingsDto::fromJson(is_string($payload) ? $payload : null);
+            : (is_string($payload) ? UserSettingsDto::tryFrom($payload) : null);
 
         if (! $object) {
             throw new \InvalidArgumentException('Invalid payload');
@@ -80,7 +80,7 @@ class UserSettingsCookieStore implements CookieStore
         $cookie = CookieFacade::get($this->cookieName);
 
         try {
-            $object = is_null($cookie) ? null : UserSettingsDto::fromJson((string)$cookie);
+            $object = is_null($cookie) ? null : UserSettingsDto::from((string)$cookie);
         } catch (\Throwable) {
             $this->invalidCookie = true;
             $object         = null;

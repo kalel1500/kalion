@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use IteratorAggregate;
 use JsonSerializable;
 use ReflectionClass;
+use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\ParsesRelationFlags;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
@@ -32,7 +33,7 @@ use TypeError;
  */
 abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, Arrayable, Constructable, JsonSerializable
 {
-    use ParsesRelationFlags;
+    use ParsesRelationFlags, HasTryFrom;
 
     private static array $typeCache = [];
 

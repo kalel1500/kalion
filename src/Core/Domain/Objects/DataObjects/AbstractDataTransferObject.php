@@ -7,6 +7,7 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\DataObjects;
 use Illuminate\Contracts\Support\Jsonable;
 use JsonSerializable;
 use Stringable;
+use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
@@ -18,7 +19,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
 abstract class AbstractDataTransferObject implements Arrayable, Constructable, Hydratable, MakeArrayable, Jsonable, JsonSerializable, Stringable
 {
-    use UsesReflection;
+    use UsesReflection, HasTryFrom;
 
     protected static function reflectionConfig(): ReflectionConfig
     {
@@ -29,36 +30,6 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
             expected_exception_class: AbstractDataTransferObject::class,
         );
     }
-
-    /**
-     * @template T of string|null
-     * @param T $data
-     * @return (T is null ? null : static)
-     */
-    public static function fromJson(?string $data): static|null
-    {
-        if (is_null($data)) return null;
-        return static::from(json_decode($data, true));
-    }
-
-    public static function tryFromArray($data): ?static
-    {
-        try {
-            return static::from($data);
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
-    public static function tryFromJson($data): ?static
-    {
-        try {
-            return static::fromJson($data);
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
 
     public function toArray(): array
     {

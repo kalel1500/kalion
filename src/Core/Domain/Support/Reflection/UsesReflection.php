@@ -330,7 +330,9 @@ trait UsesReflection
     }
 
     /**
-     * @template T of array|null
+     * Acepta un array o un string JSON (que debe representar un objeto o un array).
+     *
+     * @template T of array|string|null
      * @param T $value
      * @return (T is null ? null : static)
      */
@@ -340,7 +342,9 @@ trait UsesReflection
     }
 
     /**
-     * @template T of array|null
+     * Acepta un array o un string JSON (que debe representar un objeto o un array).
+     *
+     * @template T of array|string|null
      * @param T $value
      * @return (T is null ? null : static)
      */
@@ -351,10 +355,14 @@ trait UsesReflection
 
     private static function build($value, bool $hydrate): ?static
     {
-        $value = Type::ensureArrayOrNull($value);
+        $value = Type::ensureArrayOrStringOrNull($value);
 
         if ($value === null) {
             return null;
+        }
+
+        if (is_string($value)) {
+            $value = Serialization::jsonStringToArrayOrFail($value);
         }
 
         $self = self::buildFromReflection($value, $hydrate);

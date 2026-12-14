@@ -38,6 +38,23 @@ final class Serialization
         return $decoded;
     }
 
+    /**
+     * Decodifica un string JSON a array. Lanza una `JsonException` si el JSON no es válido o no representa
+     * un objeto o un array.
+     *
+     * @throws JsonException
+     */
+    public static function jsonStringToArrayOrFail(string $json): array
+    {
+        $decoded = json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($decoded)) {
+            throw new JsonException('The JSON value cannot be represented as an array.');
+        }
+
+        return $decoded;
+    }
+
     public static function jsonToObject(mixed $object): ?object
     {
         try {

@@ -8,6 +8,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use JsonSerializable;
 use ReflectionClass;
+use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
@@ -23,7 +24,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
 abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, JsonSerializable
 {
-    use UsesReflection, ParsesRelationFlags;
+    use UsesReflection, ParsesRelationFlags, HasTryFrom;
 
     protected static ?array       $fillable      = null;
     protected static string       $primaryKey    = 'id';
