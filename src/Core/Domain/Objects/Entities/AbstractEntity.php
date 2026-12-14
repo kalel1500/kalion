@@ -64,8 +64,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
 
         $self                = static::build($value);
         $self->originalArray = $value;
-        $self->isFull        = $isFull;
-        $self->with($with);
+        $self->with($with, $isFull);
         return $self;
     }
 
@@ -86,8 +85,7 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
 
         $self                = static::build($value, true);
         $self->originalArray = $value;
-        $self->isFull        = $isFull;
-        $self->with($with);
+        $self->with($with, $isFull);
         return $self;
     }
 
@@ -186,8 +184,10 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
         return $this->toArray();
     }
 
-    public function with(string|array|null $relations): static
+    public function with(string|array|null $relations = null, bool|string|null $isFull = null): static
     {
+        $this->isFull = $isFull;
+
         if (! $relations) return $this;
 
         $relations       = is_array($relations) ? $relations : [$relations];
@@ -209,13 +209,13 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
                 : ($hasRelsAfterPoint ? $relsAfterPoint : null);
 
             $entityRelations[] = $entityRel;
-            [$entityRelName, $isFull] = $this->getInfoFromRelationWithFlag($entityRel);
+            [$entityRelName, $currentIsFull] = $this->getInfoFromRelationWithFlag($entityRel);
             $this->setCurrentRelation($entityRelName);
-            $this->setDeepRelations($entityRelName, $subRels, $isFull);
+            $this->setDeepRelations($entityRelName, $subRels, $currentIsFull);
         }
 
 //        $this->originalArray = null;
-        $this->with = $entityRelations;
+        $this->with   = $entityRelations;
         return $this;
     }
 
@@ -255,13 +255,13 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, J
         $isCollection = is_subclass_of($relationItem, AbstractCollectionEntity::class);
 
         if ($isEntity) {
-            $relationItem->with($relationRels);
-            $relationItem->isFull = $isFull;
+            /** @var AbstractEntity $relationItem */
+            $relationItem->with($relationRels, $isFull);
         }
         if ($isCollection) {
             foreach ($relationItem as $entity) {
-                $entity->with($relationRels);
-                $entity->isFull = $isFull;
+                /** @var AbstractEntity $entity */
+                $entity->with($relationRels, $isFull);
             }
             $relationItem->setWith($relationRels)->setIsFull($isFull);
         }
