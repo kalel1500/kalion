@@ -1,0 +1,38 @@
+Voy a publicar la nueva versión de Kalion. Al ser una versión beta, cuando subo el segundo número es para indicar que rompe compatibilidad con la versión anterior.
+
+Quiero que me ayudes a escribir el changelog de esta versión.
+
+Para ello quiero que compares el código de la nueva versión el de la versión anterior y a partir de allí saques una lista de cambios que se hayan hecho en esta nueva versión.
+En la lista de commits puedes buscar el mensaje "CHANGELOG.md actualizado..." para ver el ultimo tag publicado
+
+Como es posible que si solo comparas los cambios entre el estado actual y la version anterior, veas que hay cosas eliminadas que solo se han movido, quiero que también analices todos los commits intermedios. En cada commit verás lo que se hizo y el texto que explica lo que se pretendía hacer. Puedes basarte en eso, pero cuidado porque no es del todo fiable y sobre todo los prefijos (breaking) no siempre son correctos.
+
+
+Reglas a seguir para generar el changelog:
+
+1. Apartados disponibles: Migration notes, Added, Changed, Removed, Fixed
+
+2. El changelog debe estar en español.
+
+3. Los cambios que rompen compatibilidad deben tener el prefijo (breaking) para que se identifiquen fácilmente.
+
+4. Excluyendo el apartado Migration notes, los demás no deben repetir explicación. Si explicas un cambio en Added, no lo repitas en Changed o Fixed. Si un cambio añade y modifica algo, decide si es más relevante en Added o Changed y ponlo solo en uno de los apartados.
+
+5. El apartado migration notes debe explicar los cambios que rompen compatibilidad con la versión anterior y cómo migrar de la versión anterior a la nueva. Es interesante que pongas ejemplos de como se hacía antes y como se hace ahora, para que el usuario pueda migrar su código sin problemas.
+
+6. Debes agrupar los cambios en puntos grandes con subapartados, y dentro de cada subapartado poner los cambios más relevantes en forma de lista. Si lo consideras necesario, los subapartados pueden más subapartados.
+
+
+Ejemplo:
+
+### Changed
+
+* Se rehace la forma de crear los objetos como Entidades y Coleccione:
+    * Ahora las entidades implementan la interfaz ...
+        * ...
+    * Se renombra el método `fromArray` de las Entidades y Colecciones a `from`.
+    * Se modifica la firma y ahora ya no acepta los parámetros...
+        * Ahora los parámetros $with y $isFull se setean con el método ->with()....
+
+En este caso sí que se puede "duplicar" en el "Removed" y poner la lista de métodos que ya no están disponibles, pero el Added no debe explicar que hay un nuevo método "from" porque eso ya se explica en el apartado de Changed. Eso si, si un cambio arregla algo que estaba roto, se puede poner en el apartado de Fixed.
+Al final no es una regla estricta, pero sí quiero evitar que el changelog sea demasiado repetitivo para el usuario que lo lea.
