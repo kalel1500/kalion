@@ -47,8 +47,13 @@ Esta es la estructura de archivos de mi paquete Kalion:
                         -AbstractCollectionEntity.php
                         -AbstractCollectionVo.php
                     -Attributes
-                    -Concerns
-                        -HasRelatableOptions.php (trait especifico de las colecciones)
+                    -Concerns (traits internos de las colecciones)
+                        -BuildsFromData.php
+                        -DerivesCollections.php
+                        -HasConversions.php
+                        -HasItemType.php
+                        -HasRelatableOptions.php
+                        -ResolvesItemData.php
                     -Collection.php
                 -DataObjects
                     -Attributes

@@ -4,1847 +4,871 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts;
 
-use ArrayAccess;
-use ArrayIterator;
-use Countable;
+use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as IlluminateCollection;
-use Illuminate\Support\Str;
-use IteratorAggregate;
-use JsonSerializable;
-use ReflectionClass;
+use stdClass;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
-use Thehouseofel\Kalion\Core\Domain\Objects\Entities\ParsesRelationFlags;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\Parsable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
-use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
-use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Attributes\CollectionOf;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IntVo;
-use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\JsonVo;
-use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
-use Thehouseofel\Kalion\Core\Domain\Support\Type;
-use TypeError;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\BuildsFromData;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\DerivesCollections;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasConversions;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasItemType;
+use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\ResolvesItemData;
+use Thehouseofel\Kalion\Core\Domain\Objects\Entities\ParsesRelationFlags;
 
 /**
+ * Colección tipada del dominio. Extiende la colección de Laravel, por lo que admite todos sus métodos, con estas
+ * diferencias:
+ *
+ * - Tipado: los items deben ser del tipo definido con `#[CollectionOf(...)]` (cualquier valor en `Collection`).
+ *   Se valida al crearla y en los métodos que añaden items (`push`, `put`, `prepend`, `transform`, `splice`...).
+ * - Callbacks: siempre reciben los items originales (entidades, DTOs, Value Objects...), no arrays.
+ * - Campos y valores: se leen y comparan sobre la representación de los items (su `toArray()`, con las
+ *   propiedades computadas y las relaciones en `snake_case`, o el valor de los Value Objects). Ver `ResolvesItemData`.
+ * - Tipo devuelto: si la operación conserva los items, se devuelve `static` (manteniendo `with`, `isFull`...);
+ *   si genera valores nuevos, una `Collection` genérica; y si los agrupa, una `Collection` de `static`.
+ *   Ver `DerivesCollections`.
+ *
+ * Los métodos que no aparecen aquí se heredan sin cambios de la colección de Laravel, ya que funcionan
+ * correctamente a través de los métodos sobrescritos (`filter`, `map`, `valueRetriever`, `operatorForWhere`...).
+ *
  * @template TItem Tipo de los items de la colección (entidad, DTO, Value Object... o `mixed` en `Collection`).
+ *
+ * @extends IlluminateCollection<array-key, TItem>
  */
-abstract class AbstractCollectionBase implements Countable, ArrayAccess, IteratorAggregate, Arrayable, Constructable, Hydratable, JsonSerializable
+abstract class AbstractCollectionBase extends IlluminateCollection implements Arrayable, Constructable, Hydratable
 {
-    use ParsesRelationFlags, HasTryFrom;
-
-    private static array $typeCache = [];
-
-    protected $items;
-
-    protected bool    $shouldSkipValidation;
-    protected ?string $resolvedItemType;
-
-    public function __construct(...$args)
-    {
-        $firstArg          = $args[0] ?? [];
-        $passedSingleArray = count($args) === 1 && is_array($firstArg);
-        $items             = match (true) {
-            $passedSingleArray && Arr::isAssoc($firstArg) => $firstArg,
-            $passedSingleArray                            => array_values($firstArg),
-            default                                       => array_values($args),
-        };
-
-        $this->resolvedItemType     = static::resolveItemType();
-        $this->shouldSkipValidation = is_null($this->resolvedItemType);
-        $this->items                = $this->assertItemsTypeResolved($items);
-    }
-
-    protected static function resolveItemType(): ?string
-    {
-        $className = static::class;
-
-        if (array_key_exists($className, self::$typeCache)) {
-            return self::$typeCache[$className];
-        }
-
-        if (is_a($className, class: Collection::class, allow_string: true)) {
-            return self::$typeCache[$className] = null;
-        }
-
-        $attributes = (new ReflectionClass($className))->getAttributes(CollectionOf::class); // REFLECTION - cached
-
-        if ($attributes === []) {
-            throw new RequiredDefinitionException(sprintf('Collection %s must define #[CollectionOf(...)]', $className));
-        }
-
-        return self::$typeCache[$className] = $attributes[0]->newInstance()->class;
-    }
+    use BuildsFromData,
+        DerivesCollections,
+        HasConversions,
+        HasItemType,
+        HasTryFrom,
+        ParsesRelationFlags,
+        ResolvesItemData;
 
     /**
-     * A null value represents an empty collection.
-     */
-    public static function from($value): static
-    {
-        return static::build(Type::ensureArrayOrNull($value) ?? [], false);
-    }
-
-    /**
-     * A null value represents an empty collection.
-     */
-    public static function hydrate($value): static
-    {
-        return static::build(Type::ensureArrayOrNull($value) ?? [], true);
-    }
-
-    /**
-     * Crea la colección a partir de los datos, construyendo cada item con el método que corresponda a su tipo
-     * (ver `resolveItemMakeMethod()`). Los items que ya son instancias del tipo se mantienen tal cual.
-     */
-    protected static function build(array $data, bool $hydrate): static
-    {
-        $itemType = static::resolveItemType();
-        $method   = self::resolveItemMakeMethod($itemType, $hydrate);
-
-        if ($method === null) {
-            return new static($data);
-        }
-
-        $items = [];
-        foreach ($data as $key => $item) {
-            $items[$key] = ($item instanceof $itemType) ? $item : $itemType::$method($item);
-        }
-
-        return new static($items);
-    }
-
-    /**
-     * Mismo criterio que la reflexión de entidades y DTOs: `hydrate()`/`parse()` al hidratar y `from()` al construir.
-     */
-    private static function resolveItemMakeMethod(?string $itemType, bool $hydrate): ?string
-    {
-        return match (true) {
-            $itemType === null                                                 => null,
-            $hydrate && is_a($itemType, Hydratable::class, allow_string: true) => 'hydrate',
-            $hydrate && is_a($itemType, Parsable::class, allow_string: true)   => 'parse',
-            is_a($itemType, \BackedEnum::class, allow_string: true),
-            is_a($itemType, Constructable::class, allow_string: true)          => 'from',
-            default                                                            => null,
-        };
-    }
-
-    private function assertItemsTypeResolved(array $items): array
-    {
-        if ($this->shouldSkipValidation) return $items;
-
-        foreach ($items as $item) {
-            $this->assertItemTypeResolved($item);
-        }
-
-        return $items;
-    }
-
-    private function doAssertItemType(mixed $item, ?string $expectedType): void
-    {
-        if ($this->shouldSkipValidation) return;
-
-        if (! ($item instanceof $expectedType)) {
-            $traceData = debug_backtrace(limit: 4)[3];
-            throw new TypeError(sprintf(
-                '%s::%s(): Argument #1 ($item) must be of type %s, %s given, called in %s on line %s',
-                $traceData['class'],
-                $traceData['function'],
-                $expectedType,
-                get_debug_type($item),
-                $traceData['file'],
-                $traceData['line'],
-            ));
-        }
-    }
-
-    protected function assertItemTypeResolved(mixed $item): void
-    {
-        $this->doAssertItemType($item, $this->resolvedItemType);
-    }
-
-    protected function assertItemType(mixed $item, string $expectedType): void
-    {
-        $this->doAssertItemType($item, $expectedType);
-    }
-
-    private function newCollection(array $data): Collection
-    {
-        if ($this->isInstanceOfRelatable()) {
-            /** @var Relatable $this */
-            return Collection::from($data)->with($this->with, $this->isFull);
-        }
-
-        return Collection::from($data);
-    }
-
-    /**
-     * Crea una nueva instancia de la colección a partir de items ya construidos (entidades, DTOs, VOs...),
-     * sin pasar por `from()`: los items no se serializan ni se reconstruyen, por lo que se conserva
-     * su identidad (mismas instancias, valores `computed` cacheados, estado interno...).
+     * Admite los items en un array (`new PostCollection([$post1, $post2])`, igual que Laravel) o como
+     * argumentos (`new PostCollection($post1, $post2)`). Ver `normalizeConstructorItems()`.
      *
-     * Se usa `clone` para no depender del constructor (variádico o redefinido en las clases hijas) y para
-     * conservar el estado de la colección: `with` e `isFull` en las colecciones `Relatable`, y el tipo
-     * de item ya resuelto. Los items no se revalidan porque proceden de esta misma colección.
-     *
-     * Por defecto la información de paginación no se conserva (igual que al reconstruir con `from()`),
-     * ya que deja de corresponderse con los items resultantes. Los métodos que solo reordenan o reindexan
-     * la página actual (`values`, `reverse`, `sort*`) pasan `$keepPagination = true` para conservarla.
-     *
-     * @param array<array-key, TItem> $items
-     * @param bool $keepPagination Conservar la paginación (solo si los items son los mismos, reordenados o reindexados)
-     * @return static
+     * @param TItem|array<array-key, TItem>|iterable<array-key, TItem> ...$items
      */
-    private function fromItems(array $items, bool $keepPagination = false): static
+    public function __construct(...$items)
     {
-        $new        = clone $this;
-        $new->items = $items;
+        $this->items = $this->assertItemsType($this->normalizeConstructorItems($items));
+    }
 
-        if (! $keepPagination) {
-            $new->clearPagination();
+    /*
+    |--------------------------------------------------------------------------
+    | Métodos de la colección de Laravel
+    |--------------------------------------------------------------------------
+    |
+    | Solo se sobrescriben los que necesitan adaptarse a la colección tipada. Ordenados alfabéticamente.
+    |
+    */
+
+    /**
+     * @param TItem $item
+     */
+    public function add($item): static
+    {
+        $this->assertItemType($item);
+
+        return parent::add($item);
+    }
+
+    /**
+     * @return Collection<int, static>
+     */
+    public function chunk($size, $preserveKeys = true): Collection
+    {
+        return $this->toTypedGroups($this->callOnBase('chunk', func_get_args()));
+    }
+
+    /**
+     * @param callable(TItem, int|string, IlluminateCollection): bool $callback
+     * @return Collection<int, static>
+     */
+    public function chunkWhile(callable $callback): Collection
+    {
+        $chunks = [];
+        foreach ($this->lazy()->chunkWhile($callback) as $chunk) {
+            $chunks[] = $this->fromItems($chunk->all());
         }
 
-        return $new;
+        return $this->newCollection($chunks);
     }
 
-    /**
-     * Hook para descartar la información de paginación de una colección derivada. Por defecto no hace nada;
-     * `AbstractCollectionEntity` lo sobrescribe, que es la única que guarda datos de paginación.
-     */
-    protected function clearPagination(): void
-    {
-        //
-    }
-
-    /**
-     * Crea una nueva instancia con los items originales correspondientes a las claves de `$result`,
-     * respetando su orden.
-     *
-     * Permite calcular un resultado sobre la representación en array (`toArray()`) y devolver después
-     * las instancias originales en lugar de reconstruirlas.
-     * Solo es válido si la operación de Laravel usada para obtener `$result` conserva las claves.
-     *
-     * @param array<array-key, mixed> $result
-     * @param bool $keepPagination Ver `fromItems()`
-     * @return static
-     */
-    private function fromResultKeys(array $result, bool $keepPagination = false): static
-    {
-        $items = [];
-        foreach (array_keys($result) as $key) {
-            $items[$key] = $this->items[$key];
-        }
-
-        return $this->fromItems($items, $keepPagination);
-    }
-
-    /**
-     * Mismo criterio que Laravel (`useAsCallable`): los strings no se tratan como callables,
-     * para que nombres de campo como `'count'` o `'date'` no se confundan con funciones de PHP.
-     */
-    private static function useAsCallable(mixed $value): bool
-    {
-        return ! is_string($value) && is_callable($value);
-    }
-
-    private function isInstanceOfRelatable(): bool
-    {
-        return ($this instanceof Relatable);
-    }
-
-    /**
-     * Devuelve los items de `$items` como array sin serializarlos: en las colecciones del paquete y en las
-     * de Laravel, los items originales (`all()`). El resto de valores se convierten con el mismo criterio
-     * que Laravel (`null` => `[]`, escalares => `[$valor]`, `Arrayable`, `Traversable`...).
-     */
-    private function getArrayableItems($items): array
-    {
-        return $items instanceof AbstractCollectionBase
-            ? $items->all()
-            : (new IlluminateCollection($items))->all();
-    }
-
-    /**
-     * Devuelve `$values` en el mismo formato con el que se comparan los items (`toArray()`) si es una
-     * colección del paquete (por ejemplo, `whereIn('id', $collectionIds)`). Si no, lo devuelve tal cual.
-     */
-    private static function comparableValues(mixed $values): mixed
-    {
-        return $values instanceof AbstractCollectionBase ? $values->toArray() : $values;
-    }
-
-
-    /**
-     * @return static
-     */
-    public static function empty(): static
-    {
-        return new static();
-    }
-
-    public function count(): int
-    {
-        return count($this->items);
-    }
-
-    public function countInt(): IntVo
-    {
-        return new IntVo(count($this->items));
-    }
-
-    public function offsetExists($offset): bool
-    {
-        return isset($this->items[$offset]);
-    }
-
-    public function offsetGet($offset): mixed
-    {
-        return $this->items[$offset];
-    }
-
-    /**
-     * Valida el tipo del item igual que `push()`/`put()`. Con `$offset` `null` (`$coll[] = $item`)
-     * se añade al final, igual que en Laravel.
-     */
-    public function offsetSet($offset, $value): void
-    {
-        $this->assertItemTypeResolved($value);
-
-        if (is_null($offset)) {
-            $this->items[] = $value;
-        } else {
-            $this->items[$offset] = $value;
-        }
-    }
-
-    public function offsetUnset($offset): void
-    {
-        unset($this->items[$offset]);
-    }
-
-    public function getIterator(): ArrayIterator
-    {
-        return new ArrayIterator($this->items);
-    }
-
-    public function jsonSerialize(): array
-    {
-        return $this->toArray();
-    }
-
-
-//    public function after()
-//    {
-//        //
-//    }
-
-    /**
-     * @return array<array-key, TItem>
-     */
-    public function all(): array
-    {
-        return $this->items;
-    }
-
-//    public function average()
-//    {
-//        //
-//    }
-
-//    public function avg()
-//    {
-//        //
-//    }
-
-//    public function before()
-//    {
-//        //
-//    }
-
-//    public function chunk()
-//    {
-//        //
-//    }
-
-//    public function chunkWhile()
-//    {
-//        //
-//    }
-
-    /**
-     * Une en una sola lista los items que sean arrays o colecciones (del paquete o de Laravel), igual que
-     * en Laravel. Se trabaja sobre los items originales: los objetos que contengan (entidades, DTO, Value
-     * Objects...) se conservan tal cual. Los items que no sean arrays ni colecciones se ignoran.
-     *
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
-     */
     public function collapse(): Collection
     {
-        $results = [];
-        foreach ($this->items as $values) {
-            if (is_array($values)) {
-                $results[] = $values;
-            } elseif ($values instanceof AbstractCollectionBase || $values instanceof IlluminateCollection) {
-                $results[] = $values->all();
-            }
-        }
-
-        return $this->newCollection(array_merge([], ...$results));
+        return $this->callOnBase('collapse');
     }
 
-//    public function collapseWithKeys()
-//    {
-//        //
-//    }
-
-//    public function collect()
-//    {
-//        //
-//    }
-
-//    public function combine()
-//    {
-//        //
-//    }
-
-//    public function concat()
-//    {
-//        //
-//    }
+    public function collapseWithKeys(): Collection
+    {
+        return $this->callOnBase('collapseWithKeys');
+    }
 
     /**
-     * Si `$key` es un callable, recibe los items originales de la colección (no arrays) y su clave.
-     * Si es un campo o un valor, se busca sobre la representación en array (props y valores de los
-     * Value Objects). Los strings nunca se tratan como callables (`'count'`, `'date'`... son campos).
-     *
-     * @param (callable(TItem, int|string): bool)|string|mixed $key
-     * @param $operator
-     * @param $value
-     * @return bool
+     * Combina las representaciones de los items (como claves) con los valores indicados.
+     */
+    public function combine($values): Collection
+    {
+        return $this->callOnBase('combine', [$values], representations: true);
+    }
+
+    public function concat($source): static|Collection
+    {
+        return $this->deriveFromBase('concat', [$source]);
+    }
+
+    /**
+     * Con un solo valor (que no sea un callable ni un objeto), se busca entre las representaciones de los items.
+     * Los objetos se comparan con los items originales.
      */
     public function contains($key, $operator = null, $value = null): bool
     {
-        $array = self::useAsCallable($key) ? $this->items : $this->toArray();
-        return collect($array)->contains(...func_get_args());
+        if (func_num_args() === 1 && ! $this->useAsCallable($key) && ! is_object($key)) {
+            return in_array($key, $this->representations());
+        }
+
+        return parent::contains(...func_get_args());
     }
 
-//    public function containsOneItem()
-//    {
-//        //
-//    }
+    public function containsStrict($key, $value = null): bool
+    {
+        if (func_num_args() === 2) {
+            return $this->contains(fn($item) => $this->dataGet($item, $key) === $value);
+        }
 
-//    public function containsStrict()
-//    {
-//        //
-//    }
+        if (! $this->useAsCallable($key) && ! is_object($key)) {
+            return in_array($key, $this->representations(), true);
+        }
 
-//    public function countBy()
-//    {
-//        //
-//    }
+        return parent::containsStrict($key);
+    }
 
-//    public function crossJoin()
-//    {
-//        //
-//    }
+    public function countBy($countBy = null): Collection
+    {
+        return $this->callOnBase('countBy', [$this->valueRetriever($countBy)]);
+    }
 
-//    public function dd()
-//    {
-//        //
-//    }
+    public function crossJoin(...$lists): Collection
+    {
+        return $this->callOnBase('crossJoin', $lists);
+    }
 
     /**
-     * Devuelve los items que no están en `$items`, comparando sobre la representación en array (`toArray()`)
-     * de ambas colecciones (por el campo `$field`, que admite notación con puntos y `camelCase` igual que
-     * `pluck()`, o por el item completo). Se devuelven las instancias originales conservando las claves,
-     * igual que en Laravel.
-     *
-     * @param AbstractCollectionBase $items
-     * @param string|null $field
-     * @return static
+     * Items cuya representación (o el campo `$field`, si se indica) no está en `$items`.
      */
     public function diff($items, ?string $field = null): static
     {
-        if (! is_null($field)) {
-            $result     = [];
-            $array      = $this->toArray();
-            $path       = $this->normalizeDotPath($array, $field);
-            $dictionary = $items->pluck($field);
-            foreach ($array as $key => $item) {
-                if (! $dictionary->contains(data_get($item, $path))) {
-                    $result[$key] = $item;
-                }
-            }
-        } else {
-            $array1 = array_map('json_encode', $this->toArray());
-            $array2 = array_map('json_encode', $items->toArray());
+        $other = array_flip($this->comparableKeysOf($items, $field));
 
-            // array_diff conserva las claves de $array1
-            $result = array_diff($array1, $array2);
-        }
-
-        return $this->fromResultKeys($result);
+        return $this->filter(fn($item) => ! isset($other[$this->comparableKeyOf($item, $field)]));
     }
 
-//    public function diffAssoc()
-//    {
-//        //
-//    }
-
-//    public function diffAssocUsing()
-//    {
-//        //
-//    }
-
     /**
-     * Devuelve los items cuyas claves no están en `$items`, conservando las claves y las instancias originales.
-     * Solo se comparan claves, por lo que no se serializa ningún item.
-     *
-     * @param AbstractCollectionBase|\Illuminate\Support\Enumerable|iterable $items
-     * @return static
+     * Items cuya clave y representación no están en `$items`.
      */
+    public function diffAssoc($items): static
+    {
+        $other = $this->comparableKeysOf($items);
+
+        return $this->filter(fn($item, $key) => ! (array_key_exists($key, $other) && $other[$key] === $this->comparableKeyOf($item)));
+    }
+
+    public function diffAssocUsing($items, callable $callback): static
+    {
+        return $this->fromItems(parent::diffAssocUsing($items, $callback)->all());
+    }
+
     public function diffKeys($items): static
     {
-        return $this->fromItems(array_diff_key($this->items, $this->getArrayableItems($items)));
+        return $this->fromItems(parent::diffKeys($items)->all());
+    }
+
+    public function diffKeysUsing($items, callable $callback): static
+    {
+        return $this->fromItems(parent::diffKeysUsing($items, $callback)->all());
     }
 
     /**
-     * Determine if an item is not contained in the collection.
-     *
-     * @param mixed $key
-     * @param mixed $operator
-     * @param mixed $value
-     * @return bool
+     * @param callable(TItem, TItem): int $callback
      */
-    public function doesntContain($key, $operator = null, $value = null): bool
+    public function diffUsing($items, callable $callback): static
     {
-        return ! $this->contains(...func_get_args());
+        return $this->fromItems(parent::diffUsing($items, $callback)->all());
     }
 
-//    public function dot()
-//    {
-//        //
-//    }
-
-//    public function dump()
-//    {
-//        //
-//    }
-
-//    public function duplicates()
-//    {
-//        //
-//    }
-
-//    public function duplicatesStrict()
-//    {
-//        //
-//    }
+    public function dot(): Collection
+    {
+        return $this->callOnBase('dot', representations: true);
+    }
 
     /**
-     * @param callable(TItem, int|string): mixed $callback
-     * @return static
+     * Devuelve los valores duplicados (la representación de los items o el valor del campo/callback).
      */
-    public function each(callable $callback): static
+    public function duplicates($callback = null, $strict = false): Collection
     {
-        foreach ($this->items as $key => $item) {
-            if ($callback($item, $key) === false) {
-                break;
-            }
+        return $this->callOnBase('duplicates', func_get_args());
+    }
+
+    /**
+     * Igual que Laravel, pero los grupos tipados (`chunk()`, `split()`...) no reciben la clave como item.
+     */
+    public function eachSpread(callable $callback): static
+    {
+        return $this->each(fn($chunk, $key) => $callback(...$this->spreadArguments($chunk, $key)));
+    }
+
+    public function except($keys): static
+    {
+        return $this->fromItems(parent::except(...func_get_args())->all());
+    }
+
+    /**
+     * @param (callable(TItem, int|string): bool)|null $callback
+     */
+    public function filter(?callable $callback = null): static
+    {
+        return $this->fromItems(parent::filter($callback)->all());
+    }
+
+    public function flatten($depth = INF): Collection
+    {
+        return $this->callOnBase('flatten', [$depth], representations: true);
+    }
+
+    public function flip(): Collection
+    {
+        return $this->callOnBase('flip', representations: true);
+    }
+
+    /**
+     * @return Collection<array-key, static|Collection>
+     */
+    public function groupBy($groupBy, $preserveKeys = false): Collection
+    {
+        $nextGroups = [];
+        if (! $this->useAsCallable($groupBy) && is_array($groupBy)) {
+            $nextGroups = $groupBy;
+            $groupBy    = array_shift($nextGroups);
         }
+
+        $groups = $this->toTypedGroups($this->callOnBase('groupBy', [$groupBy, $preserveKeys]));
+
+        if ($nextGroups === []) {
+            return $groups;
+        }
+
+        return $groups->fromItems(array_map(
+            fn(AbstractCollectionBase $group) => $group->groupBy($nextGroups, $preserveKeys),
+            $groups->all(),
+        ));
+    }
+
+    /**
+     * Con un campo (o el separador), se trabaja sobre la representación de los items. Con un callable, recibe
+     * los items originales.
+     */
+    public function implode($value, $glue = null): string
+    {
+        if ($this->useAsCallable($value)) {
+            return parent::implode($value, $glue);
+        }
+
+        return $this->callOnBase('implode', func_get_args(), representations: true);
+    }
+
+    /**
+     * Items cuya representación (o el campo `$field`, si se indica) está en `$items`.
+     */
+    public function intersect($items, ?string $field = null): static
+    {
+        $other = array_flip($this->comparableKeysOf($items, $field));
+
+        return $this->filter(fn($item) => isset($other[$this->comparableKeyOf($item, $field)]));
+    }
+
+    /**
+     * Items cuya clave y representación están en `$items`.
+     */
+    public function intersectAssoc($items): static
+    {
+        $other = $this->comparableKeysOf($items);
+
+        return $this->filter(fn($item, $key) => array_key_exists($key, $other) && $other[$key] === $this->comparableKeyOf($item));
+    }
+
+    public function intersectAssocUsing($items, callable $callback): static
+    {
+        return $this->fromItems(parent::intersectAssocUsing($items, $callback)->all());
+    }
+
+    public function intersectByKeys($items): static
+    {
+        return $this->fromItems(parent::intersectByKeys($items)->all());
+    }
+
+    /**
+     * @param callable(TItem, TItem): int $callback
+     */
+    public function intersectUsing($items, callable $callback): static
+    {
+        return $this->fromItems(parent::intersectUsing($items, $callback)->all());
+    }
+
+    public function join($glue, $finalGlue = ''): string
+    {
+        return $this->callOnBase('join', func_get_args(), representations: true);
+    }
+
+    public function keyBy($keyBy): static
+    {
+        return $this->fromItems(parent::keyBy($keyBy)->all());
+    }
+
+    public function keys(): Collection
+    {
+        return $this->callOnBase('keys');
+    }
+
+    /**
+     * Si todos los valores devueltos son del tipo de la colección se devuelve `static`, y si no, una `Collection`.
+     *
+     * @param callable(TItem, int|string): mixed $callback
+     */
+    public function map(callable $callback): static|Collection
+    {
+        return $this->deriveFromBase('map', [$callback]);
+    }
+
+    public function mapToDictionary(callable $callback): Collection
+    {
+        return $this->callOnBase('mapToDictionary', [$callback]);
+    }
+
+    /**
+     * Igual que Laravel, pero los grupos tipados (`chunk()`, `split()`...) no reciben la clave como item.
+     */
+    public function mapSpread(callable $callback): static|Collection
+    {
+        return $this->map(fn($chunk, $key) => $callback(...$this->spreadArguments($chunk, $key)));
+    }
+
+    /**
+     * Cada grupo es `static` si todos sus valores son del tipo de la colección, y una `Collection` si no.
+     *
+     * @return Collection<array-key, static|Collection>
+     */
+    public function mapToGroups(callable $callback): Collection
+    {
+        $groups = $this->mapToDictionary($callback);
+
+        return $groups->fromItems(array_map(fn(array $group) => $this->deriveOrBase($group), $groups->all()));
+    }
+
+    public function mapWithKeys(callable $callback): static|Collection
+    {
+        return $this->deriveFromBase('mapWithKeys', [$callback]);
+    }
+
+    public function median($key = null)
+    {
+        return $this->callOnBase('median', func_get_args(), representations: true);
+    }
+
+    public function merge($items): static|Collection
+    {
+        return $this->deriveFromBase('merge', [$items]);
+    }
+
+    public function mergeRecursive($items): static|Collection
+    {
+        return $this->deriveFromBase('mergeRecursive', [$items]);
+    }
+
+    public function mode($key = null)
+    {
+        return $this->callOnBase('mode', func_get_args(), representations: true);
+    }
+
+    public function multiply(int $multiplier): static
+    {
+        return $this->fromItems(parent::multiply($multiplier)->all());
+    }
+
+    public function nth($step, $offset = 0): static
+    {
+        return $this->fromItems(parent::nth($step, $offset)->all());
+    }
+
+    /**
+     * @param TItem $value
+     */
+    public function offsetSet($key, $value): void
+    {
+        $this->assertItemType($value);
+
+        parent::offsetSet($key, $value);
+    }
+
+    public function only($keys): static
+    {
+        return $this->fromItems(parent::only(...func_get_args())->all());
+    }
+
+    public function pad($size, $value): static|Collection
+    {
+        return $this->deriveFromBase('pad', [$size, $value]);
+    }
+
+    /**
+     * @return Collection<int, static>
+     */
+    public function partition($key, $operator = null, $value = null): Collection
+    {
+        return $this->toTypedGroups($this->callOnBase('partition', func_get_args()));
+    }
+
+    /**
+     * Lee el campo (y la clave) de la representación de cada item. Si el campo es una relación cargada, la
+     * `Collection` resultante conserva sus relaciones anidadas (`with`), para poder convertirla después con
+     * `toCollection()`.
+     *
+     * @param Closure|string|int|array|null $value
+     * @param Closure|string|null $key
+     */
+    public function pluck($value, $key = null): Collection
+    {
+        $relation = $value;
+        $value    = $this->fieldResolver($value);
+        $key      = is_null($key) ? null : $this->fieldResolver($key);
+
+        $results = [];
+        foreach ($this->items as $item) {
+            if (is_null($key)) {
+                $results[] = $value($item);
+                continue;
+            }
+
+            $itemKey = $key($item);
+            if (is_object($itemKey) && method_exists($itemKey, '__toString')) {
+                $itemKey = (string)$itemKey;
+            }
+
+            $results[$itemKey] = $value($item);
+        }
+
+        $collection = new Collection($results);
+
+        if (is_string($relation) && ($relationOptions = $this->pluckedRelationOptions($relation)) !== null) {
+            $collection->with(...$relationOptions);
+        }
+
+        return $collection;
+    }
+
+    /**
+     * @return TItem|static|null
+     */
+    public function pop($count = 1)
+    {
+        return $this->derivePoppedItems(parent::pop($count), $count);
+    }
+
+    /**
+     * @param TItem $value
+     */
+    public function prepend($value, $key = null): static
+    {
+        $this->assertItemType($value);
+
+        return parent::prepend(...func_get_args());
+    }
+
+    /**
+     * @param TItem ...$values
+     */
+    public function push(...$values): static
+    {
+        $this->assertItemsType($values);
+
+        return parent::push(...$values);
+    }
+
+    /**
+     * @return TItem|static
+     */
+    public function random($number = null, $preserveKeys = false)
+    {
+        $result = parent::random($number, $preserveKeys);
+
+        return is_null($number) ? $result : $this->fromItems($result->all());
+    }
+
+    /**
+     * Si `$callback` no es un callable, se eliminan los items cuya representación sea igual (`==`) al valor
+     * (o los items iguales al objeto indicado).
+     */
+    public function reject($callback = true): static
+    {
+        if ($this->useAsCallable($callback) || is_object($callback)) {
+            return parent::reject($callback);
+        }
+
+        return $this->filter(fn($item) => $this->representationOf($item) != $callback);
+    }
+
+    public function replace($items): static|Collection
+    {
+        return $this->deriveFromBase('replace', [$items]);
+    }
+
+    public function replaceRecursive($items): static|Collection
+    {
+        return $this->deriveFromBase('replaceRecursive', [$items]);
+    }
+
+    public function reverse(): static
+    {
+        return $this->fromItems(parent::reverse()->all(), keepPagination: true);
+    }
+
+    /**
+     * Los valores (que no sean callables ni objetos) se buscan entre las representaciones de los items.
+     */
+    public function search($value, $strict = false)
+    {
+        if ($this->useAsCallable($value) || is_object($value)) {
+            return parent::search($value, $strict);
+        }
+
+        return array_search($value, $this->representations(), $strict);
+    }
+
+    public function select($keys): Collection
+    {
+        return $this->callOnBase('select', func_get_args(), representations: true);
+    }
+
+    /**
+     * @return TItem|static|null
+     */
+    public function shift($count = 1)
+    {
+        return $this->derivePoppedItems(parent::shift($count), $count);
+    }
+
+    public function shuffle(): static
+    {
+        return $this->fromItems(parent::shuffle()->all(), keepPagination: true);
+    }
+
+    public function skipUntil($value): static
+    {
+        return $this->fromItems(parent::skipUntil($this->matcher($value))->all());
+    }
+
+    public function skipWhile($value): static
+    {
+        return $this->fromItems(parent::skipWhile($this->matcher($value))->all());
+    }
+
+    public function slice($offset, $length = null): static
+    {
+        return $this->fromItems(parent::slice($offset, $length)->all());
+    }
+
+    /**
+     * @return Collection<int, static>
+     */
+    public function sliding($size = 2, $step = 1): Collection
+    {
+        return $this->toTypedGroups($this->callOnBase('sliding', [$size, $step]));
+    }
+
+    /**
+     * Con un comparador, recibe los items originales. Sin él (o con flags de ordenación), se ordena por la
+     * representación de los items.
+     */
+    public function sort($callback = null): static
+    {
+        if ($callback && is_callable($callback)) {
+            return $this->fromItems(parent::sort($callback)->all(), keepPagination: true);
+        }
+
+        return $this->fromResultKeys($this->callOnBase('sort', func_get_args(), representations: true)->all(), keepPagination: true);
+    }
+
+    public function sortBy($callback, $options = SORT_REGULAR, $descending = false): static
+    {
+        return $this->fromItems(parent::sortBy($callback, $options, $descending)->all(), keepPagination: true);
+    }
+
+    public function sortDesc($options = SORT_REGULAR): static
+    {
+        return $this->fromResultKeys($this->callOnBase('sortDesc', [$options], representations: true)->all(), keepPagination: true);
+    }
+
+    public function sortKeys($options = SORT_REGULAR, $descending = false): static
+    {
+        return $this->fromItems(parent::sortKeys($options, $descending)->all(), keepPagination: true);
+    }
+
+    public function sortKeysUsing(callable $callback): static
+    {
+        return $this->fromItems(parent::sortKeysUsing($callback)->all(), keepPagination: true);
+    }
+
+    /**
+     * Valida el tipo de los items de `$replacement`.
+     */
+    public function splice($offset, $length = null, $replacement = []): static
+    {
+        if (func_num_args() > 2) {
+            $this->assertItemsType($this->getArrayableItems($replacement));
+        }
+
+        return $this->fromItems(parent::splice(...func_get_args())->all());
+    }
+
+    /**
+     * @return Collection<int, static>
+     */
+    public function split($numberOfGroups): Collection
+    {
+        return $this->toTypedGroups($this->callOnBase('split', [$numberOfGroups]));
+    }
+
+    /**
+     * Sin callback, suma la representación de los items (por ejemplo, el valor de los Value Objects).
+     */
+    public function sum($callback = null)
+    {
+        return parent::sum($this->valueRetriever($callback));
+    }
+
+    public function takeUntil($value): static
+    {
+        return $this->fromItems(parent::takeUntil($this->matcher($value))->all());
+    }
+
+    public function takeWhile($value): static
+    {
+        return $this->fromItems(parent::takeWhile($this->matcher($value))->all());
+    }
+
+    /**
+     * Los valores devueltos por el callback deben ser del tipo de la colección.
+     *
+     * @param callable(TItem, int|string): TItem $callback
+     */
+    public function transform(callable $callback): static
+    {
+        $this->items = $this->assertItemsType(Arr::map($this->items, $callback));
 
         return $this;
     }
 
-//    public function eachSpread()
-//    {
-//        //
-//    }
-
-//    public function ensure()
-//    {
-//        //
-//    }
-
     /**
-     * Si `$key` es un callable, recibe los items originales de la colección (no arrays) y su clave.
-     * Si es un campo, se compara sobre la representación en array (props y valores de los Value Objects).
-     *
-     * @param (callable(TItem, int|string): bool)|string $key
-     * @param $operator
-     * @param $value
-     * @return bool
+     * Datos de los items: el `toArray()` de los items `Arrayable` y el valor de los Value Objects.
      */
-    public function every($key, $operator = null, $value = null): bool
+    public function toArray(): array
     {
-        if (self::useAsCallable($key)) {
-            return collect($this->items)->every($key);
-        }
-
-        return collect($this->toArray())->every(...func_get_args());
+        return $this->itemsToArray(false);
     }
 
-//    public function except()
-//    {
-//        //
-//    }
-
-    /**
-     * Filtra la colección conservando las claves.
-     *
-     * El callback recibe los items originales de la colección (las mismas instancias, no arrays) y su clave.
-     * Si no se pasa callback, se eliminan los items que evalúen a `false`.
-     *
-     * @param (callable(TItem, int|string): bool)|null $callback
-     * @return static
-     */
-    public function filter(?callable $callback = null): static
+    public function undot(): Collection
     {
-        return $this->fromItems(collect($this->items)->filter($callback)->all());
+        return $this->callOnBase('undot');
+    }
+
+    public function union($items): static|Collection
+    {
+        return $this->deriveFromBase('union', [$items]);
     }
 
     /**
-     * @param (callable(TItem, int|string): bool)|null $callback
-     * @param mixed $default
-     * @return TItem|mixed
+     * Sin `$key`, compara la representación de los items.
      */
-    public function first(?callable $callback = null, $default = null): mixed
+    public function unique($key = null, $strict = false): static
     {
-        return collect($this->items)->first(...func_get_args());
-    }
-
-//    public function firstOrFail()
-//    {
-//        //
-//    }
-
-    /**
-     * Equivale a `where(...)->first()`, igual que en Laravel: admite un campo (con o sin operador) o un
-     * callable, y devuelve el item original o `null`.
-     *
-     * @param (callable(TItem, int|string): bool)|string $key
-     * @param $operator
-     * @param $value
-     * @return TItem|null
-     */
-    public function firstWhere($key, $operator = null, $value = null): mixed
-    {
-        return $this->where(...func_get_args())->first();
+        return parent::unique($key ?? $this->valueRetriever(null), $strict);
     }
 
     /**
-     * @param callable(TItem, int|string): mixed $callback
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
+     * @param TItem ...$values
      */
-    public function flatMap(callable $callback): Collection
+    public function unshift(...$values): static
     {
-        return $this->map($callback)->collapse();
+        $this->assertItemsType($values);
+
+        return parent::unshift(...$values);
     }
 
     /**
-     * Aplana la representación en array de la colección (`toArray()`: props, valores de los Value Objects
-     * y, en los DTO, también los campos computed).
-     *
-     * Genera items nuevos (escalares), que no son del tipo de la colección, por lo que siempre
-     * devuelve una `Collection`.
-     *
-     * @param $depth
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
+     * Valor del campo indicado en el primer item que lo tenga.
      */
-    public function flatten($depth = INF): Collection
+    public function value($key, $default = null)
     {
-        $collResult = collect($this->toArray())->flatten($depth);
-        return $this->newCollection($collResult->all());
-    }
+        $missing = new stdClass();
 
-    /**
-     * Intercambia claves y valores de la representación en array (`toArray()`) de la colección. Requiere
-     * que los valores sean escalares (por ejemplo, colecciones de Value Objects).
-     *
-     * Los nuevos valores son las claves antiguas, que no son del tipo de la colección, por lo que siempre
-     * devuelve una `Collection`.
-     *
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
-     */
-    public function flip(): Collection
-    {
-        return $this->newCollection(array_flip($this->toArray()));
-    }
-
-//    public function forget()
-//    {
-//        //
-//    }
-
-//    public function forPage()
-//    {
-//        //
-//    }
-
-//    public function fromJson()
-//    {
-//        //
-//    }
-
-    /**
-     * @param $key
-     * @param $default
-     * @return TItem|mixed
-     */
-    public function get($key, $default = null): mixed
-    {
-        if (array_key_exists($key, $this->items)) {
-            return $this->items[$key];
+        foreach ($this->items as $item) {
+            if (($value = $this->dataGet($item, $key, $missing)) !== $missing) {
+                return $value;
+            }
         }
 
         return value($default);
     }
 
-    /**
-     * Si `$groupBy` (o el primer nivel, si es un array) es un callable, recibe los items originales de la
-     * colección (no arrays) y su clave. Si es un campo, se agrupa sobre la representación en array.
-     * En ambos casos cada grupo contiene las mismas instancias originales.
-     *
-     * @param (callable(TItem, int|string): array-key)|string|array $groupBy
-     * @param $preserveKeys
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
-     */
-    public function groupBy($groupBy, $preserveKeys = false): Collection
+    public function values(): static
     {
-        // --- 1. Separar el primer nivel del resto (igual que Laravel) ---
-        $nextGroups = [];
-        if (! self::useAsCallable($groupBy) && is_array($groupBy)) {
-            $nextGroups = $groupBy;
-            $groupBy    = array_shift($nextGroups);
+        return $this->fromItems(parent::values()->all(), keepPagination: true);
+    }
+
+    public function whereIn($key, $values, $strict = false): static
+    {
+        $values = $this->comparableValues($values);
+
+        return $this->filter(fn($item) => in_array($this->dataGet($item, $key), $values, $strict));
+    }
+
+    public function whereNotBetween($key, $values): static
+    {
+        return $this->filter(
+            fn($item) => $this->dataGet($item, $key) < reset($values) || $this->dataGet($item, $key) > end($values)
+        );
+    }
+
+    public function whereNotIn($key, $values, $strict = false): static
+    {
+        $values = $this->comparableValues($values);
+
+        return $this->filter(fn($item) => ! in_array($this->dataGet($item, $key), $values, $strict));
+    }
+
+    public function zip($items): Collection
+    {
+        return $this->callOnBase('zip', func_get_args());
+    }
+
+    /**
+     * Crea la colección a partir de un JSON, construyendo los items con `from()`.
+     */
+    public static function fromJson($json, $depth = 512, $flags = 0): static
+    {
+        return static::from(json_decode($json, true, $depth, $flags));
+    }
+
+    /**
+     * Los valores devueltos por el callback deben ser del tipo de la colección.
+     */
+    public static function times($number, ?callable $callback = null): static
+    {
+        if ($number < 1) {
+            return new static();
         }
 
-        // --- 2 y 3. Agrupar este nivel y convertir cada grupo en tu colección tipada ---
-        if (self::useAsCallable($groupBy)) {
-            // Con callable: se agrupan los items originales y cada grupo conserva las mismas instancias
-            $mapped = collect($this->items)
-                ->groupBy($groupBy, $preserveKeys)
-                ->map(fn(IlluminateCollection $group) => $this->fromItems($group->all()));
-        } else {
-            // Por campo: se agrupa sobre la representación en array conservando siempre las claves, para
-            // poder recuperar los items originales con fromResultKeys. Después se reindexa cada grupo
-            // si no se pidió $preserveKeys (mismo orden que Laravel, que añade los items según los recorre).
-            $mapped = collect($this->toArray())
-                ->groupBy($groupBy, true)
-                ->map(function (IlluminateCollection $group) use ($preserveKeys) {
-                    $group = $this->fromResultKeys($group->all());
-                    return $preserveKeys ? $group : $group->values();
-                });
-        }
+        $numbers = range(1, $number);
 
-        // --- 4. Envolver todo en una Collection ---
-        // Se usa all() y no toArray(): el toArray() de Laravel convertiría en array cualquier item Arrayable
-        $result = $this->newCollection($mapped->all());
-
-        // --- 5. Si quedan niveles, aplicar groupBy recursivamente en cada grupo ---
-        if (!empty($nextGroups)) {
-            // $result es una Collection cuyos items son colecciones tipadas.
-            // Llamamos groupBy sobre cada una de ellas.
-            $reGrouped = collect($result->all())->map(function ($subCollection) use ($nextGroups, $preserveKeys) {
-                // Cada $subCollection es ya una instancia de tu colección tipada
-                return $subCollection->groupBy($nextGroups, $preserveKeys);
-            });
-
-            return $this->newCollection($reGrouped->all());
-        }
-
-        return $result;
-    }
-
-//    public function has()
-//    {
-//        //
-//    }
-
-//    public function hasAny()
-//    {
-//        //
-//    }
-
-    /**
-     * Si `$value` es un callable, recibe los items originales de la colección (no arrays) y su clave.
-     * Si es un campo (o el separador), se trabaja sobre la representación en array.
-     *
-     * @param (callable(TItem, int|string): mixed)|string $value
-     * @return string
-     */
-    public function implode($value, $glue = null): string
-    {
-        if (self::useAsCallable($value)) {
-            return collect($this->items)->implode($value, $glue);
-        }
-
-        return collect($this->toArray())->implode(...func_get_args());
-    }
-
-//    public function intersect()
-//    {
-//        //
-//    }
-
-//    public function intersectUsing()
-//    {
-//        //
-//    }
-
-//    public function intersectAssoc()
-//    {
-//        //
-//    }
-
-//    public function intersectAssocUsing()
-//    {
-//        //
-//    }
-
-//    public function intersectByKeys()
-//    {
-//        //
-//    }
-
-    /**
-     * @return bool
-     */
-    public function isEmpty(): bool
-    {
-        return empty($this->items);
+        return new static(is_null($callback) ? $numbers : array_map($callback, $numbers));
     }
 
     /**
-     * @return bool
+     * Mismo algoritmo que Laravel, pero los campos se leen de la representación de los items y los comparadores
+     * reciben los items originales.
      */
-    public function isNotEmpty(): bool
+    protected function sortByMany(array $comparisons = [], int $options = SORT_REGULAR): static
     {
-        return ! $this->isEmpty();
-    }
+        $rows = array_map(fn($item) => ['item' => $item], $this->items);
 
-    /**
-     * Join all items from the collection using a string. The final items can use a separate glue string.
-     *
-     * @param  string  $glue
-     * @param  string  $finalGlue
-     * @return string
-     */
-    public function join($glue, $finalGlue = ''): string
-    {
-        return collect($this->toArray())->join($glue, $finalGlue);
-    }
+        foreach ($comparisons as $index => $comparison) {
+            $comparison = Arr::wrap($comparison);
+            $prop       = $comparison[0];
 
-//    public function keyBy()
-//    {
-//        //
-//    }
-
-    /**
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
-     */
-    public function keys(): Collection
-    {
-        return new Collection(array_keys($this->items));
-    }
-
-    /**
-     * @param (callable(TItem, int|string): bool)|null $callback
-     * @param mixed $default
-     * @return TItem|mixed
-     */
-    public function last(?callable $callback = null, $default = null): mixed
-    {
-        return collect($this->items)->last(...func_get_args());
-    }
-
-//    public function lazy()
-//    {
-//        //
-//    }
-
-//    public function macro()
-//    {
-//        //
-//    }
-
-//    public function make()
-//    {
-//        //
-//    }
-
-    /**
-     * El callback recibe los items originales de la colección y su clave. Los valores devueltos se
-     * guardan tal cual en la `Collection` resultante (no se convierten a array).
-     *
-     * @param callable(TItem, int|string): mixed $callback
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
-     */
-    public function map(callable $callback): Collection
-    {
-        $collResult = collect($this->items)->map($callback);
-        return $this->newCollection($collResult->all());
-    }
-
-//    public function mapInto()
-//    {
-//        //
-//    }
-
-//    public function mapSpread()
-//    {
-//        //
-//    }
-
-//    public function mapToGroups()
-//    {
-//        //
-//    }
-
-    /**
-     * El callback recibe los items originales de la colección y su clave, y debe devolver un array
-     * `[clave => valor]`. Los valores se guardan tal cual en la `Collection` resultante.
-     *
-     * @param callable(TItem, int|string): array $callback
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
-     */
-    public function mapWithKeys(callable $callback): Collection
-    {
-        $collResult = collect($this->items)->mapWithKeys($callback);
-        return $this->newCollection($collResult->all());
-    }
-
-    /**
-     * Si `$callback` es un callable, recibe los items originales de la colección (no arrays).
-     * Si es un campo, se calcula sobre la representación en array.
-     *
-     * @param (callable(TItem): mixed)|string|null $callback
-     * @return mixed
-     */
-    public function max($callback = null): mixed
-    {
-        if (self::useAsCallable($callback)) {
-            return collect($this->items)->max($callback);
-        }
-
-        return collect($this->toArray())->max($callback);
-    }
-
-//    public function median()
-//    {
-//        //
-//    }
-
-    /**
-     * Combina los items originales de la colección con los de `$items` (mismo criterio que Laravel: las
-     * claves string se sobrescriben y las numéricas se añaden al final). No se serializa ningún item: las
-     * entidades, DTO o Value Objects de ambos lados se conservan como objetos. Si `$items` es una
-     * colección del paquete o de Laravel, se usan sus items (`all()`).
-     *
-     * El resultado puede contener items de cualquier tipo, por lo que siempre devuelve una `Collection`.
-     *
-     * @param iterable|\Illuminate\Contracts\Support\Arrayable|AbstractCollectionBase $items
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
-     */
-    public function merge($items): Collection
-    {
-        return $this->newCollection(array_merge($this->items, $this->getArrayableItems($items)));
-    }
-
-//    public function mergeRecursive()
-//    {
-//        //
-//    }
-
-    /**
-     * Si `$callback` es un callable, recibe los items originales de la colección (no arrays).
-     * Si es un campo, se calcula sobre la representación en array.
-     *
-     * @param (callable(TItem): mixed)|string|null $callback
-     * @return mixed
-     */
-    public function min($callback = null): mixed
-    {
-        if (self::useAsCallable($callback)) {
-            return collect($this->items)->min($callback);
-        }
-
-        return collect($this->toArray())->min($callback);
-    }
-
-//    public function mode()
-//    {
-//        //
-//    }
-
-//    public function multiply()
-//    {
-//        //
-//    }
-
-//    public function nth()
-//    {
-//        //
-//    }
-
-//    public function only()
-//    {
-//        //
-//    }
-
-//    public function pad()
-//    {
-//        //
-//    }
-
-    /**
-     * Separa la colección en dos: los items que cumplen el callback y los que no. Se conservan las claves.
-     *
-     * El callback recibe los items originales de la colección (las mismas instancias, no arrays) y su clave.
-     *
-     * @param callable(TItem, int|string): bool $callback
-     * @return array{0: static, 1: static}
-     */
-    public function partition(callable $callback): array
-    {
-        $passed = [];
-        $failed = [];
-
-        foreach ($this->items as $key => $item) {
-            if ($callback($item, $key)) {
-                $passed[$key] = $item;
+            if (! is_string($prop) && is_callable($prop)) {
+                $comparison[0] = fn($a, $b) => $prop($a['item'], $b['item']);
             } else {
-                $failed[$key] = $item;
+                $field         = "field{$index}";
+                $comparison[0] = $field;
+
+                foreach ($this->items as $key => $item) {
+                    $rows[$key][$field] = $this->dataGet($item, $prop);
+                }
             }
+
+            $comparisons[$index] = $comparison;
         }
 
-        return [$this->fromItems($passed), $this->fromItems($failed)];
+        $sorted = $this->newCollection($rows)->callParent('sortByMany', [$comparisons, $options]);
+
+        return $this->fromResultKeys($sorted->all(), keepPagination: true);
     }
 
-//    public function percentage()
-//    {
-//        //
-//    }
-
-//    public function pipe()
-//    {
-//        //
-//    }
-
-//    public function pipeInto()
-//    {
-//        //
-//    }
-
-//    public function pipeThrough()
-//    {
-//        //
-//    }
+    /*
+    |--------------------------------------------------------------------------
+    | Helpers
+    |--------------------------------------------------------------------------
+    */
 
     /**
-     * @param string $value
-     * @param string|null $key
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
+     * Argumentos de `eachSpread()`/`mapSpread()`: los valores del grupo seguidos de su clave.
      */
-    public function pluck($value, $key = null): Collection
+    private function spreadArguments(mixed $chunk, mixed $key): array
     {
-        $relationName = $value;
+        $arguments   = $chunk instanceof IlluminateCollection ? $chunk->all() : $chunk;
+        $arguments[] = $key;
 
-        $arr   = $this->toArray();
-        $value = $this->normalizeDotPath($arr, $value);
-        if (! is_null($key)) {
-            $key = $this->normalizeDotPath($arr, $key);
+        return $arguments;
+    }
+
+    /**
+     * Resultado de `pop()`/`shift()`: el item si `$count` es 1, y si no, una colección con los items extraídos.
+     */
+    private function derivePoppedItems(mixed $result, mixed $count): mixed
+    {
+        return ($count !== 1 && $result instanceof IlluminateCollection) ? $this->fromItems($result->all()) : $result;
+    }
+
+    /**
+     * Relaciones (`[$with, $isFull]`) que se deben aplicar a la colección resultante de `pluck($relation)`:
+     * las relaciones anidadas dentro de `$relation`. `null` si no es una relación cargada con `with`.
+     */
+    private function pluckedRelationOptions(string $relation): ?array
+    {
+        $with = $this->relationOptions()[0] ?? null;
+
+        if (is_null($with) || str_contains($relation, '.')) {
+            return null;
         }
 
-        $result = collect($arr)->pluck($value, $key)->toArray();
-
-        if (! $this->isInstanceOfRelatable() || is_null($this->with)) {
-            return Collection::from($result);
-        }
-
-        if (str_contains($relationName, '.')) {
-            return Collection::from($result);
-        }
-
-        $with = is_array($this->with) ? $this->with : [$this->with];
-
-        $newWith   = null;
-        $newIsFull = null;
-        foreach ($with as $relKey => $rel) {
-
+        foreach (Arr::wrap($with) as $relKey => $rel) {
             if (is_string($relKey)) {
                 [$relKey, $isFull] = $this->getInfoFromRelationWithFlag($relKey);
 
-                if ($relKey === $relationName) {
-                    $newWith   = $rel;
-                    $newIsFull = $isFull;
-                    break;
+                if ($relKey === $relation) {
+                    return [empty($rel) ? null : $rel, $isFull];
                 }
-            } else {
-                $arrayRels = explode('.', $rel);
-                $firstRel  = $arrayRels[0];
-                [$firstRel, $isFull] = $this->getInfoFromRelationWithFlag($firstRel);
 
-                if ($firstRel === $relationName) {
-                    unset($arrayRels[0]);
-                    $newWith   = implode('.', $arrayRels);
-                    $newIsFull = $isFull;
-                    break;
-                }
-            }
-        }
-        $newWith = (empty($newWith)) ? null : $newWith;
-
-        return Collection::from($result)->with($newWith, $newIsFull);
-    }
-
-    private function normalizeDotPath(array $data, string $path): string
-    {
-        if (empty($data)) {
-            return $path;
-        }
-
-        $segments   = explode('.', $path);
-        $current    = $data[array_key_first($data)]; // primer item, aunque la colección no tenga la clave 0 (tras where, skip, filter...)
-        $normalized = [];
-
-        foreach ($segments as $segment) {
-            // Si llegamos a un valor escalar, no podemos seguir profundizando
-            if (! is_array($current)) {
-                $normalized[] = $segment;
-                break;
+                continue;
             }
 
-            // Si el segmento no existe en el nivel actual, intenta su versión snake_case
-            if (! array_key_exists($segment, $current)) {
-                $snake = Str::snake($segment);
+            $nested = explode('.', $rel);
+            [$first, $isFull] = $this->getInfoFromRelationWithFlag(array_shift($nested));
 
-                if (array_key_exists($snake, $current)) {
-                    $segment = $snake;
-                }
-            }
+            if ($first === $relation) {
+                $nested = implode('.', $nested);
 
-            $normalized[] = $segment;
-
-            // Avanza un nivel más si el valor actual es un array
-            $next = $current[$segment] ?? null;
-            if (is_array($next)) {
-                // Si el siguiente nivel es una colección (índices numéricos), usamos el primer elemento
-                if (array_is_list($next)) {
-                    $current = $next[array_key_first($next)] ?? [];
-                } else {
-                    $current = $next;
-                }
-            } else {
-                // No hay más niveles
-                $current = [];
+                return [empty($nested) ? null : $nested, $isFull];
             }
         }
 
-        return implode('.', $normalized);
+        return null;
     }
-
-
-    /**
-     * @template T of AbstractCollectionBase
-     *
-     * @param string $field
-     * @param class-string<T> $to
-     * @return T
-     */
-    public function pluckTo(string $field, string $to): AbstractCollectionBase
-    {
-        return $this->pluck($field)->toCollection($to);
-    }
-
-//    public function pop()
-//    {
-//        //
-//    }
-
-    /**
-     * Añade un item al principio de la colección, validando su tipo igual que `push()`/`put()`.
-     *
-     * @param TItem $value
-     * @param array-key|null $key
-     * @return static
-     */
-    public function prepend($value, $key = null): static
-    {
-        $this->assertItemTypeResolved($value);
-        $this->items = Arr::prepend($this->items, ...(func_num_args() > 1 ? func_get_args() : [$value]));
-
-        return $this;
-    }
-
-//    public function pull()
-//    {
-//        //
-//    }
-
-    /**
-     * @param TItem ...$values
-     * @return static
-     */
-    public function push(...$values): static
-    {
-        foreach ($values as $value) {
-            $this->assertItemTypeResolved($value);
-            $this->items[] = $value;
-        }
-        return $this;
-    }
-
-    /**
-     * Añade o sustituye el item de la clave `$key`. El tipo se valida en `offsetSet()`.
-     *
-     * @param array-key|null $key
-     * @param TItem $value
-     * @return static
-     */
-    public function put($key, $value): static
-    {
-        $this->offsetSet($key, $value);
-
-        return $this;
-    }
-
-//    public function random()
-//    {
-//        //
-//    }
-
-//    public function range()
-//    {
-//        //
-//    }
-//
-//    public function reduce()
-//    {
-//        //
-//    }
-
-//    public function reduceSpread()
-//    {
-//        //
-//    }
-
-    /**
-     * Create a collection of all elements that do not pass a given truth test. Keys are preserved.
-     *
-     * Si `$callback` es un callable, recibe los items originales de la colección (no arrays) y su clave.
-     * Si es un valor, se eliminan los items cuya representación en array (o valor escalar, en los Value
-     * Objects) sea igual (`==`) a ese valor. En ambos casos se devuelven las instancias originales.
-     *
-     * @param (callable(TItem, int|string): bool)|mixed $callback
-     * @return static
-     */
-    public function reject($callback = true): static
-    {
-        if (self::useAsCallable($callback)) {
-            return $this->fromItems(collect($this->items)->reject($callback)->all());
-        }
-
-        $collResult = collect($this->toArray())->reject($callback);
-        return $this->fromResultKeys($collResult->all());
-    }
-
-//    public function replace()
-//    {
-//        //
-//    }
-
-//    public function replaceRecursive()
-//    {
-//        //
-//    }
-
-    /**
-     * Invierte el orden de los items conservando las claves y las instancias originales.
-     *
-     * En una colección paginada se conserva la paginación: solo se invierte la página actual, no el
-     * conjunto completo.
-     *
-     * @return static
-     */
-    public function reverse(): static
-    {
-        return $this->fromItems(array_reverse($this->items, true), keepPagination: true);
-    }
-
-//    public function search()
-//    {
-//        //
-//    }
-
-    /**
-     * Devuelve, para cada item, un array con solo los campos indicados, conservando las claves (igual que
-     * en Laravel). Genera items nuevos, por lo que siempre devuelve una `Collection`.
-     *
-     * @param string|array $keys
-     * @return \Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection
-     */
-    public function select($keys): Collection
-    {
-        $keys       = is_array($keys) ? $keys : func_get_args();
-        $collResult = collect($this->toArray())->select($keys);
-        return $this->newCollection($collResult->all());
-    }
-
-//    public function shift()
-//    {
-//        //
-//    }
-
-//    public function shuffle()
-//    {
-//        //
-//    }
-
-    /**
-     * Omite los primeros `$count` items conservando las claves y las instancias originales.
-     *
-     * @return static
-     */
-    public function skip(int $count): static
-    {
-        return $this->slice($count);
-    }
-
-//    public function skipUntil()
-//    {
-//        //
-//    }
-
-//    public function skipWhile()
-//    {
-//        //
-//    }
-
-    /**
-     * Devuelve un tramo de la colección conservando las claves y las instancias originales.
-     *
-     * @return static
-     */
-    public function slice(int $offset, ?int $length = null): static
-    {
-        return $this->fromItems(array_slice($this->items, $offset, $length, true));
-    }
-
-//    public function sliding()
-//    {
-//        //
-//    }
-
-//    public function sole()
-//    {
-//        //
-//    }
-
-//    public function some()
-//    {
-//        //
-//    }
-
-    /**
-     * Ordena la colección conservando las claves y las instancias originales.
-     *
-     * Si `$callback` es un callable (comparador), recibe los items originales de la colección (no arrays).
-     * Sin callback (o con flags de ordenación), se ordena sobre la representación en array (`toArray()`).
-     *
-     * En una colección paginada se conserva la paginación: solo se ordena la página actual, no el
-     * conjunto completo.
-     *
-     * @param (callable(TItem, TItem): int)|int|null $callback
-     * @return static
-     */
-    public function sort($callback = null): static
-    {
-        if (self::useAsCallable($callback)) {
-            return $this->fromItems(collect($this->items)->sort($callback)->all(), keepPagination: true);
-        }
-
-        $collResult = collect($this->toArray())->sort($callback);
-        return $this->fromResultKeys($collResult->all(), keepPagination: true);
-    }
-
-    /**
-     * Ordena la colección conservando las claves y las instancias originales.
-     *
-     * Si `$callback` es un callable, recibe los items originales de la colección (no arrays) y su clave.
-     * Si es un campo, se ordena sobre la representación en array (`toArray()`).
-     *
-     * También admite un array de comparaciones, igual que Laravel (`sortBy([['name', 'asc'], ['age', 'desc']])`
-     * o `sortBy([fn($a, $b) => ..., ['name', 'asc']])`): los campos se comparan sobre la representación en
-     * array y los comparadores callable reciben los items originales.
-     *
-     * En una colección paginada se conserva la paginación: solo se ordena la página actual, no el
-     * conjunto completo.
-     *
-     * @param (callable(TItem, int|string): mixed)|string|array $callback
-     * @param $options
-     * @param $descending
-     * @return static
-     */
-    public function sortBy($callback, $options = SORT_REGULAR, $descending = false): static
-    {
-        if (is_array($callback) && ! self::useAsCallable($callback)) {
-            return $this->sortByMany($callback, $options);
-        }
-
-        if (self::useAsCallable($callback)) {
-            return $this->fromItems(collect($this->items)->sortBy($callback, $options, $descending)->all(), keepPagination: true);
-        }
-
-        $collResult = collect($this->toArray())->sortBy($callback, $options, $descending);
-        return $this->fromResultKeys($collResult->all(), keepPagination: true);
-    }
-
-    /**
-     * Igual que `sortBy()` pero en orden descendente. Con un array de comparaciones, todas se aplican
-     * en orden descendente (igual que Laravel).
-     *
-     * En una colección paginada se conserva la paginación: solo se ordena la página actual, no el
-     * conjunto completo.
-     *
-     * @param (callable(TItem, int|string): mixed)|string|array $callback
-     * @param $options
-     * @return static
-     */
-    public function sortByDesc($callback, $options = SORT_REGULAR): static
-    {
-        if (is_array($callback) && ! self::useAsCallable($callback)) {
-            foreach ($callback as $index => $key) {
-                $comparison       = Arr::wrap($key);
-                $comparison[1]    = 'desc';
-                $callback[$index] = $comparison;
-            }
-        }
-
-        return $this->sortBy($callback, $options, true);
-    }
-
-    /**
-     * Ordena por varias comparaciones (mismo algoritmo que `Collection::sortByMany()` de Laravel). Los
-     * campos se leen de la representación en array (`toArray()`) y los comparadores callable reciben los
-     * items originales.
-     */
-    private function sortByMany(array $comparisons, int $options): static
-    {
-        $arrays = $this->toArray();
-        $items  = $this->items;
-
-        uksort($items, function ($keyA, $keyB) use ($comparisons, $options, $arrays) {
-            foreach ($comparisons as $comparison) {
-                $comparison = Arr::wrap($comparison);
-                $prop       = $comparison[0];
-                $ascending  = Arr::get($comparison, 1, true) === true || Arr::get($comparison, 1, true) === 'asc';
-
-                if (self::useAsCallable($prop)) {
-                    $result = $prop($this->items[$keyA], $this->items[$keyB]);
-                } else {
-                    $values = [data_get($arrays[$keyA], $prop), data_get($arrays[$keyB], $prop)];
-
-                    if (! $ascending) {
-                        $values = array_reverse($values);
-                    }
-
-                    if (($options & SORT_FLAG_CASE) === SORT_FLAG_CASE) {
-                        $result = ($options & SORT_NATURAL) === SORT_NATURAL
-                            ? strnatcasecmp((string)$values[0], (string)$values[1])
-                            : strcasecmp((string)$values[0], (string)$values[1]);
-                    } else {
-                        $result = match ($options) {
-                            SORT_NUMERIC       => intval($values[0]) <=> intval($values[1]),
-                            SORT_STRING        => strcmp((string)$values[0], (string)$values[1]),
-                            SORT_NATURAL       => strnatcmp((string)$values[0], (string)$values[1]),
-                            SORT_LOCALE_STRING => strcoll((string)$values[0], (string)$values[1]),
-                            default            => $values[0] <=> $values[1],
-                        };
-                    }
-                }
-
-                if ($result === 0) {
-                    continue;
-                }
-
-                return $result;
-            }
-
-            return 0;
-        });
-
-        return $this->fromItems($items, keepPagination: true);
-    }
-
-    /**
-     * Ordena en orden descendente sobre la representación en array (`toArray()`), conservando las claves
-     * y las instancias originales.
-     *
-     * En una colección paginada se conserva la paginación: solo se ordena la página actual, no el
-     * conjunto completo.
-     *
-     * @param $options
-     * @return static
-     */
-    public function sortDesc($options = SORT_REGULAR): static
-    {
-        $collResult = collect($this->toArray())->sortDesc($options);
-        return $this->fromResultKeys($collResult->all(), keepPagination: true);
-    }
-
-//    public function sortKeys()
-//    {
-//        //
-//    }
-
-//    public function sortKeysDesc()
-//    {
-//        //
-//    }
-//
-//    public function sortKeysUsing()
-//    {
-//        //
-//    }
-
-//    public function splice()
-//    {
-//        //
-//    }
-
-//    public function split()
-//    {
-//        //
-//    }
-
-//    public function splitIn()
-//    {
-//        //
-//    }
-
-//    public function sum()
-//    {
-//        //
-//    }
-
-    /**
-     * Devuelve los primeros (o, si es negativo, los últimos) `$limit` items, conservando las claves
-     * y las instancias originales.
-     *
-     * @param int $limit
-     * @return static
-     */
-    public function take($limit): static
-    {
-        return $this->fromItems(collect($this->items)->take($limit)->all());
-    }
-
-//    public function takeUntil()
-//    {
-//        //
-//    }
-
-//    public function takeWhile()
-//    {
-//        //
-//    }
-
-//    public function tap()
-//    {
-//        //
-//    }
-
-//    public function times()
-//    {
-//        //
-//    }
-
-    /**
-     * Convierte cada item a su representación en array:
-     * - con `$forMakeArray = false` (`toArray()`): la representación pública del item (en los DTO incluye
-     *   los campos computed y cualquier override de `toArray()`). Es la que usan todos los métodos que
-     *   comparan, filtran, ordenan o extraen campos (`where*`, `sort*`, `unique`, `contains`, `pluck`...).
-     * - con `$forMakeArray = true` (`toArrayMake()`): en los items `MakeArrayable` (DTO), solo los datos
-     *   necesarios para reconstruirlos con `from()`. En el resto de items es igual que `toArray()`.
-     */
-    private function buildArray(bool $forMakeArray): array
-    {
-        $result = [];
-        foreach ($this->items as $key => $item) {
-            $item         = match (true) {
-                $item instanceof MakeArrayable && $forMakeArray => $item->toMakeArray(),
-                $item instanceof Arrayable                      => $item->toArray(),
-                $item instanceof AbstractValueObject            => $item->value,
-                default                                         => $item,
-            };
-            $result[$key] = $item;
-        }
-        return $result;
-    }
-
-    /**
-     * Representación en array pensada para reconstruir los items con `from()`. Solo se usa en
-     * `toCollection()`; para comparar, filtrar o extraer campos se usa siempre `toArray()`.
-     */
-    private function toArrayMake(): array
-    {
-        return $this->buildArray(true);
-    }
-
-    public function toArray(): array
-    {
-        return $this->buildArray(false);
-    }
-
-    public function toArrayDynamic($toArrayMethod, ...$params): array
-    {
-        return array_map(fn($item) => $item->$toArrayMethod(...$params), $this->items);
-    }
-
-    public function toPlainArray(): array
-    {
-        return Serialization::jsonToArray($this->toArray());
-    }
-
-    public function toPlainObject(): object|array
-    {
-        return Serialization::jsonToObject($this->toArray());
-    }
-
-    public function toBase(): IlluminateCollection
-    {
-        return collect($this->toArray());
-    }
-
-    /**
-     * @template T of AbstractCollectionBase
-     *
-     * @param class-string<T> $collectionClass
-     * @return T
-     */
-    public function toCollection(string $collectionClass): AbstractCollectionBase
-    {
-        if (is_subclass_of($collectionClass, Relatable::class)) {
-            return $collectionClass::from($this->toArrayMake())->with($this->with, $this->isFull);
-        }
-        return $collectionClass::from($this->toArrayMake());
-    }
-
-    /**
-     * @param $options
-     * @return false|string
-     */
-    public function toJson($options = 0): string|false
-    {
-        return json_encode($this->toArray(), $options);
-    }
-
-    public function toJsonVo(): JsonVo
-    {
-        return new JsonVo($this->toArray());
-    }
-
-//    public function transform()
-//    {
-//        //
-//    }
-
-//    public function undot()
-//    {
-//        //
-//    }
-
-//    public function union()
-//    {
-//        //
-//    }
-
-    /**
-     * Elimina los items duplicados conservando las claves y las instancias originales.
-     *
-     * Si `$key` es un callable, recibe los items originales de la colección (no arrays) y su clave.
-     * Sin clave (o con un campo), se compara sobre la representación en array.
-     *
-     * @param (callable(TItem, int|string): mixed)|string|null $key
-     * @param $strict
-     * @return static
-     */
-    public function unique($key = null, $strict = false): static
-    {
-        if (self::useAsCallable($key)) {
-            return $this->fromItems(collect($this->items)->unique($key, $strict)->all());
-        }
-
-        $collResult = collect($this->toArray())->unique($key, $strict);
-        return $this->fromResultKeys($collResult->all());
-    }
-
-//    public function uniqueStrict()
-//    {
-//        //
-//    }
-
-//    public function unless()
-//    {
-//        //
-//    }
-
-//    public function unlessEmpty()
-//    {
-//        //
-//    }
-
-//    public function unlessNotEmpty()
-//    {
-//        //
-//    }
-
-//    public function unwrap()
-//    {
-//        //
-//    }
-
-//    public function value()
-//    {
-//        //
-//    }
-
-    /**
-     * Reindexa las claves conservando las instancias originales.
-     *
-     * En una colección paginada se conserva la paginación: solo se reindexa la página actual.
-     *
-     * @return static
-     */
-    public function values(): static
-    {
-        return $this->fromItems(array_values($this->items), keepPagination: true);
-    }
-
-//    public function when()
-//    {
-//        //
-//    }
-
-//    public function whenEmpty()
-//    {
-//        //
-//    }
-
-//    public function whenNotEmpty()
-//    {
-//        //
-//    }
-
-    /**
-     * Si `$key` es un callable, equivale a `filter($key)`: recibe los items originales de la colección
-     * (no arrays) y su clave.
-     *
-     * Si es un campo, filtra sobre la representación en array (props y valores de los Value Objects),
-     * pero devuelve las instancias originales conservando las claves.
-     *
-     * @param (callable(TItem, int|string): bool)|string|null $key
-     * @param $operator
-     * @param $value
-     * @return static
-     */
-    public function where($key, $operator = null, $value = null): static
-    {
-        if (self::useAsCallable($key)) {
-            return $this->filter($key);
-        }
-
-        $collResult = collect($this->toArray())->where(...func_get_args());
-        return $this->fromResultKeys($collResult->all());
-    }
-
-//    public function whereStrict()
-//    {
-//        //
-//    }
-
-//    public function whereBetween()
-//    {
-//        //
-//    }
-
-    /**
-     * Filtra sobre la representación en array (props y valores de los Value Objects), pero devuelve
-     * las instancias originales conservando las claves. Si `$values` es una colección del paquete
-     * (por ejemplo, `CollectionIds`), se compara con su representación en array.
-     *
-     * @param $key
-     * @param iterable|AbstractCollectionBase $values
-     * @param $strict
-     * @return static
-     */
-    public function whereIn($key, $values, $strict = false): static
-    {
-        $collResult = collect($this->toArray())->whereIn($key, self::comparableValues($values), $strict);
-        return $this->fromResultKeys($collResult->all());
-    }
-
-//    public function whereInStrict()
-//    {
-//        //
-//    }
-
-//    public function whereInstanceOf()
-//    {
-//        //
-//    }
-
-//    public function whereNotBetween()
-//    {
-//        //
-//    }
-
-    /**
-     * Filtra sobre la representación en array (props y valores de los Value Objects), pero devuelve
-     * las instancias originales conservando las claves. Si `$values` es una colección del paquete
-     * (por ejemplo, `CollectionIds`), se compara con su representación en array.
-     *
-     * @param string $key
-     * @param iterable|AbstractCollectionBase $values
-     * @param bool $strict
-     * @return static
-     */
-    public function whereNotIn($key, $values, $strict = false): static
-    {
-        $collResult = collect($this->toArray())->whereNotIn($key, self::comparableValues($values), $strict);
-        return $this->fromResultKeys($collResult->all());
-    }
-
-//    public function whereNotInStrict()
-//    {
-//        //
-//    }
-
-    /**
-     * @param $key
-     * @return static
-     */
-    public function whereNotNull($key = null): static
-    {
-        return $this->where($key, '!==', null);
-    }
-
-//    public function whereNull()
-//    {
-//        //
-//    }
-
-//    public function wrap()
-//    {
-//        //
-//    }
-
-//    public function zip()
-//    {
-//        //
-//    }
 }

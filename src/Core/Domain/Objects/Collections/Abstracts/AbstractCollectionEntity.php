@@ -31,7 +31,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
 
         return [
             ...$this->paginationData->toArray(),
-            'data' => $this->toArray(),
+            'data' => parent::jsonSerialize(),
         ];
     }
 

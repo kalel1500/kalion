@@ -20,10 +20,11 @@ class TabulatorFilterCollection extends TabulatorDataCollection
         return $this->getByField($field) !== null;
     }
 
-    public function except(string ...$fields): static
+    /**
+     * Filtros cuyo campo no es ninguno de los indicados. (`except()` es el de Laravel, que excluye por clave).
+     */
+    public function exceptFields(string ...$fields): static
     {
-        return $this->filter(
-            fn(TabulatorFilterDto $f) => !in_array($f->field, $fields, true)
-        );
+        return $this->whereNotIn('field', $fields, true);
     }
 }

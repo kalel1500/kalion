@@ -16,4 +16,9 @@ trait HasRelatableOptions
         $this->isFull = $isFull;
         return $this;
     }
+
+    protected function relationOptions(): ?array
+    {
+        return [$this->with, $this->isFull];
+    }
 }

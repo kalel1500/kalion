@@ -673,13 +673,13 @@ class CollectionItemCallbacksTest extends TestCase
      | map / mapWithKeys / groupBy no convierten los resultados en arrays
      | ----------------------------------------------------------------- */
 
-    public function test_map_returns_same_instances(): void
+    public function test_map_returns_typed_collection_when_all_results_are_items(): void
     {
         $tags = $this->tags();
 
         $result = $tags->map(fn(TagEntity $tag) => $tag);
 
-        $this->assertSame(Collection::class, $result::class);
+        $this->assertSame(TagCollection::class, $result::class);
         $this->assertSame([$tags[0], $tags[1], $tags[2]], $result->all());
     }
 
@@ -956,7 +956,7 @@ class CollectionItemCallbacksTest extends TestCase
 
         $result = $tagTypes->merge($tagTypes->take(1));
 
-        $this->assertSame(Collection::class, $result::class);
+        $this->assertSame(TagTypeCollection::class, $result::class);
         $this->assertCount(4, $result);
         $this->assertSame($tagTypes[0], $result[0]);
         $this->assertSame($tagTypes[0], $result[3]);

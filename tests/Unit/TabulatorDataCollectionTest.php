@@ -72,14 +72,14 @@ class TabulatorDataCollectionTest extends TestCase
         $this->assertEquals($original, $result);
     }
 
-    public function test_except_removes_filters_by_field(): void
+    public function test_except_fields_removes_filters_by_field(): void
     {
         $collection = TabulatorFilterCollection::from([
             ['field' => 'status', 'type' => '=', 'value' => 'active'],
             ['field' => 'email', 'type' => 'like', 'value' => '@example.com'],
         ]);
 
-        $result = $collection->except('status');
+        $result = $collection->exceptFields('status');
 
         $this->assertInstanceOf(TabulatorFilterCollection::class, $result);
         $this->assertCount(1, $result);
