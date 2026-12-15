@@ -6,10 +6,11 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns;
 
 use BackedEnum;
 use Closure;
-use Illuminate\Support\Enumerable;
 use Illuminate\Support\Str;
 use Stringable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
+use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\AbstractDataTransferObject;
+use Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use UnitEnum;
 
@@ -195,11 +196,15 @@ trait ResolvesItemData
 
     /**
      * Laravel convierte cualquier objeto `Arrayable`/`JsonSerializable` en un array con sus campos. Aquí los
-     * objetos del dominio (entidades, DTOs, Value Objects...) se tratan como un único item.
+     * objetos del dominio (entidades, DTOs y Value Objects) se tratan como un único item.
      */
     protected function getArrayableItems($items)
     {
-        if ($items instanceof AbstractValueObject || ($items instanceof Arrayable && ! $items instanceof Enumerable)) {
+        if (
+            $items instanceof AbstractEntity
+            || $items instanceof AbstractDataTransferObject
+            || $items instanceof AbstractValueObject
+        ) {
             return [$items];
         }
 
