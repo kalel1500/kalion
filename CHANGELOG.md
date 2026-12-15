@@ -1,6 +1,131 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.68.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.69.0-beta.0...master)
+
+## [v0.69.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.68.0-beta.0...v0.69.0-beta.0) - 2026-12-15
+
+### Migration notes
+
+#### 1. Las colecciones ahora extienden la colección de Laravel
+
+`AbstractCollectionBase` ahora extiende `Illuminate\Support\Collection`, por lo que todas las colecciones del paquete (`Collection`, `AbstractCollectionEntity`, `AbstractCollectionDto`, `AbstractCollectionVo`) tienen todos los métodos de Laravel. Se mantiene lo que ya hacían:
+
+* Los callbacks reciben los items originales (entidades, DTOs, Value Objects).
+* Los campos (`where('name', ...)`, `pluck('tagType.slug')`, `sortBy('slug')`...) y los valores (`contains('a')`, `unique()`, `diff()`, `sum()`...) se leen y comparan sobre la representación de los items (`toArray()`, con propiedades computadas, relaciones en `snake_case` y campos en `camelCase`, o el valor de los Value Objects).
+
+Si tenías código que dependía de que la colección **no** fuera una colección de Laravel (por ejemplo, `$value instanceof Illuminate\Support\Collection` para distinguirlas), revísalo.
+
+#### 2. El constructor es el de Laravel
+
+El constructor ya no es variádico. Recibe un array (o cualquier `Arrayable`/iterable), igual que Laravel. Se sigue aceptando un único item del tipo de la colección.
+
+Antes:
+
+```php
+$posts = new PostCollection($post1, $post2);
+$posts = new PostCollection(...$items);
+```
+
+Ahora:
+
+```php
+$posts = new PostCollection([$post1, $post2]);
+$posts = new PostCollection($items);
+$posts = new PostCollection($post1); // un solo item sigue funcionando
+```
+
+Además, `new Collection(null)` (y `make(null)`) crea una colección vacía, igual que Laravel (antes `[null]`).
+
+#### 3. Cambios en los tipos devueltos
+
+* Si la operación conserva los items, se devuelve `static` con el mismo estado (`with`/`isFull`). La paginación solo se conserva en los métodos que reordenan (`values`, `reverse`, `shuffle`, `sort*`).
+* `map`, `mapWithKeys`, `merge`, `concat`, `union`, `replace`, `pad`... devuelven `static` si todos los valores resultantes son del tipo de la colección, y una `Collection` si no (antes siempre `Collection`).
+* `groupBy`, `chunk`, `chunkWhile`, `split`, `splitIn`, `sliding`, `partition` y `mapToGroups` devuelven una `Collection` cuyos grupos son `static`.
+* `partition()` devuelve una `Collection` (`[$passed, $failed] = ...` sigue funcionando) y admite los mismos argumentos que Laravel (`partition('id', '>', 2)`).
+* `toBase()` devuelve una `Illuminate\Support\Collection` con los items originales (antes, `collect($this->toArray())`).
+
+Antes:
+
+```php
+$array = $posts->toBase()->first(); // array
+```
+
+Ahora:
+
+```php
+$post  = $posts->toBase()->first();                // PostEntity
+$array = collect($posts->toArray())->first();      // array
+```
+
+#### 4. `diff()` e `intersect()` ya no reciben `$field`
+
+Tienen la misma firma que en Laravel y comparan items completos (su representación). Para comparar por un campo usa `whereNotIn`/`whereIn` con `pluck`.
+
+Antes:
+
+```php
+$posts->diff($otherPosts, 'slug');
+$posts->intersect($otherPosts, 'slug');
+```
+
+Ahora:
+
+```php
+$posts->whereNotIn('slug', $otherPosts->pluck('slug'));
+$posts->whereIn('slug', $otherPosts->pluck('slug'));
+```
+
+#### 5. `toJson()` incluye la paginación
+
+`toJson()` ahora usa `jsonSerialize()` (como Laravel), por lo que en las colecciones de entidades paginadas devuelve `{"data": [...], "pagination": {...}}`, igual que ya hacía `json_encode()` o una respuesta HTTP. Si solo quieres los items usa `json_encode($collection->toArray())`.
+
+#### 6. Otros cambios
+
+* `TabulatorFilterCollection::except(...$fields)` ahora se llama `exceptFields(...$fields)`, ya que `except()` es el método de Laravel (excluye por clave).
+* `assertItemType($item, $expectedType)` y `assertItemTypeResolved($item)` se sustituyen por `assertItemType($item)`.
+* `fromJson()` construye los items con `from()`, y `times()` exige que el callback devuelva items del tipo de la colección.
+
+### Added
+
+* Las colecciones tienen ahora todos los métodos de la colección de Laravel, incluidos los que no estaban implementados:
+    * Agrupación y troceado: `chunk`, `chunkWhile`, `sliding`, `split`, `splitIn`, `mapToGroups`, `mapToDictionary`, `countBy`, `keyBy`.
+    * Búsqueda y acceso: `sole`, `firstOrFail`, `firstWhere`, `search`, `value`, `nth`, `random`, `getOrPut`, `containsStrict`, `doesntContain`.
+    * Conjuntos y comparación: `diffAssoc`, `diffKeys`, `diff*Using`, `intersectAssoc`, `intersectByKeys`, `intersect*Using`, `duplicates`, `crossJoin`, `zip`, `combine`.
+    * Agregados: `sum`, `avg`, `median`, `mode`, `min`, `max` (sobre el valor en las colecciones de Value Objects).
+    * Filtros: `whereBetween`, `whereNotBetween`, `whereInstanceOf`, `skipUntil`, `skipWhile`, `takeUntil`, `takeWhile`.
+    * Otros: `macro`, proxies de orden superior (`$posts->map->title`), `lazy`, `getIterator`, `pipe`, `when`/`unless`, `dot`/`undot`, `select`, `multiply`, `pad`, `splice`, `transform`, `sortKeysUsing`.
+* Nuevos traits en `Collections\Concerns` con los internos de la colección: `HasItemType`, `BuildsFromData`, `ResolvesItemData`, `DerivesCollections` y `HasConversions`.
+* Se valida el tipo de los items en todos los métodos que añaden items a la colección (`add`, `push`, `prepend`, `unshift`, `offsetSet`, `getOrPut`, `splice`, `transform`...).
+* `where`, `whereIn`, `contains`, `firstWhere`... aceptan Value Objects como valor a comparar (se comparan por su valor).
+* Nuevo test `CollectionLaravelParityTest` con la paridad con los métodos de Laravel.
+
+### Changed
+
+* (breaking) `AbstractCollectionBase` extiende `Illuminate\Support\Collection`. Los métodos que Laravel ya resuelve igual se heredan, y solo se sobrescriben los que deben devolver la colección tipada o leer los campos de la representación de los items.
+* (breaking) El constructor de las colecciones es el de Laravel (`__construct($items = [])`).
+* (breaking) Nuevas reglas de los tipos devueltos: `static` si se conservan los items, `Collection` si se generan valores nuevos y `Collection` de `static` en las agrupaciones.
+* (breaking) `toBase()` devuelve los items originales.
+* (breaking) `partition()` devuelve una `Collection` y tiene la firma de Laravel.
+* (breaking) `toJson()` usa `jsonSerialize()`.
+* (breaking) `TabulatorFilterCollection::except()` => `exceptFields()`.
+* (breaking) `assertItemType()` solo recibe el item.
+* `fromJson()` construye los items con `from()`.
+* `AbstractCollectionEntity::jsonSerialize()` y `createFake()` se adaptan a la colección de Laravel.
+* Se actualiza la estructura de `Collections\Concerns` en los contextos de documentación.
+
+### Removed
+
+* (breaking) Constructor variádico de las colecciones (`new PostCollection($post1, $post2)`).
+* (breaking) Parámetro `$field` de `diff()` e `intersect()`.
+* (breaking) `assertItemTypeResolved()` y las propiedades `$resolvedItemType` y `$shouldSkipValidation`.
+* (breaking) Override de `except()` en `TabulatorFilterCollection`.
+* Implementaciones propias que ahora se heredan de Laravel (`count`, `isEmpty`, `first`, `last`, `each`, `jsonSerialize`, `toJson`, `offsetGet`, `getIterator`...) y la implementación duplicada de `Arr::partition` en `partition()`.
+
+### Fixed
+
+* `where('field', $valueObject)`, `contains`, `unique`, `diff`... no encontraban coincidencias al comparar con Value Objects, ya que se comparaba el objeto con el valor escalar.
+* `toJson()` no incluía la paginación en las colecciones paginadas, mientras que `jsonSerialize()` sí.
+* `new Collection(null)` devolvía una colección con un `null` en lugar de una colección vacía.
 
 ## [v0.68.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.67.0-beta.0...v0.68.0-beta.0) - 2026-12-15
 
