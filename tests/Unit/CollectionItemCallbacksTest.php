@@ -39,11 +39,11 @@ class CollectionItemCallbacksTest extends TestCase
 
     private function dtos(): ExampleDtoCollection
     {
-        return new ExampleDtoCollection(
+        return new ExampleDtoCollection([
             new ExampleDto('aaa', 'x', 1, CheckableProcessVo::queue, StringVo::from('foo')),
             new ExampleDto('bbb', 'y', 2, null, StringVo::from('bar')),
             new ExampleDto('ccc', 'z', 3, null, StringVo::from('foo')),
-        );
+        ]);
     }
 
     private function readProperty(object $object, string $property): mixed
@@ -473,10 +473,10 @@ class CollectionItemCallbacksTest extends TestCase
 
     public function test_contains_treats_strings_matching_php_functions_as_fields(): void
     {
-        $counters = new CounterDtoCollection(
+        $counters = new CounterDtoCollection([
             new CounterDto(new IntVo(2), StringVo::from('2026-10-08')),
             new CounterDto(new IntVo(3), StringVo::from('2026-10-09')),
-        );
+        ]);
 
         $this->assertTrue($counters->contains('count', 3));
         $this->assertFalse($counters->contains('count', 1));
@@ -502,12 +502,12 @@ class CollectionItemCallbacksTest extends TestCase
         $this->assertSame($dtos[2], $result[2]);
     }
 
-    public function test_diff_by_field_preserves_keys_and_identity(): void
+    public function test_diff_by_field_with_where_not_in_preserves_keys_and_identity(): void
     {
         $dtos  = $this->dtos();
         $other = new ExampleDtoCollection(new ExampleDto('bbb', 'otro', 99, null, null));
 
-        $result = $dtos->diff($other, 'string1');
+        $result = $dtos->whereNotIn('string1', $other->pluck('string1'));
 
         $this->assertInstanceOf(ExampleDtoCollection::class, $result);
         $this->assertSame([0 => $dtos[0], 2 => $dtos[2]], $result->all());
@@ -742,11 +742,11 @@ class CollectionItemCallbacksTest extends TestCase
 
     private function ranked(): RankedDtoCollection
     {
-        return new RankedDtoCollection(
+        return new RankedDtoCollection([
             new RankedDto('ana', 3),
             new RankedDto('bob', 1),
             new RankedDto('alba', 2),
-        );
+        ]);
     }
 
     public function test_dto_where_filters_by_computed_fields(): void
@@ -805,12 +805,12 @@ class CollectionItemCallbacksTest extends TestCase
         $this->assertCount(2, $ranked->where('initial', 'A'));
     }
 
-    public function test_dto_diff_by_computed_field_uses_the_same_format_on_both_sides(): void
+    public function test_dto_where_not_in_by_computed_field_uses_the_same_format_on_both_sides(): void
     {
         $ranked = $this->ranked();
         $other  = new RankedDtoCollection(new RankedDto('bea', 9));
 
-        $result = $ranked->diff($other, 'initial');
+        $result = $ranked->whereNotIn('initial', $other->pluck('initial'));
         $this->assertSame([0 => $ranked[0], 2 => $ranked[2]], $result->all());
     }
 
@@ -911,7 +911,7 @@ class CollectionItemCallbacksTest extends TestCase
         $this->assertNull($empty->paginationData());
         $this->assertSame([], $empty->jsonSerialize());
 
-        $tagTypes = new TagTypeCollection(...$this->tagTypes()->all());
+        $tagTypes = new TagTypeCollection($this->tagTypes()->all());
         $this->assertNull($tagTypes->paginationData());
         $this->assertCount(3, $tagTypes->jsonSerialize());
     }
@@ -975,7 +975,7 @@ class CollectionItemCallbacksTest extends TestCase
     {
         $tags = $this->tags();
 
-        $result = $tags->diff($tags->take(1), 'tagTypeId');
+        $result = $tags->whereNotIn('tagTypeId', $tags->take(1)->pluck('tagTypeId'));
 
         $this->assertSame([1, 2], $result->keys()->all());
         $this->assertSame($tags[1], $result[1]);

@@ -135,6 +135,6 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
             $newOverwriteParams['id'] = $newId;
             $array[]                  = $entity::createFake($newOverwriteParams);
         }
-        return new static(...$array);
+        return new static($array);
     }
 }

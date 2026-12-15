@@ -122,11 +122,11 @@ trait ResolvesItemData
     }
 
     /**
-     * Clave comparable (ver `comparableKey()`) del item completo o de uno de sus campos.
+     * Clave comparable (ver `comparableKey()`) de la representación del item.
      */
-    private function comparableKeyOf(mixed $item, ?string $field = null): string
+    private function comparableKeyOf(mixed $item): string
     {
-        return $this->comparableKey(is_null($field) ? $this->representationOf($item) : $this->dataGet($item, $field));
+        return $this->comparableKey($this->representationOf($item));
     }
 
     /**
@@ -134,9 +134,9 @@ trait ResolvesItemData
      *
      * @return array<array-key, string>
      */
-    private function comparableKeysOf(mixed $items, ?string $field = null): array
+    private function comparableKeysOf(mixed $items): array
     {
-        return array_map(fn($item) => $this->comparableKeyOf($item, $field), $this->getArrayableItems($items));
+        return array_map(fn($item) => $this->comparableKeyOf($item), $this->getArrayableItems($items));
     }
 
     /**

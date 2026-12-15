@@ -307,7 +307,19 @@ class CollectionLaravelParityTest extends TestCase
         $this->assertSame([0 => 'a'], $strings->intersectAssoc(['a', 'x', 'c' => 'c'])->toArray());
         $this->assertSame([2 => 'c'], $strings->diffKeys([0 => 1, 1 => 1])->toArray());
         $this->assertSame([0 => 'a'], $strings->intersectByKeys([0 => 1])->toArray());
-        $this->assertSame([1 => 'sport'], $this->codes($this->tagTypes()->intersect([['code' => 'sport']], 'code')));
+    }
+
+    public function test_constructor_works_like_laravel(): void
+    {
+        $tagTypes = $this->tagTypes();
+
+        $this->assertSame($tagTypes->all(), (new TagTypeCollection($tagTypes))->all());
+        $this->assertSame([$tagTypes[0]], (new TagTypeCollection($tagTypes[0]))->all());
+        $this->assertSame(['a' => 1], (new Collection(['a' => 1]))->all());
+        $this->assertSame(['a'], (new Collection('a'))->all());
+
+        $wrapped = CollectionInts::from([1, 2])->chunk(1)->mapInto(Collection::class);
+        $this->assertSame([[0 => 1], [1 => 2]], $wrapped->toArray());
     }
 
     public function test_where_between_and_not_between(): void

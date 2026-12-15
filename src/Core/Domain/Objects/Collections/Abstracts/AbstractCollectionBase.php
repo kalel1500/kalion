@@ -51,14 +51,18 @@ abstract class AbstractCollectionBase extends IlluminateCollection implements Ar
         ResolvesItemData;
 
     /**
-     * Admite los items en un array (`new PostCollection([$post1, $post2])`, igual que Laravel) o como
-     * argumentos (`new PostCollection($post1, $post2)`). Ver `normalizeConstructorItems()`.
+     * Igual que el constructor de Laravel (`new PostCollection([$post1, $post2])`, `null` => colección vacía,
+     * colecciones e iterables => sus items...), pero un único item se trata como un item
+     * (`new PostCollection($post)`) y se valida el tipo de los items.
      *
-     * @param TItem|array<array-key, TItem>|iterable<array-key, TItem> ...$items
+     * @param TItem|iterable<array-key, TItem>|null $items
      */
-    public function __construct(...$items)
+    public function __construct($items = [])
     {
-        $this->items = $this->assertItemsType($this->normalizeConstructorItems($items));
+        $itemType = static::resolveItemType();
+        $items    = ($itemType !== null && $items instanceof $itemType) ? [$items] : $this->getArrayableItems($items);
+
+        $this->items = $this->assertItemsType($items);
     }
 
     /*
@@ -162,13 +166,13 @@ abstract class AbstractCollectionBase extends IlluminateCollection implements Ar
     }
 
     /**
-     * Items cuya representación (o el campo `$field`, si se indica) no está en `$items`.
+     * Items cuya representación no está en `$items`.
      */
-    public function diff($items, ?string $field = null): static
+    public function diff($items): static
     {
-        $other = array_flip($this->comparableKeysOf($items, $field));
+        $other = array_flip($this->comparableKeysOf($items));
 
-        return $this->filter(fn($item) => ! isset($other[$this->comparableKeyOf($item, $field)]));
+        return $this->filter(fn($item) => ! isset($other[$this->comparableKeyOf($item)]));
     }
 
     /**
@@ -285,13 +289,13 @@ abstract class AbstractCollectionBase extends IlluminateCollection implements Ar
     }
 
     /**
-     * Items cuya representación (o el campo `$field`, si se indica) está en `$items`.
+     * Items cuya representación está en `$items`.
      */
-    public function intersect($items, ?string $field = null): static
+    public function intersect($items): static
     {
-        $other = array_flip($this->comparableKeysOf($items, $field));
+        $other = array_flip($this->comparableKeysOf($items));
 
-        return $this->filter(fn($item) => isset($other[$this->comparableKeyOf($item, $field)]));
+        return $this->filter(fn($item) => isset($other[$this->comparableKeyOf($item)]));
     }
 
     /**

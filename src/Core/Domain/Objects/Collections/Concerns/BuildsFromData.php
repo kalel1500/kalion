@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns;
 
 use BackedEnum;
-use Illuminate\Support\Enumerable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Parsable;
 use Thehouseofel\Kalion\Core\Domain\Support\Type;
-use Traversable;
 
 /**
- * Creación de la colección: constructor, `from()` y `hydrate()`.
+ * Creación de la colección a partir de datos: `from()` y `hydrate()`.
  *
  * @internal This trait is intended for internal package usage only (AbstractCollectionBase).
  */
@@ -70,34 +68,6 @@ trait BuildsFromData
             is_a($itemType, BackedEnum::class, allow_string: true),
             is_a($itemType, Constructable::class, allow_string: true)          => 'from',
             default                                                            => null,
-        };
-    }
-
-    /**
-     * Normaliza los argumentos del constructor:
-     * - Sin argumentos o con `null`: colección vacía (igual que Laravel).
-     * - Un solo array (o colección/iterable que no sea un item): sus valores son los items, conservando las
-     *   claves (igual que el constructor de Laravel, que es como se crean las colecciones internamente).
-     * - En cualquier otro caso, cada argumento es un item (`new PostCollection($post1, $post2)`).
-     */
-    private function normalizeConstructorItems(array $arguments): array
-    {
-        $arguments = array_values($arguments);
-
-        if (count($arguments) !== 1) {
-            return $arguments;
-        }
-
-        $argument = $arguments[0];
-        $itemType = static::resolveItemType();
-
-        return match (true) {
-            $arguments === [null]                                => [],
-            is_array($argument)                                  => $argument,
-            $itemType !== null && $argument instanceof $itemType => $arguments,
-            $argument instanceof Enumerable                      => $argument->all(),
-            $argument instanceof Traversable                     => iterator_to_array($argument),
-            default                                              => $arguments,
         };
     }
 }
