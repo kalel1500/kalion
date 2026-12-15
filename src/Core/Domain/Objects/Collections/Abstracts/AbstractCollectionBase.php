@@ -875,7 +875,7 @@ abstract class AbstractCollectionBase extends IlluminateCollection implements Ar
 
     /**
      * Busca `$name` en el primer nivel de `$with` y devuelve `[$subRelations, $isFull]`. Las sub-relaciones se
-     * calculan igual que en `AbstractEntity::with()` y, como allí, si la relación se repite gana la última.
+     * calculan igual que en `AbstractEntity::with()`.
      */
     private function findLoadedRelation(string|array|null $with, string $name): ?array
     {

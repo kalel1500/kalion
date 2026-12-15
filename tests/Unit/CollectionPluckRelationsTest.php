@@ -7,7 +7,9 @@ namespace Thehouseofel\Kalion\Tests\Unit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Thehouseofel\Kalion\Core\Domain\Exceptions\Database\EntityRelationException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
+use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\Collections\TagTypeCollection;
 
 /**
  * Comprueba qué relaciones (`with`/`isFull`) propaga `pluck()` a la colección resultante.
@@ -42,9 +44,41 @@ class CollectionPluckRelationsTest extends TestCase
             'several grouped sub-relations'   => [['posts:f' => ['comments', 'tags:s']], 'posts', [['comments', 'tags:s'], true]],
             'string with'                     => ['posts:f.comments', 'posts', ['comments', true]],
             'snake_case path'                 => [['tagType:f' => ['tags']], 'tag_type', [['tags'], true]],
-            'repeated relation (last wins)'   => [['posts:f.comments', 'posts.tags'], 'posts', ['tags', null]],
             'unknown relation'                => [$grouped, 'users', null],
         ];
+    }
+
+    public static function duplicatedRelationsProvider(): array
+    {
+        return [
+            'dotted, first level'      => [['tags.posts', 'tags.tagType'], 'tags'],
+            'flag does not matter'     => [['tags:f', 'tags:s'], 'tags'],
+            'grouped and dotted'       => [['tags' => ['posts'], 'tags.tagType'], 'tags'],
+            'nested level, grouped'    => [['tags' => ['posts.user', 'posts.comments']], 'tags.posts'],
+            'nested level, dotted key' => [['tags.posts' => ['user', 'user:f']], 'tags.posts.user'],
+        ];
+    }
+
+    #[DataProvider('duplicatedRelationsProvider')]
+    public function test_with_throws_on_duplicated_relations(string|array $with, string $duplicated): void
+    {
+        $tagTypes = fn() => TagTypeCollection::from([['id' => 1, 'name' => 'Tecnología', 'code' => 'tech', 'tags' => []]]);
+
+        foreach ([$tagTypes(), TagTypeCollection::from([]), $tagTypes()->first()] as $relatable) {
+            try {
+                $relatable->with($with, true);
+                $this->fail('Expected EntityRelationException for ' . get_class($relatable));
+            } catch (EntityRelationException $e) {
+                $this->assertStringContainsString("'$duplicated'", $e->getMessage());
+            }
+        }
+    }
+
+    public function test_with_accepts_grouped_relations(): void
+    {
+        $tagTypes = TagTypeCollection::from([])->with(['tags:f' => ['posts.user', 'tagType'], 'other.tags', 'other2' => 'tags']);
+
+        $this->assertCount(0, $tagTypes);
     }
 
     #[DataProvider('relationsProvider')]

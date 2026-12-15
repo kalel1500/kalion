@@ -84,6 +84,8 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
             throw new InvalidValueException(sprintf('$with can not contain empty values on <%s>:<%s>. Maybe you can see the class AbstractEntity::setFirstRelation', class_basename(static::class), 'with'));
         }
 
+        $this->assertUniqueRelations($relations);
+
         foreach ($this->items as $entity) {
             /** @var AbstractEntity $entity */
             $entity->with($relations, $isFull);

@@ -29,4 +29,9 @@ class EntityRelationException extends KalionLogicException
     {
         return new static("The relation '{$relation}' was not set when creating the entity '{$entity}'. Ensure it is properly initialized in the 'from()' method.");
     }
+
+    public static function duplicatedRelationInWith(string $relation = '', string $entity = ''): static
+    {
+        return new static("The relation '{$relation}' appears more than once at the same level of 'with()' for entity '{$entity}'. Group its sub-relations instead: ['{$relation}' => ['relation1', 'relation2']].");
+    }
 }

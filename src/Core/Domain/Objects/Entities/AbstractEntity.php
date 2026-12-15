@@ -157,6 +157,8 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, R
         $relations       = is_array($relations) ? $relations : [$relations];
         $entityRelations = [];
 
+        $this->assertUniqueRelations($relations);
+
         foreach ($relations as $key => $segment) {
 
             if (is_null($segment)) continue;

@@ -17,7 +17,7 @@ final class GetPostDataUseCase
             ->limit(3)
             ->get();
         $posts = PostCollection::from($data->toArray())->with(['tags:f' => ['tagType:f', 'posts'], 'comments'], true);
-        // $posts = PostCollection::from($data->toArray())->with(['tags:f.tagType:f', 'tags.posts', 'comments'], true);
+        // Con puntos no se puede repetir la relación "tags" (lanza EntityRelationException); hay que agruparla como arriba.
 
         if ($posts->countInt()->isLessThan(1)) {
             throw TestException::emptyCollection('Posts');
