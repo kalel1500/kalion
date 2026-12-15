@@ -33,8 +33,8 @@ class BlogRelationsTest extends TestCase
                 'number_comments',
                 'tags' => [
                     '*' => [
-                        'type_name',
-                        'type_slug',
+                        'typeName',
+                        'typeSlug',
                         'tag_type' => ['slug',],
                         'posts' => ['*' => ['id', 'title',]]
                     ]
@@ -68,7 +68,7 @@ class BlogRelationsTest extends TestCase
         $this->assertTrue(isset($tagTypes[0]['slug']), 'No se ha encontrado la key "slug" en el array de $tagTypes');
 
         // get $typeSlugs from pluck and form foreach
-        $typeSlugs_fromPluck = $tags->pluck('type_slug')->toArray();
+        $typeSlugs_fromPluck = $tags->pluck('typeSlug')->toArray();
         $typeSlugs_fromForeach = [];
         foreach ($tags as $tag) {
             /** @var TagEntity $tag */

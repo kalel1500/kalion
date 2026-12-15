@@ -24,13 +24,13 @@ final class TagEntity extends AbstractEntity
     }
 
     #[Computed]
-    public function type_name(): string
+    public function typeName(): string
     {
         return $this->computed(fn() => $this->tagType()->name->value);
     }
 
     #[Computed]
-    public function type_slug(): string
+    public function typeSlug(): string
     {
         return $this->computed(fn() => $this->tagType()->slug());
     }
