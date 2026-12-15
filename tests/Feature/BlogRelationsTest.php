@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Thehouseofel\Kalion\Tests\Support\KalionAssertions;
 use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\Collections\PostCollection;
 use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\Collections\TagCollection;
+use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\Collections\TagTypeCollection;
 use Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Domain\Objects\Entities\TagEntity;
 use Thehouseofel\Kalion\Tests\TestCase;
 
@@ -77,5 +78,18 @@ class BlogRelationsTest extends TestCase
 
         // Assert equal $typeSlugs_fromPluck and $typeSlugs_fromForeach
         $this->assertEquals($typeSlugs_fromForeach, $typeSlugs_fromPluck, 'Los "slugs" de los "tagTypes" son diferentes entre el pluck y el foreach');
+    }
+
+    #[DataProvider('getPosts')]
+    public function test_post_pluck_nested_relation(callable $getPosts)
+    {
+        /** @var PostCollection $posts */
+        $posts = $getPosts();
+
+        $fromPath = $posts->pluck('tags.*.tagType')->collapse()->toCollection(TagTypeCollection::class);
+        $fromTags = $posts->pluck('tags')->collapse()->toCollection(TagCollection::class)->pluck('tagType')->toCollection(TagTypeCollection::class);
+
+        $this->assertGreaterThan(0, $fromPath->count());
+        $this->assertEquals($fromTags->toArray(), $fromPath->toArray());
     }
 }

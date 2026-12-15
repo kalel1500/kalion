@@ -7,6 +7,7 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as IlluminateCollection;
+use Illuminate\Support\Str;
 use stdClass;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
@@ -841,38 +842,68 @@ abstract class AbstractCollectionBase extends IlluminateCollection implements Ar
     }
 
     /**
-     * Relaciones (`[$with, $isFull]`) que se deben aplicar a la colección resultante de `pluck($relation)`:
-     * las relaciones anidadas dentro de `$relation`. `null` si no es una relación cargada con `with`.
+     * Relaciones (`[$with, $isFull]`) que se deben aplicar a la colección resultante de `pluck($path)`: las
+     * sub-relaciones que quedan por debajo de la relación indicada y su flag (`isFull`). `null` si `$path` no es
+     * una relación cargada con `with`.
+     *
+     * `$path` puede navegar relaciones anidadas con puntos (`posts.comments`, o `posts.*.comments` en relaciones
+     * "a muchos") y admite `camelCase` o `snake_case`. `$with` puede estar agrupado
+     * (`['posts:f' => ['comments:ctx' => ['user']]]`) o con puntos (`'posts:f.comments:ctx.user'`).
      */
-    private function pluckedRelationOptions(string $relation): ?array
+    private function pluckedRelationOptions(string $path): ?array
     {
-        $with = $this->relationOptions()[0] ?? null;
+        $with     = $this->relationOptions()[0] ?? null;
+        $segments = array_values(array_filter(explode('.', $path), fn($segment) => $segment !== '*'));
 
-        if (is_null($with) || str_contains($relation, '.')) {
+        if (is_null($with) || $segments === []) {
             return null;
         }
 
-        foreach (Arr::wrap($with) as $relKey => $rel) {
-            if (is_string($relKey)) {
-                [$relKey, $isFull] = $this->getInfoFromRelationWithFlag($relKey);
+        $isFull = null;
+        foreach ($segments as $segment) {
+            $relation = $this->findLoadedRelation($with, $segment);
 
-                if ($relKey === $relation) {
-                    return [empty($rel) ? null : $rel, $isFull];
-                }
+            if (is_null($relation)) {
+                return null;
+            }
 
+            [$with, $isFull] = $relation;
+        }
+
+        return [$with, $isFull];
+    }
+
+    /**
+     * Busca `$name` en el primer nivel de `$with` y devuelve `[$subRelations, $isFull]`. Las sub-relaciones se
+     * calculan igual que en `AbstractEntity::with()` y, como allí, si la relación se repite gana la última.
+     */
+    private function findLoadedRelation(string|array|null $with, string $name): ?array
+    {
+        $found = null;
+
+        foreach (Arr::wrap($with) as $key => $value) {
+            if (is_int($key) && ! is_string($value)) {
                 continue;
             }
 
-            $nested = explode('.', $rel);
-            [$first, $isFull] = $this->getInfoFromRelationWithFlag(array_shift($nested));
+            $nested = explode('.', is_string($key) ? $key : $value);
+            [$relation, $isFull] = $this->getInfoFromRelationWithFlag(array_shift($nested));
 
-            if ($first === $relation) {
-                $nested = implode('.', $nested);
-
-                return [empty($nested) ? null : $nested, $isFull];
+            if (Str::camel($relation) !== Str::camel($name)) {
+                continue;
             }
+
+            $rest     = implode('.', $nested);
+            $children = is_string($key) ? $value : null;
+            $subRels  = match (true) {
+                $rest === ''       => $children,
+                is_null($children) => $rest,
+                default            => [$rest => $children],
+            };
+
+            $found = [empty($subRels) ? null : $subRels, $isFull];
         }
 
-        return null;
+        return $found;
     }
 }
