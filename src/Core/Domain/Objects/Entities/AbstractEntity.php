@@ -25,7 +25,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
 abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, Relatable, JsonSerializable
 {
-    use UsesReflection, ParsesRelationFlags, HasTryFrom;
+    use UsesReflection, ParsesRelationDefinitions, HasTryFrom;
 
     protected static ?array       $fillable      = null;
     protected static string       $primaryKey    = 'id';

@@ -19,7 +19,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\DerivesCollecti
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasConversions;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\HasItemType;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns\ResolvesItemData;
-use Thehouseofel\Kalion\Core\Domain\Objects\Entities\ParsesRelationFlags;
+use Thehouseofel\Kalion\Core\Domain\Objects\Entities\ParsesRelationDefinitions;
 
 /**
  * Colección tipada del dominio. Extiende la colección de Laravel, por lo que admite todos sus métodos, con estas
@@ -48,7 +48,7 @@ abstract class AbstractCollectionBase extends IlluminateCollection implements Ar
         HasConversions,
         HasItemType,
         HasTryFrom,
-        ParsesRelationFlags,
+        ParsesRelationDefinitions,
         ResolvesItemData;
 
     /**

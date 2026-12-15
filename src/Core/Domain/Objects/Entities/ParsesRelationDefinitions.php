@@ -4,7 +4,7 @@ namespace Thehouseofel\Kalion\Core\Domain\Objects\Entities;
 
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Database\EntityRelationException;
 
-trait ParsesRelationFlags
+trait ParsesRelationDefinitions
 {
     protected function getInfoFromRelationWithFlag(string $relation): array
     {

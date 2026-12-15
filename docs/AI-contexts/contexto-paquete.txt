@@ -22,7 +22,7 @@ Esta es la estructura de archivos de mi paquete Kalion:
                     -HasLabels.php
                     -Nullable.php
                 -Relations
-                    -ParsesRelationFlags.php
+                    -ParsesRelationDefinitions.php
                 -CountMethods.php
                 -InteractsWithContainer.php
             -Contracts
