@@ -1,6 +1,142 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.67.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.68.0-beta.0...master)
+
+## [v0.68.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.67.0-beta.0...v0.68.0-beta.0) - 2026-12-15
+
+### Migration notes
+
+#### 1. Crear objetos: `fromArray()` => `from()` y `resolveFromArray()` => `hydrate()`
+
+Los métodos `fromArray()`, `resolveFromArray()`, `fromJson()`, `tryFromArray()` y `tryFromJson()` de entidades, DTOs y colecciones ya no existen:
+
+| Antes                                   | Ahora                                  |
+|-----------------------------------------|----------------------------------------|
+| `PostDto::fromArray($data)`             | `PostDto::from($data)`                 |
+| `PostDto::resolveFromArray($data)`      | `PostDto::hydrate($data)`              |
+| `PostDto::fromJson($json)`              | `PostDto::from($json)`                 |
+| `PostDto::tryFromArray($data)`          | `PostDto::tryFrom($data)`              |
+| `PostDto::tryFromJson($json)`           | `PostDto::tryFrom($json)`              |
+
+Además, ya no se pueden pasar datos vacíos esperando un `null`: `from([])` ahora crea el objeto con valores vacíos. Solo `from(null)` devuelve `null` (en las colecciones devuelve una colección vacía). Si pasas un valor que no es `array`/`string`/`null`, se lanza un `TypeError`.
+
+#### 2. Relaciones: ya no se pasan a `from()`, se establecen con `->with()`
+
+    // Antes
+    $post  = PostEntity::fromArray($data, ['comments'], true);
+    $posts = PostCollection::fromArray($data, ['comments', 'tags:f']);
+    $post->updateRelations(['tags' => $tags], ['comments', 'tags']);
+
+    // Ahora
+    $post  = PostEntity::from($data)->with(['comments'], true);
+    $posts = PostCollection::from($data)->with(['comments', 'tags:f']);
+    $post->mergeRawData(['tags' => $tags])->with(['comments', 'tags']); // mergeRawData() ya no llama a with()
+
+* Sustituye `setWith($with)` y `setIsFull($isFull)` de las colecciones por `->with($with, $isFull)`.
+* Si en una entidad accedías a la propiedad protegida `$originalArray`, ahora se llama `$rawData`.
+* Para que un DTO cree entidades/colecciones con relaciones, ahora se puede usar el atributo `#[With]` en el parámetro del constructor.
+
+#### 3. Colecciones
+
+    // Antes
+    CollectionAny::fromArray([1, 2, 3]);
+    new CollectionAny([1, 2, 3]);
+    class PostCollection extends AbstractCollectionEntity { protected const ITEM_TYPE = PostEntity::class; }
+    $ints = CollectionInts::fromArray(['1', '2'], valueModifierCallback: fn($v) => (int) $v); // Lo mismo con CollectionStrings y CollectionIds
+    $col->firstValue();
+    $col->toCollect();
+
+    // Ahora
+    Collection::from([1, 2, 3]);
+    new Collection([1, 2, 3]); // OJO: ya no tiene constructor propio y no convierte null en []
+    #[CollectionOf(PostEntity::class)]
+    class PostCollection extends AbstractCollectionEntity {}
+    $ints = CollectionInts::from(array_map(fn($v) => (int) $v, ['1', '2'])); // o CollectionInts::hydrate(['1', '2'])
+    $col->first()?->value;
+    $col->toBase();
+
+* Si extendías `AbstractCollectionAny`, extiende de `AbstractCollectionBase` (o usa `Collection` directamente).
+* `CollectionInts::from(['1'])` ahora lanza `TypeError` porque `from()` es estricto. Usa `hydrate()` si los valores vienen sin tipar (por ejemplo, de la BD o del front).
+* `new Collection(null)` ahora devuelve `[null]`. Para obtener una colección vacía usa `Collection::from(null)`.
+* Ya no existe el parametro `valueModifierCallback` al crear las colecciones que exteinden de `AbstractCollectionVo`. Para castear los valores, usa `hydrate()` en lugar de `from()`.
+
+#### 4. Interfaces, traits y atributos renombrados o movidos
+
+| Antes                                                                             | Ahora                                                                    |
+|-----------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| `...\Domain\Contracts\ArrayConvertible`                                           | `...\Domain\Contracts\Constructable` (y `Arrayable` para `toArray()`)    |
+| `...\Domain\Contracts\ArrayResolvable`                                            | `...\Domain\Contracts\Hydratable`                                        |
+| `...\Domain\Objects\Collections\Contracts\Relatable`                              | `...\Domain\Contracts\Relatable`                                         |
+| `...\Domain\Objects\DataObjects\Contracts\MakeArrayable`                          | `...\Domain\Contracts\MakeArrayable`                                     |
+| `...\Domain\Exceptions\Contracts\KalionExceptionInterface`                        | `...\Domain\Contracts\Exceptions\KalionExceptionInterface`               |
+| `...\Domain\Concerns\Relations\ParsesRelationFlags`                               | `...\Domain\Objects\Entities\ParsesRelationFlags`                        |
+| `...\Domain\Support\Reflection\ReflectionResolvable`                              | `...\Domain\Support\Reflection\UsesReflection`                           |
+| `...\Domain\Objects\Attributes\WithParams`                                        | `...\Domain\Objects\Attributes\BuildParams`                              |
+| `...\Domain\Objects\Collections\CollectionAny`                                    | `...\Domain\Objects\Collections\Collection`                              |
+| `...\Domain\Concerns\KalionAssertions`                                            | Eliminado del paquete (ahora solo existe en los tests del paquete).      |
+
+* En `UsesReflection` el método estático `make()` pasa a ser `build()` (privado) y el parámetro `$resolve` pasa a llamarse `$hydrate` (por ejemplo, en `updateProps($data, hydrate: true)`).
+* Si tus clases implementaban `ArrayConvertible`, ahora implementa `Constructable` (`from()` y `tryFrom()`; puedes usar el trait `HasTryFrom`) y, si procede, `Arrayable`.
+
+#### 5. Otros
+
+* `ExceptionContextDto::from($e)` => `ExceptionContextDto::fromException($e)` (`from()` ahora es el método genérico que recibe un `array` o `string` JSON).
+* `AbstractValueObject::tryFrom()` ya no se define en la clase, ahora viene del trait `HasTryFrom` (el uso es el mismo).
+
+---
+
+### Added
+
+* Nuevo atributo `#[With]` (`Domain\Objects\Attributes\With`) para indicar las relaciones y el `isFull` con los que se debe crear una entidad o colección de entidades al reconstruir un DTO o una entidad desde un array. Si se usa sobre un tipo que no es `Relatable`, se lanza `KalionReflectionException::withAttributeNotSupported()`.
+* Los DTOs, las entidades y las colecciones ahora tienen `tryFrom()` (que devuelve `null` si falla) gracias al nuevo trait `HasTryFrom`.
+* Nueva clase `Type` (`Domain\Support\Type`) con métodos `ensure...()` para validar tipos y lanzar `TypeError` indicando la clase y método llamantes.
+* Nuevo método `Serialization::jsonStringToArrayOrFail()`.
+
+### Changed
+
+* (breaking) Se rehace la forma de crear entidades, DTOs y colecciones:
+    * Los métodos `fromArray()` y `resolveFromArray()` pasan a llamarse `from()` y `hydrate()` respectivamente:
+        * `from()` crea el objeto de forma estricta y `hydrate()` castea los valores (usando `parse()` en los ValueObjects).
+        * Ambos aceptan un `array` o un `string` JSON (los DTOs y entidades ya no necesitan `fromJson()`).
+        * Se ha quitado el tipado `?array` de sus firmas y se valida con la nueva clase `Type`, lanzando `TypeError` si el valor no es válido.
+        * `from([])` en DTOs y entidades ya no devuelve `null`; solo devuelve `null` si se pasa `null`.
+    * La lógica común de `from()`/`hydrate()` de DTOs y entidades se mueve al trait `UsesReflection`, con el nuevo hook `afterBuild(array $data)` para las diferencias (la entidad lo usa para guardar `$rawData`).
+    * `AbstractCollectionBase` implementa `from()` y `hydrate()` para todas las colecciones (Entity, Dto, Vo y genéricas) eliminando el código duplicado de cada tipo:
+        * Los items que ya son instancias del tipo se mantienen tal cual.
+        * Los items de las colecciones de ValueObjects se crean con `from()` (o `parse()` en `hydrate()`) en lugar de `new $valueClass($value)`.
+* (breaking) Se rehace la forma de definir las relaciones de entidades y colecciones:
+    * `from()` ya no recibe `$with` ni `$isFull`; ahora se llama a `->with($relations, $isFull)` después.
+    * La interfaz `Relatable` solo tiene el método `with(string|array|null $relations = null, bool|string|null $isFull = null)`, que sustituye a `setWith()`, `setIsFull()` y al seteo manual de `$isFull`. Aplica las relaciones a todos los items de la colección.
+    * `AbstractEntity::updateRelations()` pasa a `mergeRawData()` y ya no llama a `with()`. La propiedad `$originalArray` pasa a `$rawData`.
+    * `AbstractEntity` ahora implementa la interfaz `Relatable`.
+* (breaking) Se reorganizan las interfaces del dominio (todas en `Domain\Contracts`):
+    * `ArrayConvertible` se divide en `Arrayable` (`toArray()`, extiende la de Illuminate) y `Constructable` (`from()` y `tryFrom()`).
+    * `ArrayResolvable` => `Hydratable`.
+    * Nuevas interfaces `Parsable` (`parse()`) y `Resolvable` (`resolve()`): `AbstractValueObject` implementa `Constructable` y `Parsable`, y `AbstractId` implementa `Resolvable`. Con ellas el trait `UsesReflection` elige el método de creación de cada parámetro por interfaz en lugar de por clase.
+    * Se mueven a `Domain\Contracts`: `Relatable`, `MakeArrayable` y `KalionExceptionInterface` (en `Contracts\Exceptions`).
+* (breaking) Se renombra la clase `CollectionAny` a `Collection` y se elimina `AbstractCollectionAny`. Los métodos de las colecciones que devolvían `CollectionAny` (`map`, `flatMap`, `keys`, `pluck`, `groupBy`, `merge`...) y el helper `kcollect()` ahora devuelven `Collection`.
+* (breaking) Las colecciones tipadas deben definir siempre el atributo `#[CollectionOf]`. Si no lo tienen se lanza `RequiredDefinitionException`.
+* (breaking) Se renombra el método `AbstractCollectionBase::toCollect()` a `toBase()`.
+* (breaking) En el trait `UsesReflection` (antes `ReflectionResolvable`) y en el atributo `BuildParams` (antes `WithParams`) se renombra todo lo relacionado con `resolve`/`make` a `hydrate`/`build`.
+* (breaking) Se renombra `ExceptionContextDto::from()` a `ExceptionContextDto::fromException()`.
+* (breaking) Se mueve el trait `ParsesRelationFlags` a `Domain\Objects\Entities`.
+* Se actualizan los ejemplos de los stubs, los repositorios del paquete, los tests, los comentarios de `config/kalion.php` y los contextos de documentación para usar la nueva API.
+
+### Removed
+
+* (breaking) `fromArray()`, `resolveFromArray()`, `fromJson()`, `tryFromArray()` y `tryFromJson()` de DTOs, entidades y colecciones (sustituidos por `from()`, `hydrate()` y `tryFrom()`).
+* (breaking) `AbstractCollectionBase::ITEM_TYPE`: hay que usar `#[CollectionOf]`.
+* (breaking) `AbstractCollectionVo::firstValue()`.
+* (breaking) Parámetro `$valueModifierCallback` de `from()` en las colecciones de ValueObjects. Ahora se debe usar el método `hydrate()` si los valores vienen sin tipar (por ejemplo, de la BD o del front).
+* (breaking) `setWith()`, `setIsFull()` y `AbstractEntity::updateRelations()`.
+* (breaking) Interfaces `ArrayConvertible`, `ArrayResolvable` y `Collections\Contracts\Relatable`.
+* (breaking) Clases `AbstractCollectionAny` y `CollectionAny`.
+* (breaking) Trait `KalionAssertions` del paquete (se mueve a los tests del propio paquete).
+
+### Fixed
+
+* Corregido el bug de `AbstractCollectionBase::resolveItemType()`: en las colecciones genéricas la cache guardaba `null` y el `isset` devolvía `false`, por lo que nunca se leía de la cache.
+* Corregido el constructor de `Collection`: al usar `new Collection(1, 2, 3)` se perdían los valores. Se elimina el constructor propio, por lo que `new Collection(null)` devuelve `[null]` y para una colección vacía hay que usar `Collection::from(null)`.
 
 ## [v0.67.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.66.1-beta.0...v0.67.0-beta.0) - 2026-12-11
 
