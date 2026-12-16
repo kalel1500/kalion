@@ -1,6 +1,37 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.69.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.70.0-beta.0...master)
+
+## [v0.70.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.69.0-beta.0...v0.70.0-beta.0) - 2026-12-16
+
+### Migration notes
+
+#### 1. No se puede repetir una relación en el mismo nivel de `with()`
+
+`with()` de entidades y colecciones de entidades lanza `EntityRelationException` si una relación aparece más de una vez en el mismo nivel (en cualquier profundidad). Antes la última pisaba a las anteriores sin avisar, por lo que se perdían sub-relaciones. Hay que agrupar las sub-relaciones de una misma relación.
+
+Antes (solo se cargaba `tags.posts`):
+
+```php
+$posts->with(['tags:f.tagType:f', 'tags.posts', 'comments'], true);
+```
+
+Ahora:
+
+```php
+$posts->with(['tags:f' => ['tagType:f', 'posts'], 'comments'], true);
+```
+
+### Added
+
+* `EntityRelationException::duplicatedRelationInWith()` y el método `assertUniqueRelations()` en el trait `ParsesRelationDefinitions`, que valida todos los niveles de `with`.
+
+### Changed
+
+* (breaking) `AbstractEntity::with()` y `AbstractCollectionEntity::with()` lanzan `EntityRelationException` si una relación se repite en el mismo nivel. La validación se hace sobre `with` completo, por lo que también falla en colecciones vacías.
+* `pluck()` propaga las relaciones (`with`) y el flag (`isFull`) también en rutas anidadas (`pluck('posts.comments')` o `pluck('posts.*.comments')`), tanto con `with` agrupado (`['posts:f' => ['comments' => ['user']]]`) como con puntos (`'posts:f.comments.user'`), y admite la ruta en `snake_case`.
+* Se actualiza el comentario de `GetPostDataUseCase` de los tests que mostraba la sintaxis con relaciones repetidas.
+* (breaking) Se renombra el trait `ParsesRelationFlags` a `ParsesRelationDefinitions`, ya que además de interpretar los flags (`:f`, `:s`) ahora valida la definición de `with`.
 
 ## [v0.69.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.68.0-beta.0...v0.69.0-beta.0) - 2026-12-15
 
@@ -147,6 +178,7 @@ Además, ya no se pueden pasar datos vacíos esperando un `null`: `from([])` aho
 
 #### 2. Relaciones: ya no se pasan a `from()`, se establecen con `->with()`
 
+```php
     // Antes
     $post  = PostEntity::fromArray($data, ['comments'], true);
     $posts = PostCollection::fromArray($data, ['comments', 'tags:f']);
@@ -156,6 +188,7 @@ Además, ya no se pueden pasar datos vacíos esperando un `null`: `from([])` aho
     $post  = PostEntity::from($data)->with(['comments'], true);
     $posts = PostCollection::from($data)->with(['comments', 'tags:f']);
     $post->mergeRawData(['tags' => $tags])->with(['comments', 'tags']); // mergeRawData() ya no llama a with()
+```
 
 * Sustituye `setWith($with)` y `setIsFull($isFull)` de las colecciones por `->with($with, $isFull)`.
 * Si en una entidad accedías a la propiedad protegida `$originalArray`, ahora se llama `$rawData`.
@@ -163,6 +196,7 @@ Además, ya no se pueden pasar datos vacíos esperando un `null`: `from([])` aho
 
 #### 3. Colecciones
 
+```php
     // Antes
     CollectionAny::fromArray([1, 2, 3]);
     new CollectionAny([1, 2, 3]);
@@ -179,6 +213,7 @@ Además, ya no se pueden pasar datos vacíos esperando un `null`: `from([])` aho
     $ints = CollectionInts::from(array_map(fn($v) => (int) $v, ['1', '2'])); // o CollectionInts::hydrate(['1', '2'])
     $col->first()?->value;
     $col->toBase();
+```
 
 * Si extendías `AbstractCollectionAny`, extiende de `AbstractCollectionBase` (o usa `Collection` directamente).
 * `CollectionInts::from(['1'])` ahora lanza `TypeError` porque `from()` es estricto. Usa `hydrate()` si los valores vienen sin tipar (por ejemplo, de la BD o del front).
