@@ -11,12 +11,6 @@ use Thehouseofel\Kalion\Core\Infrastructure\Support\Exceptions\ExceptionHandler;
 })
  ```
 
-### Timezone
-
-```php
-    'timezone' => 'Europe/Madrid',
- ```
-
 ### Overwriting user types
 
 ```php
