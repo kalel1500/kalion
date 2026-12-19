@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Core\Domain\Support;
 
 use Illuminate\Support\Traits\Macroable;
+use TypeError;
 
 class Type
 {
@@ -50,7 +51,7 @@ class Type
             ? "{$caller['class']}::{$caller['function']}()"
             : 'function';
 
-        throw new \TypeError(sprintf(
+        throw new TypeError(sprintf(
             '%s: Argument #%d ($%s) must be of type %s, %s given',
             $target,
             $argumentPosition,
