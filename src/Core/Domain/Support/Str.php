@@ -16,11 +16,13 @@ class Str
 
     public static function slugCamel($value, $language = 'en', $dictionary = ['@' => 'at']): string
     {
-        if (isset(static::$slugCamelCache[$value])) {
-            return static::$slugCamelCache[$value];
+        $key = $value . '|' . $language . '|' . serialize($dictionary);
+
+        if (isset(static::$slugCamelCache[$key])) {
+            return static::$slugCamelCache[$key];
         }
 
-        return static::$slugCamelCache[$value] = IStr::camel(IStr::slug($value, language: $language, dictionary: $dictionary));
+        return static::$slugCamelCache[$key] = IStr::camel(IStr::slug($value, language: $language, dictionary: $dictionary));
     }
 
     public static function isValidEmail($value, bool $dns = false): bool
