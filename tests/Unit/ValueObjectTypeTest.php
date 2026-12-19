@@ -61,18 +61,26 @@ class ValueObjectTypeTest extends TestCase
         $this->assertSame(3.0, FloatVo::from(3)->value);
     }
 
-    public function test_bool_vo_accepts_database_booleans()
+    public function test_bool_vo_from_accepts_database_booleans()
     {
         $this->assertTrue(BoolVo::from(1)->value);
         $this->assertFalse(BoolVo::from('0')->value);
         $this->assertTrue(BoolVo::from(true)->value);
     }
 
-    public function test_bool_vo_rejects_other_values()
+    public function test_bool_vo_from_rejects_other_ints_and_strings()
     {
         $this->expectException(InvalidValueException::class);
 
         BoolVo::from(2);
+    }
+
+    public function test_bool_vo_constructor_only_accepts_bool()
+    {
+        $this->expectException(TypeError::class);
+        $this->expectExceptionMessage(BoolVo::class . '::__construct(): Argument #1 ($value) must be of type bool, int given');
+
+        new BoolVo(1);
     }
 
     public function test_validate_value_hook_is_applied()

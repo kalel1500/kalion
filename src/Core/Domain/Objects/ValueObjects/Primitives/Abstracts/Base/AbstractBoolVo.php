@@ -18,16 +18,31 @@ abstract class AbstractBoolVo extends AbstractValueObject
     protected const CLASS_REQUIRED = BoolVo::class;
     protected const CLASS_NULLABLE = BoolNullVo::class;
 
-    /**
-     * Además de `bool`, acepta `0`, `1`, `'0'` y `'1'`, que es como guardan los booleanos algunas bases de datos
-     * (MySQL, SQLite, Oracle...), para que `from()` funcione con los datos leídos de la BD.
-     */
-    protected const TYPE = 'bool|int|string';
+    protected const TYPE = 'bool';
 
     /**
      * @var bool|null
      */
     public $value;
+
+    /**
+     * Además de `bool`, acepta `0`, `1`, `'0'` y `'1'`, que es como devuelven los booleanos algunas bases de datos
+     * (MySQL, SQLite, Oracle...), para poder crear el VO con los datos leídos de la BD.
+     *
+     * @throws InvalidValueException Si es un `int` o un `string` distinto de `0`, `1`, `'0'` y `'1'`.
+     */
+    public static function from($value): static
+    {
+        if (is_int($value) || is_string($value)) {
+            $value = match ($value) {
+                0, '0'  => false,
+                1, '1'  => true,
+                default => throw new InvalidValueException(sprintf('<%s> does not allow the value <%s> as valid boolean.', class_basename(static::class), $value)),
+            };
+        }
+
+        return new static($value);
+    }
 
     public static function parse($value): static
     {
@@ -42,18 +57,6 @@ abstract class AbstractBoolVo extends AbstractValueObject
     public function isFalse(): bool
     {
         return $this->value === false;
-    }
-
-    protected function validateValue(mixed $value): void
-    {
-        if (! in_array($value, [true, false, 0, 1, '0', '1'], true)) {
-            throw new InvalidValueException(sprintf('<%s> does not allow the value <%s> as valid boolean.', class_basename(static::class), $value));
-        }
-    }
-
-    protected function normalizeValue(mixed $value): bool
-    {
-        return (bool)$value;
     }
 
     public static function true(): static
