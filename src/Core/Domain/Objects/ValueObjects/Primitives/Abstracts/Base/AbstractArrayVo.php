@@ -19,16 +19,12 @@ abstract class AbstractArrayVo extends AbstractValueObject implements ArrayAcces
 {
     protected const CLASS_REQUIRED = ArrayVo::class;
     protected const CLASS_NULLABLE = ArrayNullVo::class;
+    protected const TYPE           = 'array';
 
     /**
      * @var array|null
      */
     public $value;
-
-    public function __construct(?array $value)
-    {
-        $this->value = $value;
-    }
 
     public static function parse($value): static
     {

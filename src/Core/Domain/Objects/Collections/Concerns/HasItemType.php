@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns;
 
-use Illuminate\Support\Collection as IlluminateCollection;
 use ReflectionClass;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Attributes\CollectionOf;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
+use Thehouseofel\Kalion\Core\Domain\Support\Type;
 use TypeError;
 
 /**
@@ -77,12 +77,13 @@ trait HasItemType
     }
 
     /**
-     * @throws TypeError Si el valor no es del tipo de los items de la colección.
+     * @throws TypeError Si el valor no es del tipo de los items de la colección (con el formato nativo de PHP,
+     *                   apuntando al método de la colección llamado desde fuera: `from()`, `push()`, `new`...).
      */
     protected function assertItemType(mixed $item): void
     {
         if (! $this->acceptsItem($item)) {
-            throw $this->itemTypeError($item);
+            Type::throwTypeError($item, static::resolveItemType(), argumentName: 'item', scope: static::class);
         }
     }
 
@@ -100,34 +101,5 @@ trait HasItemType
         }
 
         return $items;
-    }
-
-    /**
-     * Crea un `TypeError` con el formato nativo de PHP que apunta al método de la colección llamado desde
-     * fuera (`from()`, `push()`, `put()`, `new`...) y a la línea desde la que se llamó.
-     */
-    private function itemTypeError(mixed $item): TypeError
-    {
-        $caller = null;
-        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
-            if (isset($frame['class']) && is_a($frame['class'], IlluminateCollection::class, allow_string: true)) {
-                $caller = $frame;
-                continue;
-            }
-
-            if ($caller !== null) {
-                break;
-            }
-        }
-
-        return new TypeError(sprintf(
-            '%s::%s(): Argument #1 ($item) must be of type %s, %s given, called in %s on line %s',
-            static::class,
-            $caller['function'] ?? '__construct',
-            static::resolveItemType(),
-            get_debug_type($item),
-            $caller['file'] ?? 'unknown',
-            $caller['line'] ?? 0,
-        ));
     }
 }

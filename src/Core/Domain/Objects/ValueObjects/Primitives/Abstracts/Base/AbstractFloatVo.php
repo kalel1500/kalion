@@ -16,17 +16,12 @@ abstract class AbstractFloatVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = FloatVo::class;
     protected const CLASS_NULLABLE = FloatNullVo::class;
+    protected const TYPE           = 'float';
 
     /**
      * @var float|null
      */
     public $value;
-
-    public function __construct(?float $value)
-    {
-        $this->ensureIsValidValue($value);
-        $this->value = $value;
-    }
 
     public static function parse($value): static
     {
@@ -58,8 +53,11 @@ abstract class AbstractFloatVo extends AbstractValueObject
         return $this->value <= $number;
     }
 
-    protected function ensureIsValidValue(?float $value): void
+    /**
+     * Como en el modo estricto de PHP, `TYPE = 'float'` también acepta un `int`, que se guarda como `float`.
+     */
+    protected function normalizeValue(mixed $value): float
     {
-        $this->checkNullable($value);
+        return (float)$value;
     }
 }

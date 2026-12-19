@@ -23,7 +23,7 @@ trait BuildsFromData
      */
     public static function from($value): static
     {
-        return static::build(Type::ensureArrayOrNull($value) ?? [], false);
+        return static::build(Type::ensureArrayOrNull($value, scope: static::class) ?? [], false);
     }
 
     /**
@@ -32,7 +32,7 @@ trait BuildsFromData
      */
     public static function hydrate($value): static
     {
-        return static::build(Type::ensureArrayOrNull($value) ?? [], true);
+        return static::build(Type::ensureArrayOrNull($value, scope: static::class) ?? [], true);
     }
 
     /**

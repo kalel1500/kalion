@@ -16,17 +16,12 @@ abstract class AbstractIntVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = IntVo::class;
     protected const CLASS_NULLABLE = IntNullVo::class;
+    protected const TYPE           = 'int';
 
     /**
      * @var int|null
      */
     public $value;
-
-    public function __construct(?int $value)
-    {
-        $this->ensureIsValidValue($value);
-        $this->value = $value;
-    }
 
     public static function parse($value): static
     {
@@ -61,10 +56,5 @@ abstract class AbstractIntVo extends AbstractValueObject
     {
         $other = new IntVo($number);
         return $this->value <= $other->value;
-    }
-
-    protected function ensureIsValidValue(?int $value): void
-    {
-        $this->checkNullable($value);
     }
 }

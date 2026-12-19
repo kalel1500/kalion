@@ -18,6 +18,7 @@ abstract class AbstractJsonVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = JsonVo::class;
     protected const CLASS_NULLABLE = JsonNullVo::class;
+    protected const TYPE           = 'array|object|string';
 
     /**
      * @var null|array|object|string
@@ -29,20 +30,14 @@ abstract class AbstractJsonVo extends AbstractValueObject
     protected ?string           $valueString = null;
     protected bool              $invalidJson = false;
 
-    public function __construct($value, bool $try = false)
+    /**
+     * @param bool $try Si es `true`, un JSON inválido no lanza excepción (ver `invalidJson()`).
+     */
+    public function __construct(mixed $value, bool $try = false)
     {
-        $this->ensureIsValidValue($value);
+        parent::__construct($value);
         $this->setValues($value, $try);
         $this->value = $this->valueString;
-    }
-
-    protected function ensureIsValidValue($value): void
-    {
-        $this->checkNullable($value);
-
-        if (! empty($value) && (! is_string($value) && ! is_array($value) && ! is_object($value))) {
-            throw new InvalidValueException(sprintf('<%s> must have a value of type string object or array.', class_basename(static::class)));
-        }
     }
 
     protected function setValues($value, bool $try): void

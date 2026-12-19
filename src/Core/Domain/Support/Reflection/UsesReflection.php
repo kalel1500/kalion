@@ -358,7 +358,7 @@ trait UsesReflection
 
     private static function build($value, bool $hydrate): ?static
     {
-        $value = Type::ensureArrayOrStringOrNull($value);
+        $value = Type::ensureArrayOrStringOrNull($value, scope: static::class);
 
         if ($value === null) {
             return null;

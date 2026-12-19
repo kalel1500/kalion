@@ -20,22 +20,16 @@ abstract class AbstractId extends AbstractIntVo implements Resolvable
     protected const CLASS_REQUIRED = IdVo::class;
     protected const CLASS_NULLABLE = IdNullVo::class;
 
+    /**
+     * Valor mínimo permitido. Si es `null`, se usa el de la configuración (`kalion()->config()->minimumValueForId()`).
+     */
     protected ?int $minimumValueForId = null;
 
-    public function __construct(?int $value)
+    protected function validateValue(mixed $value): void
     {
-        if (is_null($this->minimumValueForId)) {
-            $this->minimumValueForId = kalion()->config()->minimumValueForId();
-        }
+        $minimum = $this->minimumValueForId ?? kalion()->config()->minimumValueForId();
 
-        parent::__construct($value);
-    }
-
-    protected function ensureIsValidValue(?int $value): void
-    {
-        parent::ensureIsValidValue($value);
-
-        if (! is_null($value) && $value < $this->minimumValueForId) {
+        if ($value < $minimum) {
             throw new InvalidValueException(sprintf('<%s> does not allow the value <%s>.', class_basename(static::class), $value));
         }
     }

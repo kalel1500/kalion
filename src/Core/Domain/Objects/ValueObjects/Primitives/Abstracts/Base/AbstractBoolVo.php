@@ -19,15 +19,15 @@ abstract class AbstractBoolVo extends AbstractValueObject
     protected const CLASS_NULLABLE = BoolNullVo::class;
 
     /**
+     * Además de `bool`, acepta `0`, `1`, `'0'` y `'1'`, que es como guardan los booleanos algunas bases de datos
+     * (MySQL, SQLite, Oracle...), para que `from()` funcione con los datos leídos de la BD.
+     */
+    protected const TYPE = 'bool|int|string';
+
+    /**
      * @var bool|null
      */
     public $value;
-
-    public function __construct($value)
-    {
-        $this->ensureIsValidValue($value);
-        $this->value = is_null($value) ? null : boolval($value);
-    }
 
     public static function parse($value): static
     {
@@ -44,14 +44,16 @@ abstract class AbstractBoolVo extends AbstractValueObject
         return $this->value === false;
     }
 
-    private function ensureIsValidValue($value): void
+    protected function validateValue(mixed $value): void
     {
-        $this->checkNullable($value);
-
-        $isValidBool = fn($v) => is_bool($v) || (($v == 0 || $v == 1));
-        if (! is_null($value) && ! $isValidBool($value)) {
+        if (! in_array($value, [true, false, 0, 1, '0', '1'], true)) {
             throw new InvalidValueException(sprintf('<%s> does not allow the value <%s> as valid boolean.', class_basename(static::class), $value));
         }
+    }
+
+    protected function normalizeValue(mixed $value): bool
+    {
+        return (bool)$value;
     }
 
     public static function true(): static

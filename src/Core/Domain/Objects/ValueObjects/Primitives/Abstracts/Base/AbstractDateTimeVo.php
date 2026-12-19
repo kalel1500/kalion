@@ -39,6 +39,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
 {
     protected const CLASS_REQUIRED = DateTimeVo::class;
     protected const CLASS_NULLABLE = DateTimeNullVo::class;
+    protected const TYPE           = CarbonImmutable::class;
 
     /**
      * Formats allowed by `from()`. The first one is the storage format (`toDb()`).
@@ -56,8 +57,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
      */
     public function __construct(?DateTimeInterface $value, DateTimeZone|string|null $tz = null)
     {
-        $this->checkNullable($value);
-        $this->value = is_null($value) ? null : CarbonImmutable::instance($value)->tz($tz ?? date_default_timezone_get());
+        parent::__construct(is_null($value) ? null : CarbonImmutable::instance($value)->tz($tz ?? date_default_timezone_get()));
     }
 
     /**

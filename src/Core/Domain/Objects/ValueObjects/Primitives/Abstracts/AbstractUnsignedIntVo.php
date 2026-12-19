@@ -18,11 +18,9 @@ abstract class AbstractUnsignedIntVo extends AbstractIntVo
     protected const CLASS_REQUIRED = UnsignedIntVo::class;
     protected const CLASS_NULLABLE = UnsignedIntNullVo::class;
 
-    protected function ensureIsValidValue(?int $value): void
+    protected function validateValue(mixed $value): void
     {
-        $this->checkNullable($value);
-
-        if (! is_null($value) && $value < 0) {
+        if ($value < 0) {
             throw new InvalidValueException(sprintf('<%s> does not allow the value <%s>.', class_basename(static::class), $value));
         }
     }
