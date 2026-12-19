@@ -1,6 +1,206 @@
-He creado un paquete de Laravel llamado Kalion para facilitar el uso de la "Clean architecture" y el "DDD" en Laravel.
+# kalel1500/kalion
 
-Además, también le puse componentes con los etilos de los componentes de Flowbite.
+Este es un paquete de Laravel llamado Kalion para facilitar el uso de la **Clean architecture** y el **DDD** en Laravel. Aunque con el tiempo he ido añadiendo mas funcionalidades.
+
+## Objetos (Entities, ValueObjects, DTOs y Colecciones)
+
+La base son las Entidades, ValueObjects, DTOs y Colecciones que se encuentran en el dominio, y que son independientes de Laravel. Con estos objetos es mas fácil crear un dominio limpio y desacoplado de Laravel.
+
+Para cada objeto hay una clase abstracta que implementa la lógica común de todos los objetos de ese tipo. Por ejemplo, AbstractValueObject, AbstractEntity, AbstractDataTransferObject, AbstractBaseCollection.
+
+Todos los objetos del dominio tienen el método estático `from` que permite crear un objeto. Este método es *estricto* por lo que si una propiedad es `StringVo` y le pasamos un int, saltará una excepción.
+
+Las entidades, DTOs y colecciones también tienen el método `hydrate`. Este método es *flexible* por lo que si una propiedad es `StringVo` y le pasamos un int, lo convertirá a string y no saltará una excepción.
+
+Los Value Objects en vez del método `hydrate` tienen el método `parse` que también es flexible y permite parsear un valor a un Value Object.
+
+### Colecciones
+
+Las colecciones sirven para `tipar` arrays de objetos: colección de entidades, colección de DTOs, colección de Value Objects.
+
+Las colecciones extienden de la colección de Laravel `Illuminate\Support\Collection` por lo que tienen todos los métodos de las colecciones de Laravel. La diferencia es que algunos de ellos se modifican para adaptarse a tener un array de objetos y no arrays planos. Todos los closures reciben el objeto de la colección y no un array plano.
+
+Para mas detalle ver el archivo `AbstractCollectionBase.php`
+
+### Value Objects
+
+Los Value Objects son objetos que representan un valor. Según la teoría de la **Clean architecture** se debería declarar uno para cada propiedad de cada entidad. Pero yo prefiero tener genéricos para cada tipo de dato (String, Int, Float, Bool, DateTime, etc.) para no tener que crear tantas clases iguales (la mayoría serán strings). En los pocos casos donde haya una lógica de negocio específica para un valor, entonces sí que creo un Value Object especifico para ese valor. En este paquete hay Value Objects genéricos para cada tipo de dato como StringVo, IntVo, etc. cada uno tiene su version nullable (StringNullVo, IntNullVo, etc.)
+
+Los VOs tenéis las constantes CLASS_REQUIRED y CLASS_NULLABLE y los métodos `toNull()` y `toNotNull()` que devuelven la clase correspondiente.
+
+#### VOs de fechas (AbstractDateTimeVo)
+
+El constructor recibe `DateTimeInterface` y el `timezone` y guarda una instancia de carbon en el `value`.
+
+Tiene una propiedad estática "$formats" que el método "from" debe cumplir si recibe un string.
+
+Hay varias configuraciónes para definir el timezone y el formato del paquete (al serializar los valores).
+
+Para más detalle ver el archivo `AbstractDateTimeVo.php`
+
+## Entities y DTOs
+
+Son clases que representan datos con varios valores. Normalmente, todas las propiedades suelen estar tipadas con los VOs.
+
+Las Entities son objetos que representan una entidad del dominio. Es decir que para cada modelo de eloquent debería haber una entidad que lo represente.
+Toda la lógica de negocio debería estar en las entidades y no en los modelos de eloquent. Los modelos de eloquent deberían ser solo para persistir y leer los datos en la base de datos. Cuanto más pegada a la entidad este la lógica mejor.
+
+### Relaciones
+
+Las entidades también tienen relaciones como en Laravel, pero en vez de devolver un modelo de eloquent devuelven otra entidad o una colección de entidades.
+
+Las relaciones se definen con el atributo `RelationOf` que indica la clase de la entidad/coleccion relacionada. Esto permite que las reconstruir las entidades de las relaciones usando la reflexión. Dentro de cada método de relación se debe llamar al "$this->getRelation()" para que la entidad pueda reconstruir la relación.
+
+Ejemplo de una entidad:
+
+```php
+final class PostEntity extends AbstractEntity
+{
+    public function __construct(
+        public readonly IdVo|IdNullVo   $id,
+        public readonly StringVo        $title,
+        public readonly StringVo        $content,
+        public readonly StringVo        $slug,
+        public readonly IdVo            $user_id,
+        public readonly TimestampNullVo $created_at,
+    )
+    {
+    }
+
+    #[RelationOf(UserEntity::class)]
+    public function user(): ?UserEntity
+    {
+        return $this->getRelation();
+    }
+
+    #[RelationOf(CommentCollection::class)]
+    public function comments(): CommentCollection
+    {
+        return $this->getRelation();
+    }
+
+    #[RelationOf(TagCollection::class)]
+    public function tags(): TagCollection
+    {
+        return $this->getRelation();
+    }
+}
+```
+
+Ejemplo de como se instancia una entidad/coleccion en un repositorio:
+
+```php
+
+    public function find(IdVo $id): PostEntity
+    {
+        $data = $this->model::query()->with('comments')->findOrFail($id);
+        return PostEntity::from($data->toArray())->with('comments');
+    }
+
+    public function searchByTag(StringNullVo $tagCode): PostCollection
+    {
+        $data = $this->model::query()
+            ->with('tags.type', 'user')
+            ->where(function (Builder $query) use ($tagCode) {
+                if ($tagCode->isNotNull()) {
+                    $query->whereHas('tags', function (Builder $query) use ($tagCode) {
+                        $query->where('code', 'LIKE', "%{$tagCode->value}%");
+                    });
+                }
+            })
+            ->get();
+        return PostCollection::from($data->toArray())->with(['tags.type', 'user']);
+    }
+
+```
+
+Como ves las entidades están completamente desacopladas de Laravel y Eloquent. Las relaciones deben estar en el dato de la query y el `->with()` de la entidad solo le indica que relaciones debe obtener del array y setearlas dentro de la entidad
+
+### Propiedades computadas
+
+Tanto las entidades como los DTOs pueden tener propiedades computadas que se definen con el atributo `Computed`. Estas propiedades no se guardan en la base de datos y no se pasan al constructor. Es decir, una entidad solo debería tener las propiedades que se guardan en la base de datos. Las propiedades que se calculen a partir de otras propiedades deberían ser computadas. Dentro de cada método computado se debe llamar al "$this->computed()" para solo se ejecute el cálculo una vez por cada propiedad.
+
+Ejemplo de propiedad computada:
+
+```php
+class SystemEntity extends AbstractEntity
+{
+    public function __construct(
+        public readonly IdVo|IdNullVo $id,
+        public readonly StringVo      $code,
+        public readonly StringNullVo  $description,
+    )
+    {
+    }
+
+    /*----------------------------------------------------------------------------------------------------------------*/
+    /*----------------------------------------------------- Props ----------------------------------------------------*/
+
+    #[Computed]
+    public function fullLabel(): string
+    {
+        return $this->computed(fn () => $this->code->value . ($this->description->isNotNull()? ' - ' . $this->description->value : ''));
+    }
+
+    /*----------------------------------------------------------------------------------------------------------------*/
+    /*--------------------------------------------------- Relations --------------------------------------------------*/
+
+    #[RelationOf(EnvironmentCollection::class)]
+    public function environments(): EnvironmentCollection
+    {
+        return $this->getRelation();
+    }
+}
+```
+
+Esta es muy simple, pero en otros casos es posible que una propiedad computada use las relaciones para calcular su valor.
+
+### Flag `isFull` para cargar propiedades computadas
+
+Como la entidad no hace consultas, si una propiedad computada usara una relación estaríamos obligados a pasar esa relación cada vez que se instanciara una entidad aunque no fuera necesaria ese caso. Para solucionar eso el método `with` de la entidad y laa colección tiene el segundo parámetro `isFull`. Ejemplo:
+```php
+    PostCollection::from($data->toArray())->with(['tags.type', 'user'], isFull: true);
+```
+> En este ejemplo el `isFull: true` indica que cuando se llame al `toArray()` de la entidad se añaden las propiedades computadas.
+
+En este punto verás que nos traemos las propiedades computadas de PostEntity, pero sus relaciones (tags y user) no las tienen. Para añadirlas se puede añadir el flag `:f` tras cada relación.
+```php
+    PostCollection::from($data->toArray())->with(['tags:f.type:f', 'user:f'], isFull: true);
+```
+> En este ejemplo se añadirán al `toArray()` las props computadas de `PostEntity`, `TagEntity`, `TagTypeEntity` y `UserEntity`.
+
+### Contextos para propiedades computadas
+
+Ahora verás que hay otro problema y es que es posible que algunas propiedades computadas solo las necesitemos en una vista y no en otra. Para solucionar eso el atributo `#[Computed]` acepta un parámetro `context` (como un código identificativo), Después el `isFull` puede ser un string para indicar el contexto que queremos cargar.
+```php
+
+    #[Computed('forDashboard')]
+    public function fullLabel(): string
+    {
+        return $this->computed(fn () => $this->code->value . ($this->description->isNotNull()? ' - ' . $this->description->value : ''));
+    }
+
+    PostCollection::from($data->toArray())->with(['tags:forDashboard.type:forDashboard', 'user:forDashboard'], isFull: 'forDashboard');
+```
+> En este ejemplo se tiene en cuenta que todas las entidades tienen propiedades computadas con el contexto `forDashboard` y solo se cargarán esas propiedades computadas.
+
+También puede pasar que una propiedad computada no dependa de nada y quieras cargarla siempre en el `toArray`. Para ello puedes pasar el contexto `addAlways`. Para no tener que escribirlo existe la constante AS_ATTRIBUTE:
+
+```php
+   #[Computed(Computed::AS_ATTRIBUTE)]
+    public function isFromOldGeo(): bool
+    {
+        return $this->computed(fn() => $this->id->isLessThan(self::NEW_GEO_FIRST_ID));
+    }
+```
+
+De esta forma se añadirá siempre sin tener que pasar al parámetro `isFull` en el with (ni el flag si es una relación).
+
+## Components de Blade
+
+El paquete tiene componentes con los estilos de los componentes de Flowbite.
+
+## Archivos
 
 Esta es la estructura de archivos de mi paquete Kalion:
 
@@ -187,7 +387,7 @@ kalion/
     │   │   │   ├── Str.php
     │   │   │   ├── Type.php
     │   │   │   └── Utf8Normalizer.php
-    │   │   └── KalionKernel.php                           # Clase que se devuelve en el helper "kalion()" (cuando el contenedor de Laravel no se ha iniciado como en los tests) y que permite acceder a las configuraciones y traducciones por defecto del paquete sin instanciar el contenedor de Laravel
+    │   │   └── KalionKernel.php                           # Clase que se devuelve en el helper `kalion()` (cuando el contenedor de Laravel no se ha iniciado como en los tests) y que permite acceder a las configuraciones y traducciones por defecto del paquete sin instanciar el contenedor de Laravel
     │   ├── Infrastructure/
     │   │   ├── Support/                                   # Clases propias de Laravel (fachadas, controllers o middlewares)
     │   │   │   ├── Console/                                   # Comandos de consola del paquete (kalion:install, kalion:job-dispatch, ...)
@@ -198,7 +398,7 @@ kalion/
     │   │   │   │       ├── JobDispatch.php
     │   │   │   │       ├── LogsClear.php
     │   │   │   │       └── ProcessCheck.php
-    │   │   │   ├── Exceptions/                                # ExceptionHandler para llamar desde "->withExceptions" en "bootstrap/app.php" (Laravel 11+)
+    │   │   │   ├── Exceptions/                                # ExceptionHandler para llamar desde `->withExceptions` en `bootstrap/app.php` (Laravel 11+)
     │   │   │   │   └── ExceptionHandler.php
     │   │   │   ├── Facades/                                   # Todas las fachadas del paquete (KalionConfig, Cooldown, TabulatorFilter, ...)
     │   │   │   │   ├── Broadcast.php
@@ -247,7 +447,7 @@ kalion/
     │   │   │   │   ├── Drivers/
     │   │   │   │   │   └── EloquentTabulatorFilter.php
     │   │   │   │   └── TabulatorFilterManager.php
-    │   │   │   ├── Install/                                   # Lógica interna del comando "kalion:install" (crea archivos iniciales)
+    │   │   │   ├── Install/                                   # Lógica interna del comando `kalion:install` (crea archivos iniciales)
     │   │   │   │   ├── Attributes/
     │   │   │   │   │   ├── Step.php
     │   │   │   │   │   └── Title.php
@@ -272,11 +472,11 @@ kalion/
     │   │   │   └── Response/                                  # Utilidad para enviar respuestas HTTP en streaming (fachada ResponseStream)
     │   │   │       ├── ResponseStreamer.php
     │   │   │       └── ResponseStreamFactory.php
-    │   │   └── Kalion.php                                 # Clase que se devuelve en el helper "kalion()" (cuando el contenedor de Laravel ya se ha iniciado) y que permite acceder a las configuraciones y traducciones paquete
+    │   │   └── Kalion.php                                 # Clase que se devuelve en el helper `kalion()` (cuando el contenedor de Laravel ya se ha iniciado) y que permite acceder a las configuraciones y traducciones paquete
     │   ├── helpers_domain.php                             # Helpers de dominio (kalion, kabort, kabort_if, is_kalion_exception, kcollect, enum_values)
     │   └── helpers_infrastructure.php                     # Helpers de infraestructura (response_json, response_stream, src_path, safe_route, app_url, vite_asset, safe_broadcast)
     ├── Features/                                          # Bloques completos de funcionalidad (casos de uso, entidades, repos, controllers, vistas...)
-    │   ├── Auth/                                              # Wrapper de Laravel que devuelve entidad de usuario con "is"/"can" + middleware roles/permisos
+    │   ├── Auth/                                              # Wrapper de Laravel que devuelve entidad de usuario con `is`/`can` + middleware roles/permisos
     │   │   ├── Domain/
     │   │   ├── Infrastructure/
     │   │   └── helpers_feat_auth_infra.php                        # Helpers de infraestructura de la feature Auth (kauth, user)
