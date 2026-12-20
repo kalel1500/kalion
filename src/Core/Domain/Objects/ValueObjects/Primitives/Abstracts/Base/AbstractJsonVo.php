@@ -8,9 +8,15 @@ use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\JsonNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\JsonVo;
-use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 
 /**
+ * JSON que representa un objeto o una lista. Se puede crear a partir del string JSON o de un `array`/`object`, y
+ * `$value` siempre es el string JSON.
+ *
+ * Por defecto, un JSON inválido (o que no representa un objeto o una lista, como `'5'` o `'"a"'`) lanza
+ * `InvalidValueException`. Con `fromAllowingInvalid()` se crea igualmente (ver `isInvalid()`), por ejemplo, para
+ * leer columnas de la BD que pueden contener texto que no es JSON.
+ *
  * @method JsonVo toNotNull()
  * @method JsonNullVo toNull()
  */
@@ -21,86 +27,83 @@ abstract class AbstractJsonVo extends AbstractValueObject
     protected const TYPE           = 'array|object|string';
 
     /**
-     * @var null|array|object|string
+     * @var string|null
      */
     public $value;
 
     protected ?array            $valueArray  = null;
     protected array|object|null $valueObject = null;
-    protected ?string           $valueString = null;
-    protected bool              $invalidJson = false;
+    protected bool              $invalid     = false;
 
     /**
-     * @param bool $try Si es `true`, un JSON inválido no lanza excepción (ver `invalidJson()`).
+     * @param bool $allowInvalid Si es `true`, un JSON inválido no lanza excepción (ver `isInvalid()`).
+     * @throws InvalidValueException Si el JSON es inválido y `$allowInvalid` es `false`.
      */
-    public function __construct(mixed $value, bool $try = false)
+    public function __construct(mixed $value, bool $allowInvalid = false)
     {
         parent::__construct($value);
-        $this->setValues($value, $try);
-        $this->value = $this->valueString;
-    }
 
-    protected function setValues($value, bool $try): void
-    {
-        $executed = false;
-        $isInvalid = false;
-
-        if (is_string($value)) {
-            $valueArray  = json_decode($value, true);
-            $valueObject = json_decode($value);
-            $this->valueString = $value;
-            $executed          = true;
-
-            if (!is_string($valueArray)) {
-                $this->valueArray  = $valueArray;
-                $this->valueObject = $valueObject;
-            } else {
-                $isInvalid = true;
-            }
-        }
-
-        if (is_array($value) || is_object($value)) {
-            $this->valueArray  = Serialization::jsonToArray($value);
-            $this->valueObject = Serialization::jsonToObject($value);
-            $this->valueString = (! $decoded = json_encode($value)) ? null : $decoded;
-            $executed          = true;
-        }
-
-        if ($executed && ($isInvalid || json_last_error() !== JSON_ERROR_NONE)) {
-            if (! $try) {
-                throw new InvalidValueException(sprintf('Invalid JSON passed to constructor of class <%s>.', class_basename(static::class)));
-            }
-            $this->invalidJson = true;
+        if (! is_null($value)) {
+            $this->decode($value, $allowInvalid);
         }
     }
 
-    public static function tryFromJson($value): static
+    /**
+     * Igual que `from()`, pero si el JSON es inválido no lanza excepción: guarda el valor tal cual y
+     * `isInvalid()` devuelve `true`. El resto de validaciones (tipo, nulabilidad) se mantienen.
+     */
+    public static function fromAllowingInvalid($value): static
     {
         return new static($value, true);
     }
 
-    public function decodeAssoc(): ?array
+    /**
+     * El JSON decodificado como array asociativo (`null` si el valor es `null` o el JSON es inválido).
+     */
+    public function toArray(): ?array
     {
         return $this->valueArray;
     }
 
-    public function decodeObj(): array|object|null
+    /**
+     * El JSON decodificado como objeto: `stdClass` para los objetos JSON y `array` para las listas
+     * (`null` si el valor es `null` o el JSON es inválido).
+     */
+    public function toObject(): array|object|null
     {
         return $this->valueObject;
     }
 
-    public function invalidJson(): bool
+    /**
+     * Indica si el JSON es inválido (solo es posible si se ha creado con `fromAllowingInvalid()`).
+     */
+    public function isInvalid(): bool
     {
-        return $this->invalidJson;
-    }
-
-    public function isNull(): bool
-    {
-        return is_null($this->value);
+        return $this->invalid;
     }
 
     public function isEmpty(): bool
     {
         return empty($this->value) || empty($this->valueArray);
+    }
+
+    private function decode(array|object|string $value, bool $allowInvalid): void
+    {
+        $json = is_string($value) ? $value : json_encode($value);
+
+        $this->value = $json === false ? null : $json;
+        $decoded     = $json === false ? null : json_decode($json, true);
+
+        if (is_array($decoded) && json_last_error() === JSON_ERROR_NONE) {
+            $this->valueArray  = $decoded;
+            $this->valueObject = json_decode($json);
+            return;
+        }
+
+        if (! $allowInvalid) {
+            throw new InvalidValueException(sprintf('<%s> requires a valid JSON object or list.', class_basename(static::class)));
+        }
+
+        $this->invalid = true;
     }
 }
