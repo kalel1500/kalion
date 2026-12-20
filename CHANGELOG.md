@@ -1,6 +1,180 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.70.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.71.0-beta.0...master)
+
+## [v0.71.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.70.0-beta.0...v0.71.0-beta.0) - 2026-12-20
+
+### Migration notes
+
+#### 1. Los Value Objects definen el tipo con `TYPE` y validan con hooks
+
+El constructor ahora está en `AbstractValueObject` y es común a todos los VOs (excepto los de fechas y JSON, que lo extienden llamando al padre). Valida en este orden: `null` (según `$nullable`), el tipo (`TYPE`), las reglas propias del VO (`validateValue()`) y, por último, transforma el valor (`normalizeValue()`). Se eliminan `checkNullable()` y el `ensureIsValidValue()` de cada clase, y el de `AbstractValueObject` pasa a ser privado.
+
+Si tenías VOs propios que sobrescribían el constructor o `ensureIsValidValue()` solo para validar, hay que pasar la validación a `validateValue()` (que ya no recibe `null` ni valores de otro tipo, por lo que no hace falta llamar a `checkNullable()` ni comprobar `is_null()`).
+
+Antes:
+
+```php
+class AgeVo extends AbstractIntVo
+{
+    protected function ensureIsValidValue(?int $value): void
+    {
+        $this->checkNullable($value);
+
+        if (! is_null($value) && $value > 150) {
+            throw new InvalidValueException('...');
+        }
+    }
+}
+```
+
+Ahora:
+
+```php
+class AgeVo extends AbstractIntVo
+{
+    protected function validateValue(mixed $value): void
+    {
+        if ($value > 150) {
+            throw new InvalidValueException('...');
+        }
+    }
+}
+```
+
+Y si un VO extiende directamente `AbstractValueObject`, en lugar de definir el constructor con el tipo se define la constante `TYPE`:
+
+Antes:
+
+```php
+class EmailVo extends AbstractValueObject
+{
+    public function __construct(?string $value)
+    {
+        $this->checkNullable($value);
+        $this->value = strtolower($value);
+    }
+}
+```
+
+Ahora:
+
+```php
+class EmailVo extends AbstractValueObject
+{
+    protected const TYPE = 'string';
+
+    protected function normalizeValue(mixed $value): string
+    {
+        return strtolower($value);
+    }
+}
+```
+
+#### 2. Cambios en la validación de algunos VOs
+
+* `ArrayVo` (y los VOs no nulables que extienden `AbstractArrayVo`) ahora lanza `InvalidValueException` si recibe `null`.
+* `new BoolVo()`/`new BoolNullVo()` solo aceptan `bool` (o `null` si es nulable) y lanzan `TypeError` con cualquier otro valor. `BoolVo::from()` acepta además `0`, `1`, `'0'` y `'1'` (los valores con los que las bases de datos devuelven los booleanos) y lanza `InvalidValueException` con cualquier otro `int` o `string`. Antes, tanto el constructor como `from()` aceptaban cualquier valor que fuera `== 0` o `== 1` (por ejemplo, `1.0` o `'1.0'`). Para datos sin tipar se sigue usando `parse()`/`hydrate()`.
+
+  Antes:
+
+  ```php
+  new BoolVo(1);
+  ```
+
+  Ahora:
+
+  ```php
+  new BoolVo(true);
+  BoolVo::from(1); // por ejemplo, con el valor leído de la BD
+  ```
+* `JsonVo`/`JsonNullVo` lanzan `TypeError` si el valor no es `array`, `object`, `string` (o `null` si es nulable). Antes los valores "vacíos" de otro tipo (`0`, `false`) se aceptaban y se guardaban como `null`, y el resto lanzaba `InvalidValueException`.
+* Los VOs ya no dependen de `strict_types` del archivo que los crea: `new IntVo('5')` lanza `TypeError` aunque se llame desde un archivo sin `declare(strict_types=1)`.
+
+#### 3. `Type::throwTypeError()` y las colecciones
+
+`Type::ensureArrayOrNull()`, `Type::ensureArrayOrStringOrNull()` y `Type::throwTypeError()` reciben un nuevo parámetro opcional `$scope`. El mensaje del `TypeError` tiene ahora el formato `Class::method(): Argument #1 ($value) must be of type X, Y given, called in /file.php on line N`. Si comparabas el mensaje exacto del error, revísalo.
+
+#### 4. Los métodos de transformación de strings se renombran, pasan a `AbstractStringVo` y son inmutables
+
+Los métodos `toUppercase()`, `toLowercase()`, `toSlugCamel()`, `toNoSpaces()` y `toCleanString()` ya no están en `AbstractValueObject` (solo tenían sentido en los VOs de tipo `string`). Ahora están en `AbstractStringVo` con otro nombre y **no modifican el VO**: devuelven una nueva instancia (o la misma si el valor es `null`). Hay que usar el valor devuelto.
+
+| Antes             | Ahora                |
+|-------------------|----------------------|
+| `toUppercase()`   | `upper()`            |
+| `toLowercase()`   | `lower()`            |
+| `toSlugCamel()`   | `slugCamel()`        |
+| `toNoSpaces()`    | `removeWhitespace()` |
+| `toCleanString()` | `onlyAlphanumeric()` |
+
+Antes:
+
+```php
+$name = StringVo::from('Hola Mundo');
+$name->toLowercase()->toNoSpaces(); // modificaba $name
+echo $name->value; // 'holamundo'
+```
+
+Ahora:
+
+```php
+$name  = StringVo::from('Hola Mundo');
+$clean = $name->lower()->removeWhitespace();
+echo $name->value;  // 'Hola Mundo'
+echo $clean->value; // 'holamundo'
+```
+
+#### 5. Cambios de nombre en `JsonVo`/`JsonNullVo`
+
+| Antes                        | Ahora                                |
+|------------------------------|--------------------------------------|
+| `JsonVo::tryFromJson($json)` | `JsonVo::fromAllowingInvalid($json)` |
+| `new JsonVo($json, try: true)` | `new JsonVo($json, allowInvalid: true)` |
+| `->decodeAssoc()`            | `->toArray()`                        |
+| `->decodeObj()`              | `->toObject()`                       |
+| `->invalidJson()`            | `->isInvalid()`                      |
+
+`tryFromJson()` no se comportaba como `tryFrom()` (no devuelve `null`, crea el VO aunque el JSON sea inválido), por lo que el nuevo nombre evita confundirlos: `tryFrom()` devuelve `null` si no se puede crear el VO y `fromAllowingInvalid()` lo crea igualmente y marca el JSON como inválido.
+
+Además, un JSON válido que no representa un objeto o una lista (`'5'`, `'true'`, `'null'`) se considera inválido (antes, `'"a"'` ya lo era y el resto provocaba un `TypeError` interno).
+
+### Added
+
+* `Type::is($value, $type)` y `Type::ensure($value, $type, ...)` para validar un valor contra un tipo escrito con la sintaxis de los tipos nativos de PHP (`int`, `?array`, `array|string|null`, nombres de clase...). Como en el modo estricto de PHP, `float` también acepta `int`.
+* Constante `TYPE` y hooks `validateValue()` y `normalizeValue()` en `AbstractValueObject`.
+
+### Changed
+
+* (breaking) Se centraliza el constructor de los Value Objects en `AbstractValueObject`:
+    * Se eliminan los constructores de `AbstractStringVo`, `AbstractIntVo`, `AbstractFloatVo`, `AbstractBoolVo`, `AbstractArrayVo` y `AbstractId`. Cada uno define solo su `TYPE`. `AbstractBoolVo` define `from()` para convertir los booleanos de la BD (`0`, `1`, `'0'`, `'1'`), igual que `AbstractDateTimeVo::from()` convierte los strings de fecha.
+    * El tipo se valida en tiempo de ejecución y, si no se cumple, se lanza un `TypeError` con el formato nativo de PHP que apunta al método llamado desde fuera (`IntVo::from()`, `IntVo::__construct()`...) y al archivo y la línea desde los que se llamó. En los VOs nulables se muestra el tipo con `null` (`?int`, `array|object|string|null`).
+    * `AbstractDateTimeVo` y `AbstractJsonVo` mantienen su constructor (con `$tz` y `$try`), pero llaman al del padre.
+    * `AbstractFloatVo` acepta `int` y lo guarda como `float`.
+    * `AbstractId` lee `minimumValueForId` de la configuración en la validación (si la propiedad es `null`) en lugar de sobrescribir el constructor.
+* (breaking) La lógica para lanzar el `TypeError` con el formato nativo de PHP está ahora solo en `Type`:
+    * `HasItemType` (colecciones) usa `Type::throwTypeError()` en lugar de su propio método privado `itemTypeError()`.
+    * Con `$scope` (normalmente `static::class`), el error indica el método de esa clase que se llamó desde fuera en lugar del método interno que hizo la validación. `from()`/`hydrate()` de colecciones, entidades y DTOs lo usan, por lo que el error indica, por ejemplo, `PostEntity::from()` en lugar de `PostEntity::build()`.
+    * El mensaje incluye siempre `called in ... on line ...`.
+* (breaking) Métodos de transformación de strings (`upper()`, `lower()`, `slugCamel()`, `removeWhitespace()`, `onlyAlphanumeric()`) en `AbstractStringVo`:
+    * Son inmutables: devuelven una nueva instancia creada con el constructor, por lo que el nuevo valor también se valida (por ejemplo, con el `validateValue()` del VO).
+    * Se añade el método `transform()` (protegido) para que los VOs propios puedan definir sus transformaciones de la misma forma.
+    * `upper()` y `lower()` soportan UTF-8 (`'ñandú'` → `'ÑANDÚ'`). Antes se usaba `strtoupper()`/`strtolower()`, que no convertían los caracteres multibyte.
+    * `removeWhitespace()` elimina cualquier espacio en blanco (tabulaciones, saltos de línea...), no solo los espacios.
+    * `onlyAlphanumeric()` translitera con `Str::ascii()` de Laravel en lugar de `iconv()`, cuyo resultado dependía del sistema y del locale.
+* (breaking) Se renombran métodos de `AbstractJsonVo` para que su uso sea más claro: `tryFromJson()` → `fromAllowingInvalid()`, `decodeAssoc()` → `toArray()`, `decodeObj()` → `toObject()`, `invalidJson()` → `isInvalid()` y el parámetro `$try` del constructor → `$allowInvalid`. También se reescribe la decodificación (el método protegido `setValues()` pasa a ser el privado `decode()` y se elimina la propiedad `$valueString`, ya que siempre era igual a `$value`).
+
+### Removed
+
+* (breaking) `AbstractValueObject::checkNullable()` y los métodos `ensureIsValidValue()` de `AbstractStringVo`, `AbstractIntVo`, `AbstractFloatVo`, `AbstractBoolVo`, `AbstractJsonVo`, `AbstractUnsignedIntVo` y `AbstractId` (sustituidos por `validateValue()`).
+* Método privado `HasItemType::itemTypeError()`.
+* (breaking) `toUppercase()`, `toLowercase()`, `toSlugCamel()`, `toNoSpaces()` y `toCleanString()` de `AbstractValueObject` (sustituidos por los nuevos métodos de `AbstractStringVo`).
+
+### Fixed
+
+* `ArrayVo` aceptaba `null` aunque no es nulable, porque `AbstractArrayVo` no validaba la nulabilidad.
+* `Str::slugCamel()` guardaba en caché el resultado solo por el valor, por lo que ignoraba `$language` y `$dictionary` si el mismo valor se había convertido antes con otros.
+* `JsonVo` con un JSON escalar válido (`'5'`, `'true'`) lanzaba un `TypeError` interno al asignarlo a la propiedad del array decodificado. Ahora lanza `InvalidValueException` (o se marca como inválido con `fromAllowingInvalid()`).
+* `JsonVo::toObject()` (antes `decodeObj()`) devolvía `null` para las listas creadas a partir de un array (`[1, 2]`) y un `array` si se creaban a partir del string (`'[1,2]'`). Ahora devuelve lo mismo en ambos casos.
 
 ## [v0.70.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.69.0-beta.0...v0.70.0-beta.0) - 2026-12-16
 
