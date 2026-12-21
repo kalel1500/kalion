@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base;
 
-use ArrayAccess;
 use ArrayIterator;
+use Countable;
 use IteratorAggregate;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayNullVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
 
 /**
+ * Array (lista o asociativo) sin una estructura concreta, para tipar propiedades o parámetros.
+ *
+ * Es inmutable y de solo lectura: para manipular los datos se puede usar `collect($vo->value)` o una colección del
+ * paquete (para listas de un tipo concreto, ver `AbstractCollectionVo`). Los métodos de lectura tratan el valor
+ * `null` como un array vacío.
+ *
  * @method ArrayVo toNotNull()
  * @method ArrayNullVo toNull()
+ * @implements IteratorAggregate<array-key, mixed>
  */
-abstract class AbstractArrayVo extends AbstractValueObject implements ArrayAccess, IteratorAggregate
+abstract class AbstractArrayVo extends AbstractValueObject implements IteratorAggregate, Countable
 {
     protected const CLASS_REQUIRED = ArrayVo::class;
     protected const CLASS_NULLABLE = ArrayNullVo::class;
@@ -31,43 +38,9 @@ abstract class AbstractArrayVo extends AbstractValueObject implements ArrayAcces
         return static::from(!is_null($value) ? (array)$value : $value);
     }
 
-    public function getIterator(): ArrayIterator
+    public function toArray(): ?array
     {
-        return new ArrayIterator($this->value);
-    }
-
-    public function offsetExists($offset): bool
-    {
-        return array_key_exists($offset, $this->value);
-    }
-
-    public function offsetGet($offset)
-    {
-        return $this->value[$offset];
-    }
-
-    public function offsetSet($offset, $value)
-    {
-        if (is_null($offset)) {
-            $this->value[] = $value;
-        } else {
-            $this->value[$offset] = $value;
-        }
-    }
-
-    public function offsetUnset($offset)
-    {
-        unset($this->value[$offset]);
-    }
-
-    public function offsetUnsetLike(string $key)
-    {
-//        $pattern = "/^$key/";
-//        $keysToUnset = array_values(preg_grep($pattern, array_keys($this->value)));
-        $keysToUnset = array_keys(array_filter($this->value, fn($item) => str_contains($item, $key), ARRAY_FILTER_USE_KEY));
-        foreach ($keysToUnset as $key) {
-            unset($this->value[$key]);
-        }
+        return $this->value;
     }
 
     public function isEmpty(): bool
@@ -75,68 +48,36 @@ abstract class AbstractArrayVo extends AbstractValueObject implements ArrayAcces
         return empty($this->value);
     }
 
-    public function count(): ?int
+    public function count(): int
     {
-        return ($this->isNull()) ? null : count($this->value);
+        return count($this->value ?? []);
     }
 
-    public function has(string|array $key): bool
+    public function has(int|string $key): bool
     {
-        $keys = is_array($key) ? $key : func_get_args();
-        foreach ($keys as $value) {
-            if (! $this->offsetExists($value)) {
-                return false;
-            }
-        }
-        return true;
+        return ! is_null($this->value) && array_key_exists($key, $this->value);
     }
 
-    public function get(string $key, $default = null)
+    public function get(int|string $key, mixed $default = null): mixed
     {
-        if ($this->offsetExists($key)) {
-            return $this->value[$key];
-        }
-
-        return $default;
+        return $this->has($key) ? $this->value[$key] : $default;
     }
 
-    public function put(mixed $key, mixed $value): static
+    public function getIterator(): ArrayIterator
     {
-        $this->offsetSet($key, $value);
-
-        return $this;
+        return new ArrayIterator($this->value ?? []);
     }
 
-    public function forget(string|array $keys): static
+    /**
+     * @throws \JsonException Si el valor no se puede codificar.
+     */
+    public function toJson(int $flags = 0): ?string
     {
-        foreach ((array)$keys as $key) {
-            $this->offsetUnset($key);
-        }
-
-        return $this;
+        return is_null($this->value) ? null : json_encode($this->value, $flags | JSON_THROW_ON_ERROR);
     }
 
-    public function forgetLike(string|array $keys): static
+    public function __toString(): string
     {
-        foreach ((array)$keys as $key) {
-            $this->offsetUnsetLike($key);
-        }
-
-        return $this;
+        return $this->toJson() ?? '';
     }
-
-    public function push(...$values): static
-    {
-        foreach ($values as $value) {
-            $this->value[] = $value;
-        }
-
-        return $this;
-    }
-
-    public function toJson(): ?string
-    {
-        return ($this->isEmpty()) ? null : json_encode($this->value);
-    }
-
 }
