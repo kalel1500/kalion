@@ -54,9 +54,9 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
         return Serialization::jsonToObject($this->toArray());
     }
 
-    public function toJson($options = 0): false|string
+    public function toJson($options = 0)
     {
-        return json_encode($this->toArray(), $options);
+        return json_encode($this->jsonSerialize(), $options);
     }
 
     public function jsonSerialize(): array
@@ -66,6 +66,6 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
 
     public function __toString()
     {
-        return $this->toJson();
+        return (string)$this->toJson();
     }
 }

@@ -137,8 +137,16 @@ abstract class AbstractValueObject implements Constructable, Parsable, JsonSeria
         return $this->value;
     }
 
+    /**
+     * El valor serializado (`jsonSerialize()`): los escalares como string (`null` como `''`) y los arrays/objetos
+     * como JSON.
+     *
+     * @throws \JsonException Si el valor no se puede codificar.
+     */
     public function __toString()
     {
-        return (string)$this->jsonSerialize() ?? '';
+        $value = $this->jsonSerialize();
+
+        return is_array($value) || is_object($value) ? json_encode($value, JSON_THROW_ON_ERROR) : (string)$value;
     }
 }

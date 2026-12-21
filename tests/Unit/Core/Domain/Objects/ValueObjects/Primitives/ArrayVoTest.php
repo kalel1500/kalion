@@ -32,13 +32,12 @@ class ArrayVoTest extends TestCase
         $this->assertFalse($vo->has('a'));
         $this->assertSame('default', $vo->get('a', 'default'));
         $this->assertSame([], iterator_to_array($vo));
-        $this->assertNull($vo->toJson());
         $this->assertSame('', (string)$vo);
     }
 
-    public function test_json_conversion()
+    public function test_serialization()
     {
-        $this->assertSame('[]', ArrayVo::from([])->toJson());
+        $this->assertSame('[]', json_encode(ArrayVo::from([])));
         $this->assertSame('{"a":1}', (string)ArrayVo::from(['a' => 1]));
     }
 }

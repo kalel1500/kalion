@@ -38,11 +38,6 @@ abstract class AbstractArrayVo extends AbstractValueObject implements IteratorAg
         return static::from(!is_null($value) ? (array)$value : $value);
     }
 
-    public function toArray(): ?array
-    {
-        return $this->value;
-    }
-
     public function isEmpty(): bool
     {
         return empty($this->value);
@@ -66,18 +61,5 @@ abstract class AbstractArrayVo extends AbstractValueObject implements IteratorAg
     public function getIterator(): ArrayIterator
     {
         return new ArrayIterator($this->value ?? []);
-    }
-
-    /**
-     * @throws \JsonException Si el valor no se puede codificar.
-     */
-    public function toJson(int $flags = 0): ?string
-    {
-        return is_null($this->value) ? null : json_encode($this->value, $flags | JSON_THROW_ON_ERROR);
-    }
-
-    public function __toString(): string
-    {
-        return $this->toJson() ?? '';
     }
 }
