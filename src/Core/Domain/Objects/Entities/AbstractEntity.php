@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Entities;
 
+use Illuminate\Contracts\Support\Jsonable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use JsonSerializable;
 use ReflectionClass;
+use Stringable;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
@@ -23,7 +25,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ComputedMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
-abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, Relatable, JsonSerializable
+abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, Relatable, Jsonable, JsonSerializable, Stringable
 {
     use UsesReflection, ParsesRelationDefinitions, HasTryFrom;
 
@@ -143,9 +145,19 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, R
         return $array;
     }
 
+    public function toJson($options = 0)
+    {
+        return json_encode($this->jsonSerialize(), $options);
+    }
+
     public function jsonSerialize(): array
     {
         return $this->toArray();
+    }
+
+    public function __toString()
+    {
+        return (string)$this->toJson();
     }
 
     public function with(string|array|null $relations = null, bool|string|null $isFull = null): static

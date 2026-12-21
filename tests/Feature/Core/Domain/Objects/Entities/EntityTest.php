@@ -27,6 +27,24 @@ class EntityTest extends TestCase
         $this->assertEquals('aa', $test->title->value);
     }
 
+    public function test_to_json_and_to_string_use_json_serialize(): void
+    {
+        $post = PostEntity::from(['id' => 1, 'title' => 'aa', 'content' => 'bb', 'slug' => 'cc', 'user_id' => 1]);
+        $json = json_encode($post->jsonSerialize());
+
+        $this->assertSame($json, $post->toJson());
+        $this->assertSame($json, (string)$post);
+        $this->assertSame('aa', json_decode((string)$post, true)['title']);
+    }
+
+    public function test_to_string_returns_empty_string_when_json_encode_fails(): void
+    {
+        $post = PostEntity::from(['title' => "\xB1", 'content' => 'bb', 'slug' => 'cc', 'user_id' => 1]);
+
+        $this->assertFalse($post->toJson());
+        $this->assertSame('', (string)$post);
+    }
+
     public function test_to_array_includes_extra_props_set_in_collection_map(): void
     {
         $test = ExtraPropCollection::from([
