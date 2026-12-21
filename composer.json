@@ -41,10 +41,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Thehouseofel\\Kalion\\Tests\\": "tests/",
-            "Thehouseofel\\Kalion\\Tests\\Support\\": "tests/Support/",
-            "Thehouseofel\\Kalion\\Tests\\Support\\Database\\Factories\\": "tests/Support/database/factories",
-            "Thehouseofel\\Kalion\\Tests\\Support\\Database\\Seeders\\": "tests/Support/database/seeders"
+            "Thehouseofel\\Kalion\\Tests\\": "tests/"
         }
     },
     "extra": {

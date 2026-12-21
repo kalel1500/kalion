@@ -21,7 +21,7 @@ $app->register(\Thehouseofel\Kalion\KalionServiceProvider::class);
 $app['config']->set('database.default', 'testing');
 $app['config']->set('database.connections.testing', [
     'driver'   => 'sqlite',
-    'database' => __DIR__.'/Support/database/database.sqlite',
+    'database' => __DIR__ . '/Fixtures/Database/database.sqlite',
     'prefix'   => '',
 ]);
 
@@ -37,8 +37,12 @@ $app['config']->set('database.connections.testing', [
 $app->make('router')->get('/dd', function () {
 
     try {
-        $useCase = new \Thehouseofel\Kalion\Tests\Support\Contexts\Blog\Application\GetPostDataUseCase();
-        $posts = $useCase->getPostsWithRelations();
+        $data  = \Thehouseofel\Kalion\Tests\Fixtures\Models\Post::query()
+            ->with(['tags.tagType', 'tags.posts', 'comments'])
+            ->limit(3)
+            ->get();
+        $posts = \Thehouseofel\Kalion\Tests\Fixtures\Entities\Collections\PostCollection::from($data->toArray())
+            ->with(['tags:f' => ['tagType:f', 'posts'], 'comments'], true);
         dd($posts->toArray());
     } catch (\Throwable $th) {
         dd($th);

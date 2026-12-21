@@ -11,12 +11,12 @@ abstract class TestCase extends Orchestra
     protected static bool $migrated = false;
 
     /** Ruta del fichero sqlite que usaremos durante los tests */
-    protected static string $sqliteFile = __DIR__ . '/Support/database/database.sqlite';
+    protected static string $sqliteFile = __DIR__ . '/Fixtures/Database/database.sqlite';
 
     /** Array con las rutas de las migraciones que usaremos durante los tests */
     protected static array $migrations = [
         __DIR__ . '/../database/migrations',
-        __DIR__.'/Support/database/migrations',
+        __DIR__ . '/Fixtures/Database/Migrations',
     ];
 
     protected function getPackageProviders($app)
@@ -75,9 +75,9 @@ abstract class TestCase extends Orchestra
             '--realpath' => 'true',
         ]);
 
-        // Ejecutar el seeder principal de soporte: ajusta el namespace si lo tienes distinto
+        // Ejecutar el seeder principal de los fixtures
         $seedExit = $this->artisan('db:seed', [
-            '--class'    => \Thehouseofel\Kalion\Tests\Support\Database\Seeders\DatabaseSeeder::class,
+            '--class'    => \Thehouseofel\Kalion\Tests\Fixtures\Database\Seeders\DatabaseSeeder::class,
             '--database' => 'testing',
             '--force'    => true,
         ])->run();
