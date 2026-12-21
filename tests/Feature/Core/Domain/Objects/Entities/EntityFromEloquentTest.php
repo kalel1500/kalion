@@ -14,7 +14,7 @@ use Thehouseofel\Kalion\Tests\TestCase;
 
 /**
  * Entidades construidas a partir de modelos Eloquent con relaciones anidadas (`toArray()` de la query) y acceso a
- * esas relaciones con `toArray()`, `pluck()` y los getters de relaci?n.
+ * esas relaciones con `toArray()`, `pluck()` y los getters de relación.
  */
 class EntityFromEloquentTest extends TestCase
 {
@@ -27,7 +27,7 @@ class EntityFromEloquentTest extends TestCase
             ->limit(3)
             ->get();
 
-        // Repetir "tags" con la sintaxis de puntos ('tags.tagType', 'tags.posts') lanzar?a EntityRelationException: hay que agruparlas
+        // Repetir "tags" con la sintaxis de puntos ('tags.tagType', 'tags.posts') lanzará EntityRelationException: hay que agruparlas
         $posts = PostCollection::from($data->toArray())->with(['tags:f' => ['tagType:f', 'posts'], 'comments'], true);
         $this->assertNotEmpty($posts);
 
