@@ -1,6 +1,109 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.71.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.0...master)
+
+## [v0.72.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.71.0-beta.0...v0.72.0-beta.0) - 2026-12-21
+
+### Migration notes
+
+#### 1. `ArrayVo` es inmutable y de solo lectura
+
+`AbstractArrayVo` (y por tanto `ArrayVo`, `ArrayNullVo` y los VOs propios que lo extiendan) ya no permite modificar su valor, ya que esas modificaciones no pasaban por la validación del VO (`validateValue()`). Ya no implementa `ArrayAccess` y se eliminan `put()`, `push()`, `forget()`, `forgetLike()` y `offsetUnsetLike()`.
+
+Para leer se usan `get()`/`has()` (o directamente `$vo->value`) y para manipular los datos, una colección:
+
+Antes:
+
+```php
+$vo['key'];
+isset($vo['key']);
+$vo->put('key', 'value')->forget('other');
+```
+
+Ahora:
+
+```php
+$vo->get('key');
+$vo->has('key');
+$newVo = ArrayVo::from(collect($vo->value)->put('key', 'value')->forget('other')->all());
+```
+
+También se elimina `toJson()`. Como el resto de VOs, se serializa con `json_encode()` (`JsonSerializable`) o convirtiéndolo a string:
+
+Antes:
+
+```php
+$vo->toJson();
+```
+
+Ahora:
+
+```php
+json_encode($vo);
+(string)$vo; // '' si el valor es null
+```
+
+Además:
+
+* `count()` devuelve `0` (en lugar de `null`) si el valor es `null`.
+* `has()` solo recibe una clave (antes aceptaba varias).
+
+#### 2. Se elimina `ArrayTabulatorFiltersVo`
+
+Se elimina la clase `ArrayTabulatorFiltersVo`, que estaba deprecada. Hay que usar `TabulatorFilterCollection` en su lugar.
+
+#### 3. Los métodos de almacenamiento ya no mencionan la base de datos
+
+Los datos que devuelven no son exclusivos de una base de datos (son los datos para persistir el objeto en cualquier almacenamiento), así que se renombran siguiendo el nombre de `storageProps()`:
+
+| Antes                                                            | Ahora                                                            |
+|------------------------------------------------------------------|------------------------------------------------------------------|
+| `AbstractEntity::toArrayDb($keepId)`                             | `AbstractEntity::toStorageArray($keepId)`                        |
+| `AbstractCollectionEntity::toArrayDb()`                          | `AbstractCollectionEntity::toStorageArray()`                     |
+| `AbstractDateTimeVo::toDb()`                                     | `AbstractDateTimeVo::toStorageValue()`                           |
+| `toArrayWith($fields, fromArrayDb: true)` (y `toArrayWithout()`) | `toArrayWith($fields, fromStorage: true)` (y `toArrayWithout()`) |
+
+Antes:
+
+```php
+$this->model::query()->create($post->toArrayDb());
+```
+
+Ahora:
+
+```php
+$this->model::query()->create($post->toStorageArray());
+```
+
+El comportamiento no cambia.
+
+### Added
+
+* `AbstractArrayVo` implementa `Countable`.
+* `AbstractEntity` implementa `Jsonable` y `Stringable` (como los DTOs y las colecciones): nuevos métodos `toJson()` y `__toString()`, que usan `jsonSerialize()`.
+
+### Changed
+
+* (breaking) `AbstractArrayVo` es inmutable y de solo lectura: ya no implementa `ArrayAccess`.
+* (breaking) `AbstractArrayVo::count()` devuelve `int` (`0` si el valor es `null`).
+* (breaking) `AbstractArrayVo::has()` solo recibe una clave (`int|string`), y `get()` acepta claves `int`.
+* `AbstractValueObject::__toString()` convierte a JSON los valores serializados que son arrays u objetos (lanza `JsonException` si no se pueden codificar).
+* `AbstractDataTransferObject::toJson()` usa `jsonSerialize()` en lugar de `toArray()`, por lo que sobrescribir `jsonSerialize()` también afecta a `toJson()` y a `__toString()`. Además, deja de declarar el tipo de retorno, igual que la interfaz `Jsonable`.
+* (breaking) Se renombran los métodos de almacenamiento para no mencionar la base de datos (ver Migration notes):
+    * `AbstractEntity::toArrayDb()` y `AbstractCollectionEntity::toArrayDb()` => `toStorageArray()`.
+    * `AbstractDateTimeVo::toDb()` => `toStorageValue()`.
+    * Parámetro `$fromArrayDb` de `AbstractEntity::toArrayWith()`/`toArrayWithout()` => `$fromStorage`.
+
+### Removed
+
+* (breaking) `AbstractArrayVo`: `put()`, `push()`, `forget()`, `forgetLike()`, `offsetUnsetLike()`, `toJson()` y los métodos de `ArrayAccess` (`offsetExists()`, `offsetGet()`, `offsetSet()`, `offsetUnset()`).
+* (breaking) Clase deprecada `ArrayTabulatorFiltersVo` (usar `TabulatorFilterCollection`).
+
+### Fixed
+
+* `ArrayNullVo` con valor `null` lanzaba un `TypeError` al iterarlo o al llamar a `has()`/`get()`.
+* `(string)` de un `ArrayVo` devolvía `"Array"` (con un warning de conversión) en lugar del JSON.
+* `(string)` de un DTO lanzaba un `TypeError` si `json_encode()` fallaba (devolvía `false`). Ahora devuelve `''`.
 
 ## [v0.71.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.70.0-beta.0...v0.71.0-beta.0) - 2026-12-20
 
