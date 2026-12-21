@@ -294,7 +294,6 @@ Esta es la estructura de archivos de mi paquete Kalion:
                     -AbstractEntity.php
                 -ValueObjects
                     -Parameters
-                        -ArrayTabulatorFiltersVo.php
                         -CheckableProcessVo.php
                         -DateFormat.php
                         -EnvVo.php
