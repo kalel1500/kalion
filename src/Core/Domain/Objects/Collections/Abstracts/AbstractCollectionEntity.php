@@ -35,7 +35,7 @@ abstract class AbstractCollectionEntity extends AbstractCollectionBase implement
         ];
     }
 
-    public function toArrayDb(): array
+    public function toStorageArray(): array
     {
         return $this->toArrayDynamic(__FUNCTION__);
     }

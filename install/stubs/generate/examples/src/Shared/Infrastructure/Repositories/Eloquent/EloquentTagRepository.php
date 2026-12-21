@@ -45,14 +45,14 @@ final class EloquentTagRepository implements TagRepository
 
     public function create(TagEntity $tag): void
     {
-        $this->model::query()->create($tag->toArrayDb());
+        $this->model::query()->create($tag->toStorageArray());
     }
 
     public function update(TagEntity $tag): void
     {
         $this->model::query()
             ->findOrFail($tag->id->value)
-            ->update($tag->toArrayDb());
+            ->update($tag->toStorageArray());
     }
 
     public function delete(IdVo $id): void

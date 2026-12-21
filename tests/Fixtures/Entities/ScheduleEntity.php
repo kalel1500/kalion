@@ -12,7 +12,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimestampVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimeVo;
 
 /**
- * Entity with one property of each date VO (and none of the dates removed by `toArrayDb()`).
+ * Entity with one property of each date VO (and none of the dates removed by `toStorageArray()`).
  */
 final class ScheduleEntity extends AbstractEntity
 {

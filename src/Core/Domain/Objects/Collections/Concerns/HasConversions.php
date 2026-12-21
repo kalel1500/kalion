@@ -59,7 +59,7 @@ trait HasConversions
     }
 
     /**
-     * Llama al método indicado de cada item (por ejemplo, `toArrayDb`).
+     * Llama al método indicado de cada item (por ejemplo, `toStorageArray`).
      */
     public function toArrayDynamic(string $toArrayMethod, ...$params): array
     {

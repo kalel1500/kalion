@@ -491,9 +491,9 @@ trait UsesReflection
     }
 
     /**
-     * Same as `props()`, but with the dates in their storage format (`AbstractDateVo::toDb()`) instead of the
-     * serialization one, so the result does not depend on `kalion.dates.serialization_*` and can be read back
-     * with the strict `from()` (`AbstractDateVo::from()`).
+     * Same as `props()`, but with the dates in their storage format (`AbstractDateTimeVo::toStorageValue()`) instead
+     * of the serialization one, so the result does not depend on `kalion.dates.serialization_*` and can be read back
+     * with the strict `from()` (`AbstractDateTimeVo::from()`).
      */
     protected function storageProps(): array
     {
@@ -501,7 +501,7 @@ trait UsesReflection
         foreach ($props as $key => $value) {
             $property = property_exists($this, (string)$key) ? ($this->{$key} ?? null) : null;
             if ($property instanceof AbstractDateTimeVo) {
-                $props[$key] = $property->toDb();
+                $props[$key] = $property->toStorageValue();
             }
         }
         return $props;

@@ -22,10 +22,10 @@ use Throwable;
  *   (`$tz`) or, by default, in the application timezone (`date_default_timezone_get()`), regardless of the origin
  *   of the data (for example, `2026-03-29T02:30:00.000000Z` and `2026-03-29 04:30:00.000000` are the same date
  *   with `Europe/Madrid`).
- * - Storage representation (strict and independent of the config): `toDb()` (used by `toArrayDb()` of the entities
- *   and `toMakeArray()` of the DTOs) returns the first of `static::$formats`, and `from()` (used by `from()`)
- *   only accepts `static::$formats` (or the `$formats` received). Use it to read from the database or to check
- *   whether a string is a valid date.
+ * - Storage representation (strict and independent of the config): `toStorageValue()` (used by `toStorageArray()`
+ *   of the entities and `toMakeArray()` of the DTOs) returns the first of `static::$formats`, and `from()` only
+ *   accepts `static::$formats` (or the `$formats` received). Use it to read stored data (for example, from the
+ *   database) or to check whether a string is a valid date.
  * - Serialization (configurable): `jsonSerialize()` (and therefore `toArray()` of entities, collections and DTOs)
  *   returns `serializationFormat()`, and `parse()` (used by `hydrate()`) accepts it, as well as any value
  *   understood by `CarbonImmutable::parse()`. Use it with dates received from the front or to rebuild an object
@@ -42,7 +42,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
     protected const TYPE           = CarbonImmutable::class;
 
     /**
-     * Formats allowed by `from()`. The first one is the storage format (`toDb()`).
+     * Formats allowed by `from()`. The first one is the storage format (`toStorageValue()`).
      */
     protected static array $formats = [DateFormat::datetime_YMD->value];
 
@@ -262,7 +262,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
      * uses to read it back (the application timezone or `UTC` if the format contains `\Z`).
      * It does not depend on the serialization config, so an object can be rebuilt from it with `from()`.
      */
-    public function toDb(): ?string
+    public function toStorageValue(): ?string
     {
         $format = static::$formats[0];
 

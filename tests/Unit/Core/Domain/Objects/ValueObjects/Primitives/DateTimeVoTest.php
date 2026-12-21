@@ -507,14 +507,14 @@ class DateTimeVoTest extends TestCase
 
         $date = new DateTimeImmutable(self::ELOQUENT);
 
-        $this->assertSame(self::LOCAL, TimestampVo::from($date, tz: 'Asia/Tokyo')->toDb());
-        $this->assertSame('2026-03-29 04:30:00', DateTimeVo::from($date)->toDb());
-        $this->assertSame('04:30:00', TimeVo::from($date)->toDb());
-        $this->assertNull(TimestampNullVo::from(null)->toDb());
+        $this->assertSame(self::LOCAL, TimestampVo::from($date, tz: 'Asia/Tokyo')->toStorageValue());
+        $this->assertSame('2026-03-29 04:30:00', DateTimeVo::from($date)->toStorageValue());
+        $this->assertSame('04:30:00', TimeVo::from($date)->toStorageValue());
+        $this->assertNull(TimestampNullVo::from(null)->toStorageValue());
 
         // The storage format is read back by from()
-        $this->assertTrue(TimestampVo::from(TimestampVo::from($date)->toDb())->eq($date));
-        $this->assertTrue(DateTimeVo::from(DateTimeVo::from($date)->toDb())->eq($date));
+        $this->assertTrue(TimestampVo::from(TimestampVo::from($date)->toStorageValue())->eq($date));
+        $this->assertTrue(DateTimeVo::from(DateTimeVo::from($date)->toStorageValue())->eq($date));
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -584,12 +584,12 @@ class DateTimeVoTest extends TestCase
             'starts_at' => self::LOCAL,
             'ends_on'   => null,
             'opens_at'  => '04:30:00',
-        ], $entity->toArrayDb(true));
+        ], $entity->toStorageArray(true));
 
         $rebuildings = [
-            'toArray + hydrate'   => ScheduleEntity::hydrate($entity->toArray()),
-            'toArrayDb + from'    => ScheduleEntity::from($entity->toArrayDb(true)),
-            'toArrayDb + hydrate' => ScheduleEntity::hydrate($entity->toArrayDb(true)),
+            'toArray + hydrate'        => ScheduleEntity::hydrate($entity->toArray()),
+            'toStorageArray + from'    => ScheduleEntity::from($entity->toStorageArray(true)),
+            'toStorageArray + hydrate' => ScheduleEntity::hydrate($entity->toStorageArray(true)),
         ];
 
         foreach ($rebuildings as $name => $rebuilt) {

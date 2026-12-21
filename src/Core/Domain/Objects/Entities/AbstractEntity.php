@@ -113,7 +113,12 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, R
         return false;
     }
 
-    public function toArrayDb($keepId = false): array
+    /**
+     * Datos para persistir la entidad: `props()` con las fechas en su formato de almacenamiento (`storageProps()`),
+     * filtrados por `$fillable` (si está definido) o, si no, sin `created_at`, `updated_at`, `deleted_at` ni la
+     * clave primaria autoincremental (salvo que `$keepId` sea `true`).
+     */
+    public function toStorageArray($keepId = false): array
     {
         $array = $this->storageProps();
         if (! is_null(static::$fillable)) {
@@ -126,18 +131,18 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, R
         return $array;
     }
 
-    public function toArrayWith(array $fields, $fromArrayDb = false): array
+    public function toArrayWith(array $fields, $fromStorage = false): array
     {
-        $arrayValues = $fromArrayDb ? $this->toArrayDb() : $this->props();
+        $arrayValues = $fromStorage ? $this->toStorageArray() : $this->props();
         foreach ($arrayValues as $key => $value) {
             if (! in_array($key, $fields)) unset($arrayValues[$key]);
         }
         return $arrayValues;
     }
 
-    public function toArrayWithout(array $fields, $fromArrayDb = false): array
+    public function toArrayWithout(array $fields, $fromStorage = false): array
     {
-        $array = $fromArrayDb ? $this->toArrayDb() : $this->props();
+        $array = $fromStorage ? $this->toStorageArray() : $this->props();
         foreach ($fields as $field) {
             unset($array[$field]);
         }

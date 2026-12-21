@@ -30,13 +30,13 @@ final class EloquentCommentRepository implements CommentRepository
 
     public function create(CommentEntity $comment): void
     {
-        $this->model::query()->create($comment->toArrayDb());
+        $this->model::query()->create($comment->toStorageArray());
     }
 
     public function update(CommentEntity $comment): void
     {
         $this->model->newQuery()
             ->findOrFail($comment->id->value)
-            ->update($comment->toArrayDb());
+            ->update($comment->toStorageArray());
     }
 }
