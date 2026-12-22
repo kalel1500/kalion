@@ -209,9 +209,9 @@ abstract class AbstractCollectionBase extends IlluminateCollection implements Ar
         return $this->fromItems(parent::diffUsing($items, $callback)->all());
     }
 
-    public function dot(): Collection
+    public function dot($depth = INF): Collection
     {
-        return $this->callOnBase('dot', representations: true);
+        return $this->callOnBase('dot', [$depth], representations: true);
     }
 
     /**
