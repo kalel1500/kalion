@@ -496,6 +496,21 @@ Además, ya no se pueden pasar datos vacíos esperando un `null`: `from([])` aho
 * `CollectionInts::from(['1'])` ahora lanza `TypeError` porque `from()` es estricto. Usa `hydrate()` si los valores vienen sin tipar (por ejemplo, de la BD o del front).
 * `new Collection(null)` ahora devuelve `[null]`. Para obtener una colección vacía usa `Collection::from(null)`.
 * Ya no existe el parametro `valueModifierCallback` al crear las colecciones que exteinden de `AbstractCollectionVo`. Para castear los valores, usa `hydrate()` en lugar de `from()`.
+* **OJO (efecto secundario de `ArrayConvertible` => `Arrayable`):** como las colecciones del paquete ahora implementan `Arrayable` (de Laravel), el helper `collect()` de Laravel detecta ese `Arrayable` y llama a `toArray()`, por lo que los items **se convierten en arrays** en lugar de mantenerse como objetos (entidades, DTOs...). Antes se mantenían como objetos.
+
+```php
+    $posts = PostCollection::from($query->toArray()); // colección de PostEntity
+
+    // Antes: $item era PostEntity
+    // Ahora (v0.68.0-beta.0): $item es un array y falla
+    collect($posts)->map(fn(PostEntity $item) => $item->name);
+
+    // Solución: usar los métodos de la propia colección (o `->all()` para obtener los items sin convertirlos)
+    $posts->map(fn(PostEntity $item) => $item->name);
+    collect($posts->all())->map(fn(PostEntity $item) => $item->name);
+```
+
+* Este comportamiento se corrige en la `v0.69.0-beta.0`, donde las colecciones pasan a extender la colección de Laravel y `collect()` ya no convierte los items.
 
 #### 4. Interfaces, traits y atributos renombrados o movidos
 
