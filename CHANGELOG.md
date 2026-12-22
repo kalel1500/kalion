@@ -1,8 +1,17 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.1...master)
+
+## [v0.72.0-beta.1](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.0...v0.72.0-beta.1) - 2026-12-22
+
+### Fixed
+
+* Corregida la firma de `AbstractCollectionBase::dot()`: ahora acepta el parámetro `$depth` (`dot($depth = INF)`) y lo reenvía a Laravel. Desde Laravel v12.55.0 `Collection::dot()` recibe `$depth`, por lo que la firma anterior (`dot()`) provocaba un error de compatibilidad al declarar la clase.
 
 ## [v0.72.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.71.0-beta.0...v0.72.0-beta.0) - 2026-12-21
+
+> [!WARNING]
+> ⚠️ ATENCIÓN: Esta versión es incompatible con Laravel v12.55.0 o superior: la firma de `AbstractCollectionBase::dot()` no coincide con la de `Illuminate\Support\Collection::dot($depth = INF)` y provoca un error fatal. Corrección disponible en la versión v0.72.0-beta.1.
 
 ### Migration notes
 
@@ -106,6 +115,9 @@ El comportamiento no cambia.
 * `(string)` de un DTO lanzaba un `TypeError` si `json_encode()` fallaba (devolvía `false`). Ahora devuelve `''`.
 
 ## [v0.71.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.70.0-beta.0...v0.71.0-beta.0) - 2026-12-20
+
+> [!WARNING]
+> ⚠️ ATENCIÓN: Esta versión es incompatible con Laravel v12.55.0 o superior: la firma de `AbstractCollectionBase::dot()` no coincide con la de `Illuminate\Support\Collection::dot($depth = INF)` y provoca un error fatal. Corrección disponible en la versión v0.72.0-beta.1.
 
 ### Migration notes
 
@@ -281,6 +293,9 @@ Además, un JSON válido que no representa un objeto o una lista (`'5'`, `'true'
 
 ## [v0.70.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.69.0-beta.0...v0.70.0-beta.0) - 2026-12-16
 
+> [!WARNING]
+> ⚠️ ATENCIÓN: Esta versión es incompatible con Laravel v12.55.0 o superior: la firma de `AbstractCollectionBase::dot()` no coincide con la de `Illuminate\Support\Collection::dot($depth = INF)` y provoca un error fatal. Corrección disponible en la versión v0.72.0-beta.1.
+
 ### Migration notes
 
 #### 1. No se puede repetir una relación en el mismo nivel de `with()`
@@ -311,6 +326,9 @@ $posts->with(['tags:f' => ['tagType:f', 'posts'], 'comments'], true);
 * (breaking) Se renombra el trait `ParsesRelationFlags` a `ParsesRelationDefinitions`, ya que además de interpretar los flags (`:f`, `:s`) ahora valida la definición de `with`.
 
 ## [v0.69.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.68.0-beta.0...v0.69.0-beta.0) - 2026-12-15
+
+> [!WARNING]
+> ⚠️ ATENCIÓN: Esta versión es incompatible con Laravel v12.55.0 o superior: la firma de `AbstractCollectionBase::dot()` no coincide con la de `Illuminate\Support\Collection::dot($depth = INF)` y provoca un error fatal. Corrección disponible en la versión v0.72.0-beta.1.
 
 ### Migration notes
 
