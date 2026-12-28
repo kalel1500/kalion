@@ -40,7 +40,7 @@ abstract class AbstractDataTransferObject implements Arrayable, BuildArrayable, 
     }
 
     /**
-     * Datos para reconstruir el DTO con `from()`: `props()` con las fechas en su formato de construcción
+     * Datos para reconstruir el DTO con `from()`: `props()` con las fechas en su formato canónico
      * (`buildProps()`). A diferencia de `toArray()`, no incluye los métodos `#[Computed]` ni depende de la
      * configuración de serialización.
      */

@@ -127,7 +127,7 @@ return [
     |                           without some fields, like "d/m/Y", lose them).
     |                           It does not affect "from()" nor
     |                           "toBuildArray()"/"toStorageArray()", which use
-    |                           the build format of each VO.
+    |                           the canonical format of each VO.
     |
     | - "serialize_to_local_tz": Whether "jsonSerialize()" converts the date to
     |                          the "local_timezone" (true) or not (false)

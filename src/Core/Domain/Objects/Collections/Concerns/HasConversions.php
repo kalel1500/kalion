@@ -84,7 +84,7 @@ trait HasConversions
 
     /**
      * Datos para reconstruir la colección con `from()`: el `toBuildArray()` de los items `BuildArrayable` (entidades,
-     * DTOs y colecciones), el `toBuildValue()` de las fechas y, en el resto de items, lo mismo que `toArray()`.
+     * DTOs y colecciones), el `toCanonicalString()` de las fechas y, en el resto de items, lo mismo que `toArray()`.
      */
     public function toBuildArray(): array
     {
@@ -99,7 +99,7 @@ trait HasConversions
     private function itemsToArray(bool $forBuild): array
     {
         return array_map(fn($item) => match (true) {
-            $forBuild && $item instanceof AbstractDateTimeVo => $item->toBuildValue(),
+            $forBuild && $item instanceof AbstractDateTimeVo => $item->toCanonicalString(),
             $forBuild && $item instanceof BuildArrayable     => $item->toBuildArray(),
             $item instanceof IlluminateArrayable             => $item->toArray(),
             $item instanceof AbstractValueObject             => $item->value,

@@ -22,7 +22,7 @@ use Throwable;
  *   (`$tz`) or, by default, in the application timezone (`date_default_timezone_get()`), regardless of the origin
  *   of the data (for example, `2026-03-29T02:30:00.000000Z` and `2026-03-29 04:30:00.000000` are the same date
  *   with `Europe/Madrid`).
- * - Build representation (strict and independent of the config): `toBuildValue()` (used by `toBuildArray()` of
+ * - Canonical representation (strict and independent of the config): `toCanonicalString()` (used by `toBuildArray()` of
  *   entities, DTOs and collections, and by `toStorageArray()` of the entities) returns the first of
  *   `static::$formats`, and `from()` only accepts `static::$formats` (or the `$formats` received). Use it to read
  *   stored data (for example, from the database), to check whether a string is a valid date or to rebuild an object
@@ -43,7 +43,7 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
     protected const TYPE           = CarbonImmutable::class;
 
     /**
-     * Formats allowed by `from()`. The first one is the build format (`toBuildValue()`).
+     * Formats allowed by `from()`. The first one is the canonical format (`toCanonicalString()`).
      */
     protected static array $formats = [DateFormat::datetime_YMD->value];
 
@@ -259,11 +259,11 @@ abstract class AbstractDateTimeVo extends AbstractValueObject
     }
 
     /**
-     * Build representation of the date: the first format of `static::$formats` in the timezone that `from()`
+     * Canonical representation of the date: the first format of `static::$formats` in the timezone that `from()`
      * uses to read it back (the application timezone or `UTC` if the format contains `\Z`).
      * It does not depend on the serialization config, so an object can be rebuilt from it with `from()`.
      */
-    public function toBuildValue(): ?string
+    public function toCanonicalString(): ?string
     {
         $format = static::$formats[0];
 

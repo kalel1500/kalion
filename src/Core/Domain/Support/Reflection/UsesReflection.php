@@ -492,8 +492,8 @@ trait UsesReflection
     }
 
     /**
-     * Same as `props()`, but in the format accepted by `from()`: the dates in their build format
-     * (`AbstractDateTimeVo::toBuildValue()`) instead of the serialization one, and the nested `BuildArrayable` objects
+     * Same as `props()`, but in the format accepted by `from()`: the dates in their canonical format
+     * (`AbstractDateTimeVo::toCanonicalString()`) instead of the serialization one, and the nested `BuildArrayable` objects
      * (entities, DTOs and collections) with their `toBuildArray()`. It does not depend on `kalion.dates.serialization_*`.
      */
     protected function buildProps(): array
@@ -502,7 +502,7 @@ trait UsesReflection
         foreach ($props as $key => $value) {
             $property = property_exists($this, (string)$key) ? ($this->{$key} ?? null) : null;
             $props[$key] = match (true) {
-                $property instanceof AbstractDateTimeVo => $property->toBuildValue(),
+                $property instanceof AbstractDateTimeVo => $property->toCanonicalString(),
                 $property instanceof BuildArrayable     => $property->toBuildArray(),
                 default                                 => $value,
             };

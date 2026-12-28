@@ -503,20 +503,20 @@ class DateTimeVoTest extends TestCase
     // Storage
     // ---------------------------------------------------------------------------------------------------------------
 
-    public function test_to_build_value_uses_the_build_format_and_ignores_the_serialization_config(): void
+    public function test_to_canonical_string_uses_the_canonical_format_and_ignores_the_serialization_config(): void
     {
         kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i', 'kalion.dates.serialize_to_local_tz' => true, 'kalion.dates.local_timezone' => 'America/New_York']);
 
         $date = new DateTimeImmutable(self::ELOQUENT);
 
-        $this->assertSame(self::LOCAL, TimestampVo::from($date, tz: 'Asia/Tokyo')->toBuildValue());
-        $this->assertSame('2026-03-29 04:30:00', DateTimeVo::from($date)->toBuildValue());
-        $this->assertSame('04:30:00', TimeVo::from($date)->toBuildValue());
-        $this->assertNull(TimestampNullVo::from(null)->toBuildValue());
+        $this->assertSame(self::LOCAL, TimestampVo::from($date, tz: 'Asia/Tokyo')->toCanonicalString());
+        $this->assertSame('2026-03-29 04:30:00', DateTimeVo::from($date)->toCanonicalString());
+        $this->assertSame('04:30:00', TimeVo::from($date)->toCanonicalString());
+        $this->assertNull(TimestampNullVo::from(null)->toCanonicalString());
 
-        // The build format is read back by from()
-        $this->assertTrue(TimestampVo::from(TimestampVo::from($date)->toBuildValue())->eq($date));
-        $this->assertTrue(DateTimeVo::from(DateTimeVo::from($date)->toBuildValue())->eq($date));
+        // The canonical format is read back by from()
+        $this->assertTrue(TimestampVo::from(TimestampVo::from($date)->toCanonicalString())->eq($date));
+        $this->assertTrue(DateTimeVo::from(DateTimeVo::from($date)->toCanonicalString())->eq($date));
     }
 
     // ---------------------------------------------------------------------------------------------------------------

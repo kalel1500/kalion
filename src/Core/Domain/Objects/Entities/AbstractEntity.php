@@ -115,7 +115,7 @@ abstract class AbstractEntity implements Arrayable, BuildArrayable, Constructabl
     }
 
     /**
-     * Datos para reconstruir la entidad con `from()`: `props()` con las fechas en su formato de construcción
+     * Datos para reconstruir la entidad con `from()`: `props()` con las fechas en su formato canónico
      * (`buildProps()`) y las relaciones cargadas (`with()`) con su propio `toBuildArray()`, para poder volver a
      * cargarlas con `with()`. A diferencia de `toArray()`, no incluye los métodos `#[Computed]` ni depende de la
      * configuración de serialización.
@@ -133,7 +133,7 @@ abstract class AbstractEntity implements Arrayable, BuildArrayable, Constructabl
     }
 
     /**
-     * Datos para persistir la entidad: `props()` con las fechas en su formato de construcción (`buildProps()`),
+     * Datos para persistir la entidad: `props()` con las fechas en su formato canónico (`buildProps()`),
      * filtrados por `$fillable` (si está definido) o, si no, sin `created_at`, `updated_at`, `deleted_at` ni la
      * clave primaria autoincremental (salvo que `$keepId` sea `true`).
      */
