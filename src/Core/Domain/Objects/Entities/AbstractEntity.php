@@ -12,7 +12,7 @@ use ReflectionClass;
 use Stringable;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\BuildArrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
@@ -26,7 +26,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ComputedMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
-abstract class AbstractEntity implements Arrayable, Buildable, Constructable, Hydratable, Relatable, Jsonable, JsonSerializable, Stringable
+abstract class AbstractEntity implements Arrayable, BuildArrayable, Constructable, Hydratable, Relatable, Jsonable, JsonSerializable, Stringable
 {
     use UsesReflection, ParsesRelationDefinitions, HasTryFrom;
 

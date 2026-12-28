@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use stdClass;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\BuildArrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Collection;
@@ -42,7 +42,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\Entities\ParsesRelationDefinitions;
  *
  * @extends IlluminateCollection<array-key, TItem>
  */
-abstract class AbstractCollectionBase extends IlluminateCollection implements Arrayable, Buildable, Constructable, Hydratable
+abstract class AbstractCollectionBase extends IlluminateCollection implements Arrayable, BuildArrayable, Constructable, Hydratable
 {
     use BuildsFromData,
         DerivesCollections,

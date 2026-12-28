@@ -13,7 +13,7 @@ use ReflectionParameter;
 use ReflectionProperty;
 use ReflectionUnionType;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\BuildArrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Parsable;
@@ -493,7 +493,7 @@ trait UsesReflection
 
     /**
      * Same as `props()`, but in the format accepted by `from()`: the dates in their build format
-     * (`AbstractDateTimeVo::toBuildValue()`) instead of the serialization one, and the nested `Buildable` objects
+     * (`AbstractDateTimeVo::toBuildValue()`) instead of the serialization one, and the nested `BuildArrayable` objects
      * (entities, DTOs and collections) with their `toBuildArray()`. It does not depend on `kalion.dates.serialization_*`.
      */
     protected function buildProps(): array
@@ -503,7 +503,7 @@ trait UsesReflection
             $property = property_exists($this, (string)$key) ? ($this->{$key} ?? null) : null;
             $props[$key] = match (true) {
                 $property instanceof AbstractDateTimeVo => $property->toBuildValue(),
-                $property instanceof Buildable          => $property->toBuildArray(),
+                $property instanceof BuildArrayable     => $property->toBuildArray(),
                 default                                 => $value,
             };
         }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns;
 
 use Illuminate\Contracts\Support\Arrayable as IlluminateArrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\BuildArrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts\AbstractCollectionBase;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
@@ -83,7 +83,7 @@ trait HasConversions
     }
 
     /**
-     * Datos para reconstruir la colección con `from()`: el `toBuildArray()` de los items `Buildable` (entidades,
+     * Datos para reconstruir la colección con `from()`: el `toBuildArray()` de los items `BuildArrayable` (entidades,
      * DTOs y colecciones), el `toBuildValue()` de las fechas y, en el resto de items, lo mismo que `toArray()`.
      */
     public function toBuildArray(): array
@@ -100,7 +100,7 @@ trait HasConversions
     {
         return array_map(fn($item) => match (true) {
             $forBuild && $item instanceof AbstractDateTimeVo => $item->toBuildValue(),
-            $forBuild && $item instanceof Buildable          => $item->toBuildArray(),
+            $forBuild && $item instanceof BuildArrayable     => $item->toBuildArray(),
             $item instanceof IlluminateArrayable             => $item->toArray(),
             $item instanceof AbstractValueObject             => $item->value,
             default                                          => $item,

@@ -9,7 +9,7 @@ use JsonSerializable;
 use Stringable;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\BuildArrayable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
@@ -17,7 +17,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
-abstract class AbstractDataTransferObject implements Arrayable, Buildable, Constructable, Hydratable, Jsonable, JsonSerializable, Stringable
+abstract class AbstractDataTransferObject implements Arrayable, BuildArrayable, Constructable, Hydratable, Jsonable, JsonSerializable, Stringable
 {
     use UsesReflection, HasTryFrom;
 
