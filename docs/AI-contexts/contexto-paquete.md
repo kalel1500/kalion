@@ -1,10 +1,10 @@
 # kalel1500/kalion
 
-Este es un paquete de Laravel llamado Kalion para facilitar el uso de la **Clean architecture** y el **DDD** en Laravel. Aunque con el tiempo he ido añadiendo mas funcionalidades.
+Este es un paquete de Laravel llamado Kalion para facilitar el uso de la **Clean architecture** y el **DDD** en Laravel. Aunque con el tiempo he ido añadiendo más funcionalidades.
 
 ## Objetos (Entities, ValueObjects, DTOs y Colecciones)
 
-La base son las Entidades, ValueObjects, DTOs y Colecciones que se encuentran en el dominio, y que son independientes de Laravel. Con estos objetos es mas fácil crear un dominio limpio y desacoplado de Laravel.
+La base son las Entidades, ValueObjects, DTOs y Colecciones que se encuentran en el dominio, y que son independientes de Laravel (la única dependencia es que mis colecciones extienden de las de Laravel `Illuminate\Support\Collection`). Con estos objetos es más fácil crear un dominio limpio y desacoplado de Laravel (sobre todo de eloquent).
 
 Para cada objeto hay una clase abstracta que implementa la lógica común de todos los objetos de ese tipo. Por ejemplo, AbstractValueObject, AbstractEntity, AbstractDataTransferObject, AbstractBaseCollection.
 
@@ -26,13 +26,13 @@ Para mas detalle ver el archivo `AbstractCollectionBase.php`
 
 Los Value Objects son objetos que representan un valor. Según la teoría de la **Clean architecture** se debería declarar uno para cada propiedad de cada entidad. Pero yo prefiero tener genéricos para cada tipo de dato (String, Int, Float, Bool, DateTime, etc.) para no tener que crear tantas clases iguales (la mayoría serán strings). En los pocos casos donde haya una lógica de negocio específica para un valor, entonces sí que creo un Value Object especifico para ese valor. En este paquete hay Value Objects genéricos para cada tipo de dato como StringVo, IntVo, etc. cada uno tiene su version nullable (StringNullVo, IntNullVo, etc.)
 
-Los VOs tenéis las constantes CLASS_REQUIRED y CLASS_NULLABLE y los métodos `toNull()` y `toNotNull()` que devuelven la clase correspondiente.
+Los VOs tienen las constantes `CLASS_REQUIRED` y `CLASS_NULLABLE` y los métodos `toNull()` y `toNotNull()` que devuelven la clase correspondiente.
 
 #### VOs de fechas (AbstractDateTimeVo)
 
 El constructor recibe `DateTimeInterface` y el `timezone` y guarda una instancia de carbon en el `value`.
 
-Tiene una propiedad estática "$formats" que el método "from" debe cumplir si recibe un string.
+Tiene una propiedad estática `$formats` que el método `from` debe cumplir si recibe un string.
 
 Hay varias configuraciónes para definir el timezone y el formato del paquete (al serializar los valores).
 
@@ -40,7 +40,7 @@ Para más detalle ver el archivo `AbstractDateTimeVo.php`
 
 ## Entities y DTOs
 
-Son clases que representan datos con varios valores. Normalmente, todas las propiedades suelen estar tipadas con los VOs.
+Son clases que representan datos con varios valores. Normalmente, todas las propiedades suelen estar tipadas con los VOs (aunque no es obligatorio).
 
 Las Entities son objetos que representan una entidad del dominio. Es decir que para cada modelo de eloquent debería haber una entidad que lo represente.
 Toda la lógica de negocio debería estar en las entidades y no en los modelos de eloquent. Los modelos de eloquent deberían ser solo para persistir y leer los datos en la base de datos. Cuanto más pegada a la entidad este la lógica mejor.
@@ -49,7 +49,7 @@ Toda la lógica de negocio debería estar en las entidades y no en los modelos d
 
 Las entidades también tienen relaciones como en Laravel, pero en vez de devolver un modelo de eloquent devuelven otra entidad o una colección de entidades.
 
-Las relaciones se definen con el atributo `RelationOf` que indica la clase de la entidad/coleccion relacionada. Esto permite que las reconstruir las entidades de las relaciones usando la reflexión. Dentro de cada método de relación se debe llamar al "$this->getRelation()" para que la entidad pueda reconstruir la relación.
+Las relaciones se definen con el atributo `RelationOf` que indica la clase de la entidad/coleccion relacionada. Esto permite reconstruir las entidades de las relaciones usando la reflexión. Dentro de cada método de relación se debe llamar al `$this->getRelation()` para que la entidad pueda acceder a la relación.
 
 Ejemplo de una entidad:
 
@@ -118,7 +118,7 @@ Como ves las entidades están completamente desacopladas de Laravel y Eloquent. 
 
 ### Propiedades computadas
 
-Tanto las entidades como los DTOs pueden tener propiedades computadas que se definen con el atributo `Computed`. Estas propiedades no se guardan en la base de datos y no se pasan al constructor. Es decir, una entidad solo debería tener las propiedades que se guardan en la base de datos. Las propiedades que se calculen a partir de otras propiedades deberían ser computadas. Dentro de cada método computado se debe llamar al "$this->computed()" para solo se ejecute el cálculo una vez por cada propiedad.
+Tanto las entidades como los DTOs pueden tener propiedades computadas que se definen con el atributo `Computed`. Estas propiedades no se guardan en la base de datos y no se pasan al constructor. Es decir, una entidad solo debería tener las propiedades que se guardan en la base de datos. Las propiedades que se calculen a partir de otras propiedades deberían ser computadas. Dentro de cada método computado se debe llamar al `$this->computed()` para solo se ejecute el cálculo una vez por cada propiedad.
 
 Ejemplo de propiedad computada:
 
@@ -155,9 +155,9 @@ class SystemEntity extends AbstractEntity
 
 Esta es muy simple, pero en otros casos es posible que una propiedad computada use las relaciones para calcular su valor.
 
-### Flag `isFull` para cargar propiedades computadas
+#### Flag `isFull` para cargar propiedades computadas
 
-Como la entidad no hace consultas, si una propiedad computada usara una relación estaríamos obligados a pasar esa relación cada vez que se instanciara una entidad aunque no fuera necesaria ese caso. Para solucionar eso el método `with` de la entidad y laa colección tiene el segundo parámetro `isFull`. Ejemplo:
+Como la entidad no hace consultas, si una propiedad computada usara una relación estaríamos obligados a pasar esa relación cada vez que se instanciara una entidad aunque no fuera necesaria ese caso. Para solucionar eso el método `with` (de la entidad y la colección) tiene el segundo parámetro `isFull`. Ejemplo:
 ```php
     PostCollection::from($data->toArray())->with(['tags.type', 'user'], isFull: true);
 ```
@@ -169,7 +169,7 @@ En este punto verás que nos traemos las propiedades computadas de PostEntity, p
 ```
 > En este ejemplo se añadirán al `toArray()` las props computadas de `PostEntity`, `TagEntity`, `TagTypeEntity` y `UserEntity`.
 
-### Contextos para propiedades computadas
+#### Contextos para propiedades computadas
 
 Ahora verás que hay otro problema y es que es posible que algunas propiedades computadas solo las necesitemos en una vista y no en otra. Para solucionar eso el atributo `#[Computed]` acepta un parámetro `context` (como un código identificativo), Después el `isFull` puede ser un string para indicar el contexto que queremos cargar.
 ```php
@@ -193,8 +193,19 @@ También puede pasar que una propiedad computada no dependa de nada y quieras ca
         return $this->computed(fn() => $this->id->isLessThan(self::NEW_GEO_FIRST_ID));
     }
 ```
+> De esta forma se añadirá siempre sin tener que pasar al parámetro `isFull` en el with (ni el flag si es una relación).
 
-De esta forma se añadirá siempre sin tener que pasar al parámetro `isFull` en el with (ni el flag si es una relación).
+##### Cosas a tener en cuenta con los contextos
+
+La propiedad computada puede recibir varios contextos si se le pasa un array. Por ejemplo `#[Computed(['forDashboard','forAdmin'])]`. En este caso la propiedad computada se añadirá al `toArray()` si se pasa el contexto `forDashboard` o el contexto `forAdmin` en el `isFull` del `with`.
+
+Cuando se añade un contexto a una propiedad computada, esa propiedad solo se añadirá al `toArray()` si se pasa el contexto en el `isFull` del `with`. Si no se pasa el contexto, la propiedad computada no se añadirá al `toArray()` aunque se haya pasado el flag `isFull: true`. Si queremos que la propiedad computada se añada siempre al `toArray()` aunque tenga contextos, podemos usar el segundo parámetro `$addOnFull` del atributo `#[Computed]`. Por ejemplo `#[Computed(contexts: 'forDashboard', addOnFull: true)]`. En este caso la propiedad computada se añadirá al `toArray()` tanto si el `isFull` del `with` es `true` como si es `'forDashboard'`.
+
+### DTOs
+
+Son más simples que las entidades: no tienen relaciones pero sí propiedades computadas. Son objetos que representan datos que se pasan entre capas de la aplicación. Normalmente se usan para no pasar arrays planos y tipar los datos que se pasan como parámetros. Por ejemplo, un DTO puede representar los datos que se reciben de una petición HTTP o los datos que se envían a una vista.
+
+En algún caso complejo se puede necesitar desactivar la reflexion automática (que se llama en los métodos `hydrate` y `from`). Para ello se puede usar el atributo `#[DisableReflection]` en la clase del DTO. Al usarlo se debe implementar el método `props` para definir como se transforma el DTO a un array. Otra opción es habilitar la serialización JSON pasándole el parámetro `useJsonSerialization` al atributo: `#[DisableReflection(useJsonSerialization: true)]`.
 
 ## Components de Blade
 
