@@ -1,6 +1,74 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.1...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.73.0-beta.0...master)
+
+## [v0.73.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.1...v0.73.0-beta.0) - 2026-12-28
+
+### Migration notes
+
+#### 1. `toMakeArray()` se sustituye por `toBuildArray()`
+
+`toMakeArray()` venía de cuando `from()` no aceptaba propiedades que no estuvieran en el constructor. Como `from()` ya las ignora, su única función real era devolver las fechas en el formato que acepta `from()`. Se elimina (junto con la interfaz `MakeArrayable`) y su lugar lo ocupa `toBuildArray()`, que ahora existe en entidades, DTOs y colecciones (interfaz `BuildArrayable`).
+
+Antes:
+
+```php
+ScheduleDto::from($dto->toMakeArray());
+$dtos->toMakeArray();
+```
+
+Ahora:
+
+```php
+ScheduleDto::from($dto->toBuildArray());
+$dtos->toBuildArray();
+```
+
+Si solo usabas `toMakeArray()` para leer los datos del DTO (y no para reconstruirlo con `from()`), usa `toArray()`.
+
+Si tenías DTOs con `#[DisableReflection]` que sobrescribían `toMakeArray()`, renombra ese método a `toBuildArray()`.
+
+#### 2. `toStorageValue()` se renombra a `toCanonicalString()`
+
+El formato no tiene que ver con el almacenamiento (un DTO no se guarda): es el primero de los `$formats` del VO, el que acepta `from()`.
+
+Antes:
+
+```php
+$vo->toStorageValue();
+```
+
+Ahora:
+
+```php
+$vo->toCanonicalString();
+```
+
+El comportamiento no cambia.
+
+### Added
+
+* Nueva interfaz `Domain\Contracts\BuildArrayable` con el método `toBuildArray()`, implementada por `AbstractEntity`, `AbstractDataTransferObject` y `AbstractCollectionBase`. Devuelve los datos para reconstruir el objeto con `from()`, con las fechas en su formato canónico (`toCanonicalString()`) independientemente de la configuración de serialización (`kalion.dates.serialization_*`):
+    * No incluye los métodos `#[Computed]`.
+    * Es recursivo: los objetos `BuildArrayable` anidados (y los items `BuildArrayable` de las colecciones) usan también su `toBuildArray()`.
+    * En las entidades incluye las relaciones cargadas con `with()`, para poder volver a cargarlas tras `from()`: `PostEntity::from($post->toBuildArray())->with('comments')`.
+    * `toArray()` no cambia: sigue siendo la serialización (pareja de `hydrate()`).
+
+### Changed
+
+* (breaking) `AbstractDateTimeVo::toStorageValue()` renombrado a `toCanonicalString()` (ver Migration notes).
+* El método protegido `storageProps()` de entidades y DTOs se renombra a `buildProps()`. Lo usan `toBuildArray()` y `AbstractEntity::toStorageArray()` (cuyo resultado no cambia).
+* `toCollection()` (y por tanto `pluckTo()`) construye la nueva colección con `toBuildArray()` en lugar de con `toMakeArray()`/`toArray()`.
+
+### Removed
+
+* (breaking) `AbstractDataTransferObject::toMakeArray()` y `AbstractCollectionDto::toMakeArray()` (usar `toBuildArray()`).
+* (breaking) Interfaz `Domain\Contracts\MakeArrayable`.
+
+### Fixed
+
+* `toCollection()` sobre una colección de entidades fallaba si alguna fecha no estaba en un formato aceptado por su `from()` (por ejemplo, con un `kalion.dates.serialization_format` personalizado o con `DateVo`/`TimeVo`), ya que usaba `toArray()`.
+* Las fechas de los DTOs y colecciones anidados dentro de un DTO no se convertían al formato de `from()` (solo las del primer nivel), por lo que el DTO no se podía reconstruir con `from()` a partir de sus propios datos.
 
 ## [v0.72.0-beta.1](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.0...v0.72.0-beta.1) - 2026-12-22
 
