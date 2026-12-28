@@ -20,7 +20,9 @@ use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimestampNul
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimestampVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\TimeVo;
 use Thehouseofel\Kalion\Tests\Fixtures\Entities\PostEntity;
+use Thehouseofel\Kalion\Tests\Fixtures\DataObjects\Collections\ScheduleDtoCollection;
 use Thehouseofel\Kalion\Tests\Fixtures\DataObjects\ScheduleDto;
+use Thehouseofel\Kalion\Tests\Fixtures\DataObjects\ScheduleGroupDto;
 use Thehouseofel\Kalion\Tests\Fixtures\Entities\ScheduleEntity;
 use PHPUnit\Framework\TestCase;
 
@@ -501,20 +503,20 @@ class DateTimeVoTest extends TestCase
     // Storage
     // ---------------------------------------------------------------------------------------------------------------
 
-    public function test_to_db_uses_the_storage_format_and_ignores_the_serialization_config(): void
+    public function test_to_build_value_uses_the_build_format_and_ignores_the_serialization_config(): void
     {
         kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i', 'kalion.dates.serialize_to_local_tz' => true, 'kalion.dates.local_timezone' => 'America/New_York']);
 
         $date = new DateTimeImmutable(self::ELOQUENT);
 
-        $this->assertSame(self::LOCAL, TimestampVo::from($date, tz: 'Asia/Tokyo')->toStorageValue());
-        $this->assertSame('2026-03-29 04:30:00', DateTimeVo::from($date)->toStorageValue());
-        $this->assertSame('04:30:00', TimeVo::from($date)->toStorageValue());
-        $this->assertNull(TimestampNullVo::from(null)->toStorageValue());
+        $this->assertSame(self::LOCAL, TimestampVo::from($date, tz: 'Asia/Tokyo')->toBuildValue());
+        $this->assertSame('2026-03-29 04:30:00', DateTimeVo::from($date)->toBuildValue());
+        $this->assertSame('04:30:00', TimeVo::from($date)->toBuildValue());
+        $this->assertNull(TimestampNullVo::from(null)->toBuildValue());
 
-        // The storage format is read back by from()
-        $this->assertTrue(TimestampVo::from(TimestampVo::from($date)->toStorageValue())->eq($date));
-        $this->assertTrue(DateTimeVo::from(DateTimeVo::from($date)->toStorageValue())->eq($date));
+        // The build format is read back by from()
+        $this->assertTrue(TimestampVo::from(TimestampVo::from($date)->toBuildValue())->eq($date));
+        $this->assertTrue(DateTimeVo::from(DateTimeVo::from($date)->toBuildValue())->eq($date));
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -588,6 +590,7 @@ class DateTimeVoTest extends TestCase
 
         $rebuildings = [
             'toArray + hydrate'        => ScheduleEntity::hydrate($entity->toArray()),
+            'toBuildArray + from'      => ScheduleEntity::from($entity->toBuildArray()),
             'toStorageArray + from'    => ScheduleEntity::from($entity->toStorageArray(true)),
             'toStorageArray + hydrate' => ScheduleEntity::hydrate($entity->toStorageArray(true)),
         ];
@@ -599,7 +602,7 @@ class DateTimeVoTest extends TestCase
         }
     }
 
-    public function test_dto_to_make_array_uses_the_storage_format(): void
+    public function test_dto_to_build_array_uses_the_build_format(): void
     {
         kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i:s', 'kalion.dates.serialize_to_local_tz' => true, 'kalion.dates.local_timezone' => 'America/New_York']);
 
@@ -609,7 +612,7 @@ class DateTimeVoTest extends TestCase
             'opens_at'  => '04:30:00',
         ]);
 
-        $this->assertSame(['starts_at' => self::LOCAL, 'ends_on' => '2026-03-30 10:00:00', 'opens_at' => '04:30:00'], $dto->toMakeArray());
+        $this->assertSame(['starts_at' => self::LOCAL, 'ends_on' => '2026-03-30 10:00:00', 'opens_at' => '04:30:00'], $dto->toBuildArray());
         $this->assertSame('28/03/2026 22:30:00', $dto->toArray()['starts_at']);
     }
 
@@ -624,10 +627,10 @@ class DateTimeVoTest extends TestCase
         ]);
 
         $rebuildings = [
-            'toMakeArray + from'    => ScheduleDto::from($dto->toMakeArray()),
+            'toBuildArray + from'    => ScheduleDto::from($dto->toBuildArray()),
             'toArray + hydrate'     => ScheduleDto::hydrate($dto->toArray()),
             'toJson + hydrate'      => ScheduleDto::hydrate(json_decode($dto->toJson(), true)),
-            'toMakeArray + hydrate' => ScheduleDto::hydrate($dto->toMakeArray()),
+            'toBuildArray + hydrate' => ScheduleDto::hydrate($dto->toBuildArray()),
         ];
 
         foreach ($rebuildings as $name => $rebuilt) {
@@ -635,6 +638,34 @@ class DateTimeVoTest extends TestCase
             $this->assertTrue($rebuilt->ends_on->eq($dto->ends_on->value), $name);
             $this->assertTrue($rebuilt->opens_at->eq($dto->opens_at->value), $name);
         }
+    }
+
+    public function test_dto_to_build_array_converts_the_dates_of_nested_dtos_and_collections(): void
+    {
+        kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i:s']);
+
+        $schedule = ['starts_at' => self::ELOQUENT, 'ends_on' => null, 'opens_at' => '04:30:00'];
+        $dto      = ScheduleGroupDto::from(['day' => '2026-03-29', 'main' => $schedule, 'others' => [$schedule]]);
+
+        $expected = ['starts_at' => self::LOCAL, 'ends_on' => null, 'opens_at' => '04:30:00'];
+        $this->assertSame(['day' => '2026-03-29', 'main' => $expected, 'others' => [$expected]], $dto->toBuildArray());
+
+        $rebuilt = ScheduleGroupDto::from($dto->toBuildArray());
+        $this->assertTrue($rebuilt->day->eq($dto->day->value));
+        $this->assertTrue($rebuilt->main->starts_at->eq($dto->main->starts_at->value));
+        $this->assertTrue($rebuilt->others->first()->opens_at->eq($dto->others->first()->opens_at->value));
+    }
+
+    public function test_dto_collection_to_collection_does_not_depend_on_the_serialization_config(): void
+    {
+        kalion()->config()->fake(['kalion.dates.serialization_format' => 'd/m/Y H:i:s']);
+
+        $dtos = ScheduleDtoCollection::from([['starts_at' => self::ELOQUENT, 'ends_on' => null, 'opens_at' => '04:30:00']]);
+
+        $this->assertSame([['starts_at' => self::LOCAL, 'ends_on' => null, 'opens_at' => '04:30:00']], $dtos->toBuildArray());
+
+        $copy = $dtos->toCollection(ScheduleDtoCollection::class);
+        $this->assertTrue($copy->first()->starts_at->eq($dtos->first()->starts_at->value));
     }
 
     public function test_snapshot_diff_compares_dates_as_instants(): void

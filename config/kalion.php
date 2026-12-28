@@ -126,8 +126,8 @@ return [
     |                           can be rebuilt from its own "toArray()" (formats
     |                           without some fields, like "d/m/Y", lose them).
     |                           It does not affect "from()" nor
-    |                           "toStorageArray()"/"toMakeArray()", which use the
-    |                           storage formats of each VO.
+    |                           "toBuildArray()"/"toStorageArray()", which use
+    |                           the build format of each VO.
     |
     | - "serialize_to_local_tz": Whether "jsonSerialize()" converts the date to
     |                          the "local_timezone" (true) or not (false)

@@ -246,9 +246,9 @@ kalion/
     │   │   │   ├── Exceptions/
     │   │   │   │   └── KalionExceptionInterface.php
     │   │   │   ├── Arrayable.php
+    │   │   │   ├── Buildable.php
     │   │   │   ├── Constructable.php
     │   │   │   ├── Hydratable.php
-    │   │   │   ├── MakeArrayable.php
     │   │   │   ├── Parsable.php
     │   │   │   ├── Relatable.php
     │   │   │   └── Resolvable.php

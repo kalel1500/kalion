@@ -126,4 +126,25 @@ class EntityRelationsTest extends TestCase
         $this->assertSame('comments', $this->readProperty($result, 'with'));
         $this->assertCount(2, $result->first()->comments());
     }
+
+    public function test_entity_to_build_array_includes_the_loaded_relations(): void
+    {
+        $post = PostEntity::from(RawData::post(1))->with(['comments.user'], true);
+
+        $array = $post->toBuildArray();
+        $this->assertArrayNotHasKey('number_comments', $array);
+        $this->assertSame('user 11', $array['comments'][0]['user']['name']);
+
+        $rebuilt = PostEntity::from($array)->with(['comments.user'], true);
+        $this->assertSame($post->toArray(), $rebuilt->toArray());
+    }
+
+    public function test_entity_collection_to_collection_keeps_the_relations(): void
+    {
+        $posts = PostCollection::from([RawData::post(1)])->with('comments', true);
+
+        $result = $posts->toCollection(PostCollection::class);
+
+        $this->assertSame($posts->toArray(), $result->toArray());
+    }
 }

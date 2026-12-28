@@ -12,6 +12,7 @@ use ReflectionClass;
 use Stringable;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
@@ -25,7 +26,7 @@ use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ComputedMetadata;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
-abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, Relatable, Jsonable, JsonSerializable, Stringable
+abstract class AbstractEntity implements Arrayable, Buildable, Constructable, Hydratable, Relatable, Jsonable, JsonSerializable, Stringable
 {
     use UsesReflection, ParsesRelationDefinitions, HasTryFrom;
 
@@ -114,13 +115,31 @@ abstract class AbstractEntity implements Arrayable, Constructable, Hydratable, R
     }
 
     /**
-     * Datos para persistir la entidad: `props()` con las fechas en su formato de almacenamiento (`storageProps()`),
+     * Datos para reconstruir la entidad con `from()`: `props()` con las fechas en su formato de construcción
+     * (`buildProps()`) y las relaciones cargadas (`with()`) con su propio `toBuildArray()`, para poder volver a
+     * cargarlas con `with()`. A diferencia de `toArray()`, no incluye los métodos `#[Computed]` ni depende de la
+     * configuración de serialización.
+     */
+    public function toBuildArray(): array
+    {
+        $data = $this->buildProps();
+
+        foreach ($this->with ?? [] as $key => $rel) {
+            [$relation] = $this->getInfoFromRelationWithFlag(is_array($rel) ? $key : $rel);
+            $data[Str::snake($relation)] = $this->$relation()?->toBuildArray();
+        }
+
+        return $data;
+    }
+
+    /**
+     * Datos para persistir la entidad: `props()` con las fechas en su formato de construcción (`buildProps()`),
      * filtrados por `$fillable` (si está definido) o, si no, sin `created_at`, `updated_at`, `deleted_at` ni la
      * clave primaria autoincremental (salvo que `$keepId` sea `true`).
      */
     public function toStorageArray($keepId = false): array
     {
-        $array = $this->storageProps();
+        $array = $this->buildProps();
         if (! is_null(static::$fillable)) {
             return Arr::only($array, static::$fillable);
         }

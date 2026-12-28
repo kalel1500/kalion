@@ -13,6 +13,7 @@ use ReflectionParameter;
 use ReflectionProperty;
 use ReflectionUnionType;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Parsable;
@@ -491,18 +492,20 @@ trait UsesReflection
     }
 
     /**
-     * Same as `props()`, but with the dates in their storage format (`AbstractDateTimeVo::toStorageValue()`) instead
-     * of the serialization one, so the result does not depend on `kalion.dates.serialization_*` and can be read back
-     * with the strict `from()` (`AbstractDateTimeVo::from()`).
+     * Same as `props()`, but in the format accepted by `from()`: the dates in their build format
+     * (`AbstractDateTimeVo::toBuildValue()`) instead of the serialization one, and the nested `Buildable` objects
+     * (entities, DTOs and collections) with their `toBuildArray()`. It does not depend on `kalion.dates.serialization_*`.
      */
-    protected function storageProps(): array
+    protected function buildProps(): array
     {
         $props = $this->props();
         foreach ($props as $key => $value) {
             $property = property_exists($this, (string)$key) ? ($this->{$key} ?? null) : null;
-            if ($property instanceof AbstractDateTimeVo) {
-                $props[$key] = $property->toStorageValue();
-            }
+            $props[$key] = match (true) {
+                $property instanceof AbstractDateTimeVo => $property->toBuildValue(),
+                $property instanceof Buildable          => $property->toBuildArray(),
+                default                                 => $value,
+            };
         }
         return $props;
     }

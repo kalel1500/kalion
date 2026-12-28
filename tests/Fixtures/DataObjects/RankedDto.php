@@ -8,7 +8,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\AbstractDataTransferObje
 
 /**
  * DTO con campos que solo aparecen en `toArray()` (calculados a partir de las props), pero no en
- * `toMakeArray()`: `score` y `initial`.
+ * `toBuildArray()`: `score` y `initial`.
  */
 final class RankedDto extends AbstractDataTransferObject
 {

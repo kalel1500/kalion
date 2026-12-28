@@ -9,7 +9,7 @@ use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\AbstractDataTransferObje
 use Thehouseofel\Kalion\Tests\Fixtures\DataObjects\MixedPropsDto;
 
 /**
- * TODO: añadir tests para el resto de métodos de AbstractDataTransferObject (toMakeArray, toArrayVo, toObject, etc.).
+ * TODO: añadir tests para el resto de métodos de AbstractDataTransferObject (toArrayVo, toObject, etc.).
  */
 class DataTransferObjectTest extends TestCase
 {

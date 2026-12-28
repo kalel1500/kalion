@@ -9,15 +9,15 @@ use JsonSerializable;
 use Stringable;
 use Thehouseofel\Kalion\Core\Domain\Concerns\HasTryFrom;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Arrayable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Constructable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Hydratable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\ArrayVo;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\Dto\ReflectionConfig;
 use Thehouseofel\Kalion\Core\Domain\Support\Reflection\UsesReflection;
 
-abstract class AbstractDataTransferObject implements Arrayable, Constructable, Hydratable, MakeArrayable, Jsonable, JsonSerializable, Stringable
+abstract class AbstractDataTransferObject implements Arrayable, Buildable, Constructable, Hydratable, Jsonable, JsonSerializable, Stringable
 {
     use UsesReflection, HasTryFrom;
 
@@ -39,9 +39,14 @@ abstract class AbstractDataTransferObject implements Arrayable, Constructable, H
         ];
     }
 
-    public function toMakeArray(): array
+    /**
+     * Datos para reconstruir el DTO con `from()`: `props()` con las fechas en su formato de construcción
+     * (`buildProps()`). A diferencia de `toArray()`, no incluye los métodos `#[Computed]` ni depende de la
+     * configuración de serialización.
+     */
+    public function toBuildArray(): array
     {
-        return $this->storageProps();
+        return $this->buildProps();
     }
 
     public function toArrayVo(): ArrayVo

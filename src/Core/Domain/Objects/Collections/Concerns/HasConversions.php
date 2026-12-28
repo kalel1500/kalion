@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Core\Domain\Objects\Collections\Concerns;
 
 use Illuminate\Contracts\Support\Arrayable as IlluminateArrayable;
-use Thehouseofel\Kalion\Core\Domain\Contracts\MakeArrayable;
+use Thehouseofel\Kalion\Core\Domain\Contracts\Buildable;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Relatable;
 use Thehouseofel\Kalion\Core\Domain\Objects\Collections\Abstracts\AbstractCollectionBase;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\AbstractValueObject;
+use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\Abstracts\Base\AbstractDateTimeVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IntVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\JsonVo;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\Serialization;
@@ -39,8 +40,8 @@ trait HasConversions
     }
 
     /**
-     * Crea una colección de la clase indicada a partir de los datos de los items, conservando las relaciones
-     * (`with`/`isFull`) si las dos colecciones son `Relatable`.
+     * Crea una colección de la clase indicada a partir de los datos de los items (`toBuildArray()`), conservando las
+     * relaciones (`with`/`isFull`) si las dos colecciones son `Relatable`.
      *
      * @template T of AbstractCollectionBase
      *
@@ -49,7 +50,7 @@ trait HasConversions
      */
     public function toCollection(string $collectionClass): AbstractCollectionBase
     {
-        $collection = $collectionClass::from($this->itemsToArray(true));
+        $collection = $collectionClass::from($this->toBuildArray());
 
         if (is_subclass_of($collectionClass, Relatable::class) && ($relationOptions = $this->relationOptions()) !== null) {
             $collection->with(...$relationOptions);
@@ -82,18 +83,27 @@ trait HasConversions
     }
 
     /**
-     * Datos de los items:
-     * - con `$forMake = false` (`toArray()`): el `toArray()` de los items `Arrayable` y el valor de los Value Objects.
-     * - con `$forMake = true` (`toCollection()`): en los items `MakeArrayable` (DTOs), solo los datos necesarios
-     *   para reconstruirlos con `from()`. En el resto de items es igual que `toArray()`.
+     * Datos para reconstruir la colección con `from()`: el `toBuildArray()` de los items `Buildable` (entidades,
+     * DTOs y colecciones), el `toBuildValue()` de las fechas y, en el resto de items, lo mismo que `toArray()`.
      */
-    private function itemsToArray(bool $forMake): array
+    public function toBuildArray(): array
+    {
+        return $this->itemsToArray(true);
+    }
+
+    /**
+     * Datos de los items:
+     * - con `$forBuild = false` (`toArray()`): el `toArray()` de los items `Arrayable` y el valor de los Value Objects.
+     * - con `$forBuild = true` (`toBuildArray()`): los datos para reconstruir los items con `from()`.
+     */
+    private function itemsToArray(bool $forBuild): array
     {
         return array_map(fn($item) => match (true) {
-            $forMake && $item instanceof MakeArrayable => $item->toMakeArray(),
-            $item instanceof IlluminateArrayable       => $item->toArray(),
-            $item instanceof AbstractValueObject       => $item->value,
-            default                                    => $item,
+            $forBuild && $item instanceof AbstractDateTimeVo => $item->toBuildValue(),
+            $forBuild && $item instanceof Buildable          => $item->toBuildArray(),
+            $item instanceof IlluminateArrayable             => $item->toArray(),
+            $item instanceof AbstractValueObject             => $item->value,
+            default                                          => $item,
         }, $this->items);
     }
 }

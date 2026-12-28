@@ -51,8 +51,8 @@ class KalionReflectionException extends KalionRuntimeException
     {
         return new self(
             "The class {$class} defines the DisableReflection attribute. You must implement " .
-            "either the 'props' method, or the 'toArray' method (along with 'toMakeArray' " .
-            "if the class implements MakeArrayable). Alternatively, enable 'useJsonSerialization' " .
+            "either the 'props' method, or the 'toArray' method (along with 'toBuildArray' " .
+            "if you need it, for example, in 'toCollection()'). Alternatively, enable 'useJsonSerialization' " .
             "in the attribute."
         );
     }
