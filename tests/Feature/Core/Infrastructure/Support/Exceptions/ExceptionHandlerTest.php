@@ -4,101 +4,53 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Tests\Feature\Core\Infrastructure\Support\Exceptions;
 
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
-use JsonException;
-use Mockery;
-use ReflectionMethod;
-use RuntimeException;
-use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\ExceptionContextDto;
+use Illuminate\Contracts\Debug\ExceptionHandler as ExceptionHandlerContract;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Support\Facades\Route;
+use Orchestra\Testbench\Attributes\WithConfig;
+use Thehouseofel\Kalion\Core\Domain\Exceptions\Base\KalionHttpException;
+use Thehouseofel\Kalion\Core\Domain\Exceptions\Base\KalionRuntimeException;
 use Thehouseofel\Kalion\Core\Infrastructure\Support\Exceptions\ExceptionHandler;
 use Thehouseofel\Kalion\Tests\TestCase;
 
 class ExceptionHandlerTest extends TestCase
 {
-    public function test_render_json_preserves_serializable_response_data(): void
+    protected function setUp(): void
     {
-        $context = new ExceptionContextDto(
-            e   : new RuntimeException('Public error'),
-            data: ['reason' => 'expected_failure'],
-        );
+        parent::setUp();
 
-        $response = $this->renderJson($context);
-
-        $this->assertSame(500, $response->getStatusCode());
-        $this->assertSame([
-            'success' => false,
-            'message' => 'Server Error',
-            'data'    => ['reason' => 'expected_failure'],
-        ], $response->getData(true));
+        ExceptionHandler::handle(new Exceptions($this->app->make(ExceptionHandlerContract::class)));
     }
 
-    public function test_render_json_returns_safe_fallback_for_non_serializable_response_data(): void
-    {
-        config()->set('app.debug', true);
-        Log::spy();
-
-        $context = new ExceptionContextDto(
-            e   : new RuntimeException('Public error'),
-            data: ['invalid_utf8' => "\xB1\x31"],
-        );
-
-        $response = $this->renderJson($context);
-        $content  = $response->getData(true);
-
-        $this->assertSame(500, $response->getStatusCode());
-        $this->assertFalse($content['success']);
-        $this->assertNull($content['data']);
-        $this->assertStringContainsString('could not be serialized', $content['message']);
-
-        Log::shouldHaveReceived('error')
-            ->once()
-            ->with(
-                'The exception response data could not be serialized.',
-                Mockery::on(fn(array $logContext): bool =>
-                    $logContext['exception'] instanceof JsonException
-                    && is_string($logContext['response_data'] ?? null)
-                    && str_contains($logContext['response_data'], 'invalid_utf8')
-                ),
-            );
-    }
-
-    public function test_render_json_does_not_expose_serialization_details_in_production(): void
+    public function test_kalion_exceptions_return_the_standard_json_with_their_headers(): void
     {
         config()->set('app.debug', false);
-        Log::spy();
+        Route::get('ajax/kalion', fn() => throw new KalionHttpException(429, 'Slow down', data: ['retry' => true], headers: ['Retry-After' => '60']));
 
-        $context = new ExceptionContextDto(
-            e   : new RuntimeException('Sensitive error'),
-            data: ['secret' => "\xB1\x31"],
-        );
-
-        $response = $this->renderJson($context);
-
-        $this->assertSame([
-            'success' => false,
-            'message' => 'Server Error',
-            'data'    => null,
-        ], $response->getData(true));
-
-        Log::shouldHaveReceived('error')
-            ->once()
-            ->with(
-                'The exception response data could not be serialized.',
-                Mockery::on(fn(array $logContext): bool =>
-                    $logContext['exception'] instanceof JsonException
-                    && ! array_key_exists('response_data', $logContext)
-                ),
-            );
+        $this->get('ajax/kalion')
+            ->assertStatus(429)
+            ->assertHeader('Retry-After', '60')
+            ->assertExactJson(['success' => false, 'message' => 'Slow down', 'data' => ['retry' => true]]);
     }
 
-    private function renderJson(ExceptionContextDto $context): JsonResponse
+    public function test_json_rendered_by_laravel_gets_the_standard_structure_keeping_its_headers(): void
     {
-        $method = new ReflectionMethod(ExceptionHandler::class, 'renderJson');
-        $method->setAccessible(true);
+        config()->set('app.debug', false);
+        Route::get('ajax/laravel', fn() => abort(429, 'Too many', ['Retry-After' => '5']));
 
-        return $method->invoke(null, $context);
+        $this->get('ajax/laravel')
+            ->assertStatus(429)
+            ->assertHeader('Retry-After', '5')
+            ->assertExactJson(['success' => false, 'message' => 'Too many', 'data' => null]);
+    }
+
+    #[WithConfig('app.debug', true, defer: false)]
+    public function test_debug_page_keeps_the_status_code_and_shows_the_debug_data(): void
+    {
+        Route::get('debug-page', fn() => throw new KalionRuntimeException('Conflict', statusCode: 409, debugData: ['payload' => 'value']));
+
+        $this->get('debug-page')
+            ->assertStatus(409)
+            ->assertSee('Kalion debug data');
     }
 }
-
-

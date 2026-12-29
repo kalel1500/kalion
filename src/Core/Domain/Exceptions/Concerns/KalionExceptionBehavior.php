@@ -4,18 +4,27 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Core\Domain\Exceptions\Concerns;
 
-use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\ExceptionContextDto;
 use Thehouseofel\Kalion\Core\Domain\Support\Internal\DebugData;
 use Throwable;
 use UnexpectedValueException;
 
+/**
+ * Shared implementation of {@see \Thehouseofel\Kalion\Core\Domain\Contracts\Exceptions\KalionExceptionInterface}.
+ *
+ * The exception only stores its raw data. How it is presented to the client (JSON, error page or debug trace)
+ * is decided at render time by the infrastructure layer.
+ */
 trait KalionExceptionBehavior
 {
     const STATUS_CODE = 500;
     const MESSAGE     = '';
 
-    protected int                  $statusCode;
-    protected ?ExceptionContextDto $exceptionContext = null;
+    protected int    $statusCode;
+    protected ?array $data;
+    protected bool   $success;
+
+    /** @var array<string, string> */
+    protected array $debugData;
 
     protected function initKalionException(
         int        $statusCode,
@@ -31,19 +40,15 @@ trait KalionExceptionBehavior
             throw new UnexpectedValueException(kalion()->trans('k::error.exception_message_can_not_be_empty', ['exception' => static::class]));
         }
 
-        // Llamar al constructor
         parent::__construct($message, $code, $previous);
 
-        // Guardar el statusCode
         $this->statusCode = $statusCode;
+        $this->data       = $data;
+        $this->success    = $success;
 
-        // Guardar código y montar estructura del Json a devolver // INFO kalel1500 - mi_estructura_de_respuesta
-        $this->exceptionContext = ExceptionContextDto::fromException(
-            e        : $this,
-            data     : $data,
-            success  : $success,
-            debugData: DebugData::normalize($debugData),
-        );
+        // The values are dumped at throw time to keep a snapshot of their current state, and only in debug mode,
+        // since they are never exposed otherwise.
+        $this->debugData = kalion()->isDebug() ? DebugData::normalize($debugData) : [];
     }
 
     public function getStatusCode(): int
@@ -51,9 +56,22 @@ trait KalionExceptionBehavior
         return $this->statusCode;
     }
 
-    public function getExceptionContext(): ?ExceptionContextDto
+    public function getData(): ?array
     {
-        return $this->exceptionContext;
+        return $this->data;
+    }
+
+    public function isSuccess(): bool
+    {
+        return $this->success;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getDebugData(): array
+    {
+        return $this->debugData;
     }
 
     /**
@@ -61,13 +79,6 @@ trait KalionExceptionBehavior
      */
     public function context(): array
     {
-        $context   = [];
-        $debugData = $this->exceptionContext?->debugData ?? [];
-
-        if (kalion()->isDebug() && !empty($debugData)) {
-            $context['kalion_debug'] = $debugData;
-        }
-
-        return $context;
+        return $this->debugData === [] ? [] : ['kalion_debug' => $this->debugData];
     }
 }

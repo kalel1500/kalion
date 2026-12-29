@@ -2,6 +2,87 @@
 
 ## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.73.0-beta.0...master)
 
+### Migration notes
+
+#### 1. Las excepciones ya no guardan un `ExceptionContextDto`
+
+Las excepciones de Kalion ahora solo guardan sus datos (`statusCode`, `data`, `success` y `debugData`) y la respuesta (título, mensaje traducido, trace, etc.) se construye al renderizar, en la capa de infraestructura. Por ello se eliminan `ExceptionContextDto` y el método `getExceptionContext()` de `KalionExceptionInterface`.
+
+Si solo lanzas las excepciones y llamas a `ExceptionHandler::handle()` no tienes que cambiar nada.
+
+Si leías los datos de la excepción a través del contexto:
+
+Antes:
+
+```php
+$e->getExceptionContext()->data;
+$e->getExceptionContext()->success;
+$e->getExceptionContext()->debugData;
+$e->getExceptionContext()->toArray();
+```
+
+Ahora:
+
+```php
+$e->getData();
+$e->isSuccess();
+$e->getDebugData();
+response_json_error($e)->getData(true);
+```
+
+Si tenías clases propias que implementaban `KalionExceptionInterface` sin el trait `KalionExceptionBehavior`, sustituye `getExceptionContext()` por `getData()`, `isSuccess()` y `getDebugData()`.
+
+#### 2. `response_json_error()`: `$throwInDebugMode` se renombra a `$includeDebugInfo`
+
+Solo afecta si lo pasabas como argumento con nombre. El comportamiento no cambia: la información de debug se añade cuando es `true` y el modo debug está activo.
+
+Antes:
+
+```php
+response_json_error($e, throwInDebugMode: false);
+```
+
+Ahora:
+
+```php
+response_json_error($e, includeDebugInfo: false);
+```
+
+#### 3. `$debugData` solo se recoge en modo debug
+
+Como nunca se muestra fuera del modo debug, ahora `getDebugData()` y `context()` devuelven `[]` cuando `app.debug` está desactivado (antes se normalizaba igualmente con `VarDumper` en cada excepción lanzada).
+
+### Added
+
+* `KalionExceptionInterface` (y `KalionExceptionBehavior`) incorpora los métodos `getData()`, `isSuccess()` y `getDebugData()`.
+* Nuevo parámetro `$headers` en el constructor de `KalionHttpException`. `getHeaders()` los devuelve y se añaden a todas las respuestas (JSON, página de error y trace de debug). Ejemplo: `new KalionHttpException(429, 'Too many attempts', headers: ['Retry-After' => '60'])`.
+* Nuevas clases internas en `Infrastructure\Utilities\Exceptions`:
+    * `ExceptionContext`: modelo de lectura con lo necesario para presentar cualquier `Throwable` (código de estado, título, mensaje, `data`, `headers`, `debugData`, etc.). Se construye al renderizar con `ExceptionContext::fromThrowable($e)`.
+    * `ExceptionRenderer`: construye las respuestas de las excepciones (`json()`, `errorPage()` y `debugPage()`). Sustituye a la lógica que había en `ExceptionHandler`, `ExceptionContextDto` y `Debug`.
+
+### Changed
+
+* (breaking) Las excepciones ya no crean un `ExceptionContextDto` al instanciarse: el contexto se construye al renderizar. Así lanzar una excepción ya no traduce textos, ni lee la configuración, ni copia el trace, y los textos se traducen con el idioma de la respuesta (ver Migration notes).
+* (breaking) `response_json_error()`: el parámetro `$throwInDebugMode` se renombra a `$includeDebugInfo` (ver Migration notes). Además, ahora usa `ExceptionRenderer::json()`, por lo que incluye las cabeceras de la excepción y devuelve una respuesta de error segura si `data` no se puede serializar (igual que el `ExceptionHandler`).
+* (breaking) `$debugData` solo se normaliza y se guarda en modo debug (ver Migration notes).
+* (breaking) `ExceptionHandler` es ahora `final`.
+* `ExceptionHandler` simplificado: delega el renderizado en `ExceptionRenderer` y detecta las URLs `ajax`/`fetch` con `$request->is()` en lugar de `URL::current()`.
+* El título de la respuesta se obtiene de los textos de estado de Symfony (`Response::$statusTexts`), salvo `419` (`Page Expired`) y `500` (`Server Error`), igual que las páginas de error de Laravel.
+
+### Removed
+
+* (breaking) Clase `Domain\Objects\DataObjects\ExceptionContextDto` (sustituida por la clase interna `Infrastructure\Utilities\Exceptions\ExceptionContext`).
+* (breaking) Método `getExceptionContext()` de `KalionExceptionInterface` y `KalionExceptionBehavior`.
+* Clase interna `Infrastructure\Utilities\Internal\Debug` (su lógica está en `ExceptionRenderer::debugPage()`).
+
+### Fixed
+
+* El trace de debug renderizado por el `ExceptionHandler` (excepciones de Kalion, `HttpException` y `ModelNotFoundException`) se devolvía siempre con el código de estado `200`. Ahora usa el de la excepción (`404` en el caso de `ModelNotFoundException`).
+* El callback `respond()` del `ExceptionHandler` creaba una nueva respuesta JSON y perdía sus cabeceras (por ejemplo, `Retry-After` en un `429`). Ahora modifica la respuesta original. Tampoco falla ya si el contenido JSON no es un array.
+* Las `HttpException` sin mensaje (por ejemplo, `abort(404)`) devolvían un `message` vacío. Ahora devuelven el título del código de estado (`Not Found`).
+* Obtener el título de un código de estado que no existe en `Response::$statusTexts` provocaba un warning. Ahora devuelve `Unknown Error`.
+* `getExceptionContext()` estaba declarado como nullable pero el `ExceptionHandler` lo usaba sin comprobarlo, lo que podía provocar un `TypeError`.
+
 ## [v0.73.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.1...v0.73.0-beta.0) - 2026-12-28
 
 ### Migration notes

@@ -1,4 +1,4 @@
-@php /** @var \Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\ExceptionContextDto $context */ @endphp
+@php /** @var \Thehouseofel\Kalion\Core\Infrastructure\Utilities\Exceptions\ExceptionContext $context */ @endphp
 
 <x-kal::layout.minimal
     :title="$context->title"

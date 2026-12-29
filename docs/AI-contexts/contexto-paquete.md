@@ -307,7 +307,6 @@ kalion/
     │   │   │   │   ├── Responses/
     │   │   │   │   │   └── HttpResponseDto.php
     │   │   │   │   ├── AbstractDataTransferObject.php
-    │   │   │   │   ├── ExceptionContextDto.php
     │   │   │   │   ├── PaginationDataDto.php
     │   │   │   │   ├── ResultDto.php
     │   │   │   │   ├── SnapshotDiff.php
@@ -452,6 +451,9 @@ kalion/
     │   │   │   │   ├── CooldownContext.php
     │   │   │   │   ├── CooldownManager.php
     │   │   │   │   └── PendingCooldown.php
+    │   │   │   ├── Exceptions/                                # Presentación de las excepciones (estructura `success`/`message`/`data`, página de error y trace de debug)
+    │   │   │   │   ├── ExceptionContext.php
+    │   │   │   │   └── ExceptionRenderer.php
     │   │   │   ├── Filters/                                   # Utilidad para filtrar queries con filtros de Tabulator (fachada TabulatorFilter)
     │   │   │   │   ├── Contracts/
     │   │   │   │   │   └── TabulatorFilterInterface.php
@@ -472,7 +474,6 @@ kalion/
     │   │   │   │   └── StepBase.php
     │   │   │   ├── Internal/                                  # Utilidades internas que dependen de infraestructura de Laravel
     │   │   │   │   ├── ConfigParser.php
-    │   │   │   │   ├── Debug.php
     │   │   │   │   ├── PackageAssets.php
     │   │   │   │   └── PhpClass.php
     │   │   │   ├── Output/                                    # Utilidad para enviar mensajes a la consola (fachada ConsoleOutput)

@@ -56,8 +56,7 @@ class DisableReflectionTest extends TestCase
             $dto->toArray();
             $this->fail('A serialization exception was expected.');
         } catch (KalionReflectionException $exception) {
-            $context   = $exception->getExceptionContext();
-            $debugData = $context->debugData;
+            $debugData = $exception->getDebugData();
 
             $this->assertStringContainsString(
                 'Failed to serialize ' . JsonSerializationDto::class,
@@ -67,9 +66,7 @@ class DisableReflectionTest extends TestCase
             $this->assertStringContainsString(JsonSerializationDto::class, $debugData['serialization_class']);
             $this->assertStringContainsString('data', $debugData['serialization_target']);
             $this->assertSame(['kalion_debug' => $debugData], $exception->context());
-            $this->assertArrayNotHasKey('debug_data', $context->toArray(false));
-            $this->assertSame($debugData, $context->toArray()['debug_data']);
-            $this->assertIsString(json_encode($context->toArray(), JSON_THROW_ON_ERROR));
+            $this->assertIsString(json_encode($debugData, JSON_THROW_ON_ERROR));
         }
     }
 }

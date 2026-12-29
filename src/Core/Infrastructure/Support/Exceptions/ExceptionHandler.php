@@ -8,159 +8,93 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-use Illuminate\Support\Facades\URL;
-use InvalidArgumentException;
-use JsonException;
-use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Thehouseofel\Kalion\Core\Domain\Contracts\Exceptions\KalionExceptionInterface;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Base\KalionHttpException;
-use Thehouseofel\Kalion\Core\Domain\Objects\DataObjects\ExceptionContextDto;
-use Thehouseofel\Kalion\Core\Domain\Support\Internal\DebugData;
-use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Internal\Debug;
+use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Exceptions\ExceptionRenderer;
 use Throwable;
 
-class ExceptionHandler
+/**
+ * Configures the exception rendering of the application. Call it from `bootstrap/app.php`:
+ *
+ * ```php
+ * ->withExceptions(function (Exceptions $exceptions): void {
+ *     ExceptionHandler::handle($exceptions);
+ * })
+ * ```
+ *
+ * Laravel first calls the `render()` callbacks (the first one returning a response wins) and then the `respond()` ones.
+ */
+final class ExceptionHandler
 {
     /**
-     * Internamente Laravel primero llama al render()
-     *
-     * Después llama al respond() y este modifica la respuesta
+     * @param bool $overrideModelNotFound Render the trace of the `ModelNotFoundException` (instead of the `NotFoundHttpException` that wraps it) in debug mode.
+     * @param bool $overrideHttp Render the trace of the `HttpException` in debug mode (Laravel always renders its error page).
      */
     public static function handle(Exceptions $exceptions, bool $overrideModelNotFound = true, bool $overrideHttp = true): void
     {
-        // Renderizar manualmente los ModelNotFoundException para que todos los "findOrFail()" en local muestren la vista "trace"
         if ($overrideModelNotFound) {
             $exceptions->render(function (NotFoundHttpException $e, Request $request) {
-                $modelException = $e->getPrevious();
+                $previous = $e->getPrevious();
 
-                // Comprobar que la excepción previa sea ModelNotFoundException
-                if (! ($modelException instanceof ModelNotFoundException)) {
+                if (! ($previous instanceof ModelNotFoundException) || ! self::shouldRenderDebugPage($request)) {
                     return null;
                 }
 
-                // Sobreescribir solo cuando se espera una respuesta HTML y el debug está activado
-                if (! self::shouldRenderJson($request) && kalion()->isDebug()) {
-                    return self::renderHtmlDebug($modelException, $request);
-                }
-
-                return null;
+                return ExceptionRenderer::debugPage($previous, $request, $e->getStatusCode());
             });
         }
 
-        // Renderizar manualmente las excepciones HttpException, ya que Laravel siempre muestra una vista sin el debug (trace) aunque el APP_DEBUG esté activo
         if ($overrideHttp) {
             $exceptions->render(function (HttpException $e, Request $request) {
-                if (! self::shouldRenderJson($request) && kalion()->isDebug()) {
-                    return self::renderHtmlDebug($e, $request);
-                }
-
-                return null;
+                return self::shouldRenderDebugPage($request) ? ExceptionRenderer::debugPage($e, $request) : null;
             });
         }
 
-
-        // Renderizar nuestras excepciones de dominio
         $exceptions->render(function (KalionExceptionInterface $e, Request $request) {
-            $context  = $e->getExceptionContext();
-            $notDebug = ! kalion()->isDebug();
-
-            // Si se espera un Json, pasarle todos los datos de nuestra "KalionException" [success, message, data]
             if (self::shouldRenderJson($request)) {
-                return self::renderJson($context);
+                return ExceptionRenderer::json($e);
             }
 
-            /**
-             * Devolver la vista de error personalizada solo si se cumple alguna de estas opciones (or):
-             *  - El debug está desactivado
-             *  - Si la excepcion es una instancia de "KalionHttpException" y la constante "SHOULD_RENDER_TRACE" es "false"
-             */
-            if ($notDebug || (self::isKalionHttpExceptionAnd($e, shouldRenderTrace: false))) {
-                return self::renderHtmlCustom($context);
+            $hidesTrace = $e instanceof KalionHttpException && ! $e::SHOULD_RENDER_TRACE;
+
+            if (! kalion()->isDebug() || $hidesTrace) {
+                return ExceptionRenderer::errorPage($e);
             }
 
-            /**
-             * Para este punto el APP_DEBUG es siempre "true".
-             *
-             * Renderizamos el trace nativo de Laravel y añadimos los datos de depuración de Kalion cuando existan.
-             */
-            return self::renderHtmlDebug($e, $request, $context->debugData);
+            return ExceptionRenderer::debugPage($e, $request);
         });
 
-        // Indicar a Laravel cuando devolver un Json (mirar url "/ajax/")
-        $exceptions->shouldRenderJsonWhen(function (Request $request, Throwable $e) {
-            return self::shouldRenderJson($request);
-        });
+        $exceptions->shouldRenderJsonWhen(fn(Request $request, Throwable $e) => self::shouldRenderJson($request));
 
-        // Formatear todas las respuestas Json para añadir los parámetros [success, message, data] con un valor por defecto (No aplica en los "KalionException" porque ya tienen ese formato)
-        $exceptions->respond(function (SymfonyResponse $response, Throwable $e, Request $request) {
-            if ($response instanceof JsonResponse) {
-                $data = json_decode($response->getContent(), true);
-                $data = array_merge(['success' => false, 'message' => '', 'data' => null], $data);
-                return response()->json($data, $response->getStatusCode());
+        // Ensure every JSON error response (including the ones rendered by Laravel) has the standard structure
+        $exceptions->respond(function (Response $response) {
+            if (! ($response instanceof JsonResponse)) {
+                return $response;
             }
+
+            $data = $response->getData(true);
+
+            if (is_array($data)) {
+                $response->setData([...['success' => false, 'message' => '', 'data' => null], ...$data]);
+            }
+
             return $response;
         });
-
     }
 
+    /**
+     * A JSON response is expected when the request asks for it or when the URL contains an `ajax` or `fetch` segment.
+     */
     private static function shouldRenderJson(Request $request): bool
     {
-        $url = URL::current();
-        $containsAjax = str_contains($url, '/ajax/');
-        $containsFetch = str_contains($url, '/fetch/');
-        return $request->expectsJson() || $containsAjax || $containsFetch;
+        return $request->expectsJson() || $request->is('ajax/*', '*/ajax/*', 'fetch/*', '*/fetch/*');
     }
 
-    private static function renderJson(ExceptionContextDto $context): JsonResponse
+    private static function shouldRenderDebugPage(Request $request): bool
     {
-        try {
-            return response()->json(
-                data   : $context->toArray(),
-                status : $context->statusCode,
-                options: JSON_THROW_ON_ERROR,
-            );
-        } catch (JsonException|InvalidArgumentException $exception) {
-            $logContext = ['exception' => $exception];
-
-            if (kalion()->isDebug()) {
-                $logContext['response_data'] = DebugData::dump($context->data);
-            }
-
-            logger()->error('The exception response data could not be serialized.', $logContext);
-
-            return response()->json([
-                'success' => false,
-                'message' => kalion()->isDebug()
-                    ? 'The exception response data could not be serialized: ' . $exception->getMessage()
-                    : 'Server Error',
-                'data'    => null,
-            ], 500);
-        }
-    }
-
-    private static function renderHtmlDebug(Throwable $exception, Request $request, array $debugData = []): Response
-    {
-        return response(Debug::renderLaravelDebugStackTrace($request, $exception, $debugData));
-    }
-
-    private static function renderHtmlCustom(ExceptionContextDto $context): Response
-    {
-        return response()->view('kal::pages.exceptions.error', compact('context'), $context->statusCode);
-    }
-
-    private static function isKalionHttpExceptionAnd(\Throwable $e, bool $shouldRenderTrace): bool
-    {
-        if (! ($e instanceof KalionHttpException)) {
-            return false;
-        }
-
-        if ($shouldRenderTrace) {
-            return $e::SHOULD_RENDER_TRACE;
-        } else {
-            return ! $e::SHOULD_RENDER_TRACE;
-        }
+        return kalion()->isDebug() && ! self::shouldRenderJson($request);
     }
 }
