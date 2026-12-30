@@ -84,6 +84,8 @@ Como nunca se muestra fuera del modo debug, ahora `getDebugData()` y `context()`
 * Las `HttpException` sin mensaje (por ejemplo, `abort(404)`) devolvían un `message` vacío. Ahora devuelven el título del código de estado (`Not Found`).
 * Obtener el título de un código de estado que no existe en `Response::$statusTexts` provocaba un warning. Ahora devuelve `Unknown Error`.
 * `getExceptionContext()` estaba declarado como nullable pero el `ExceptionHandler` lo usaba sin comprobarlo, lo que podía provocar un `TypeError`.
+* `TabulatorFilterManager` leía la clave `kalion.tabulator_filter.driver`, que no existe, por lo que ignoraba el driver configurado y siempre usaba `eloquent`. Ahora lee `kalion.filters.tabulator.driver`.
+* La configuración `kalion.filters.tabulator.driver` no tomaba su valor por defecto de `KalionConfigManager::$defaults` (estaba escrito a mano en `config/kalion.php`), por lo que no se podía sobrescribir con `KalionConfig::override()`. Se añade a `$defaults`.
 
 ## [v0.73.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.72.0-beta.1...v0.73.0-beta.0) - 2026-12-28
 

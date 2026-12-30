@@ -14,7 +14,7 @@ class TabulatorFilterManager extends Manager
 {
     public function getDefaultDriver(): string
     {
-        return $this->config->get('kalion.tabulator_filter.driver', 'eloquent');
+        return $this->config->get('kalion.filters.tabulator.driver', 'eloquent');
     }
 
     protected function createEloquentDriver(): EloquentTabulatorFilter

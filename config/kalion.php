@@ -408,7 +408,7 @@ return [
 
     'filters' => [
         'tabulator' => [
-            'driver' => env('KALION_FILTER_TABULATOR_DRIVER', 'eloquent'),
+            'driver' => env('KALION_FILTER_TABULATOR_DRIVER', $defaults['kalion.filters.tabulator.driver']),
         ],
     ],
 
