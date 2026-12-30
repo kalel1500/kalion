@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thehouseofel\Kalion\Core\Domain\Support\Random;
+namespace Thehouseofel\Kalion\Core\Domain\Support\Internal;
 
 use Thehouseofel\Kalion\Core\Domain\Exceptions\Base\KalionRuntimeException;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;

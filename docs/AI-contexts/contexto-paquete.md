@@ -376,8 +376,7 @@ kalion/
     │   │   ├── Support/                                   # Clases de soporte del dominio
     │   │   │   ├── Internal/
     │   │   │   │   ├── DebugData.php
-    │   │   │   │   └── Serialization.php
-    │   │   │   ├── Random/
+    │   │   │   │   ├── Serialization.php
     │   │   │   │   └── WeightedGenerator.php
     │   │   │   ├── Reflection/
     │   │   │   │   ├── Dto/
