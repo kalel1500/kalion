@@ -19,7 +19,7 @@ use Throwable;
 /**
  * Configures the exception rendering of the application. Call it from `bootstrap/app.php`:
  *
- * ```php
+ * ```
  * ->withExceptions(function (Exceptions $exceptions): void {
  *     ExceptionHandler::handle($exceptions);
  * })

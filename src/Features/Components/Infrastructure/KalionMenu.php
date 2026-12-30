@@ -15,9 +15,9 @@ use Thehouseofel\Kalion\Features\Components\Domain\Objects\DataObjects\Menu\User
 use Thehouseofel\Kalion\Features\Components\Infrastructure\Menu\MenuRegistry;
 
 /**
- * Defines the menu of the application (navbar and sidebar of the "kal::layout.app" layout).
+ * Defines the menu of the application (navbar and sidebar of the `kal::layout.app` layout).
  *
- * ```php
+ * ```
  * // AppServiceProvider::boot()
  * KalionMenu::define(function () {
  *     KalionMenu::navbar(items: [...]);
@@ -28,8 +28,8 @@ use Thehouseofel\Kalion\Features\Components\Infrastructure\Menu\MenuRegistry;
  * ```
  *
  * The callback of define() is only run when the menu is rendered, and not at all when the menu is
- * cached ("kalion:menu-cache"), so it must only contain static values. The dynamic values go in
- * data() (referenced by key from "counterFrom", "itemsFrom" and "userInfoFrom") and in visibility().
+ * cached (`kalion:menu-cache`), so it must only contain static values. The dynamic values go in
+ * data() (referenced by key from `counterFrom`, `itemsFrom` and `userInfoFrom`) and in visibility().
  */
 final class KalionMenu
 {
@@ -52,7 +52,7 @@ final class KalionMenu
     }
 
     /**
-     * Registers the callbacks that return the dynamic data, keyed by the name used in "counterFrom", "itemsFrom" and "userInfoFrom".
+     * Registers the callbacks that return the dynamic data, keyed by the name used in `counterFrom`, `itemsFrom` and `userInfoFrom`.
      * Each callback receives the item that requests the data. Successive calls are merged.
      *
      * @param array<string, callable> $data
@@ -171,7 +171,7 @@ final class KalionMenu
 
     /**
      * @param bool $newTab Open the link in a new tab (target="_blank").
-     * @param string $method HTTP method. If it is not "GET", the link is rendered as a form (with CSRF token).
+     * @param string $method HTTP method. If it is not `GET`, the link is rendered as a form (with CSRF token).
      */
     public static function navbarDropdownItem(
         ?string $code = null,
@@ -207,7 +207,7 @@ final class KalionMenu
     }
 
     /**
-     * Footer link of the dropdowns with style "list" or "square".
+     * Footer link of the dropdowns with style `list` or `square`.
      */
     public static function navbarDropdownFooter(
         ?string $icon = null,
@@ -256,9 +256,9 @@ final class KalionMenu
     /**
      * @param string|null $shortText Text shown when the sidebar is collapsed (the text by default).
      * @param bool $newTab Open the link in a new tab (target="_blank").
-     * @param string $method HTTP method. If it is not "GET", the link is rendered as a form (with CSRF token).
+     * @param string $method HTTP method. If it is not `GET`, the link is rendered as a form (with CSRF token).
      * @param string|null $counterFrom Key of data() that returns the counter (int or null).
-     * @param bool $collapseSidebar Collapse the sidebar on this page (when "kalion.layout.sidebar_state_per_page" is enabled).
+     * @param bool $collapseSidebar Collapse the sidebar on this page (when `kalion.layout.sidebar_state_per_page` is enabled).
      * @param list<SidebarItem> $dropdownItems
      */
     public static function sidebarItem(
