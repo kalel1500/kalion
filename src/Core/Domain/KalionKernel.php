@@ -7,7 +7,6 @@ namespace Thehouseofel\Kalion\Core\Domain;
 use BadMethodCallException;
 use Thehouseofel\Kalion\Core\Domain\Concerns\InteractsWithContainer;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Parameters\EnvVo;
-use Thehouseofel\Kalion\Core\Domain\Support\KalionConfigReader;
 
 /**
  * Framework-agnostic part of the `kalion()` helper (config, translations and environment).

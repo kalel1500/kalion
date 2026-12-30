@@ -11,7 +11,7 @@ use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\UnauthorizedException;
 use Thehouseofel\Kalion\Core\Domain\KalionKernel;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IdVo;
-use Thehouseofel\Kalion\Core\Domain\Support\KalionConfigReader;
+use Thehouseofel\Kalion\Core\Domain\KalionConfigReader;
 use Thehouseofel\Kalion\Core\Domain\Support\Random;
 use Thehouseofel\Kalion\Core\Infrastructure\Kalion;
 

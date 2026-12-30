@@ -69,6 +69,7 @@ Como nunca se muestra fuera del modo debug, ahora `getDebugData()` y `context()`
 * `ExceptionHandler` simplificado: delega el renderizado en `ExceptionRenderer` y detecta las URLs `ajax`/`fetch` con `$request->is()` en lugar de `URL::current()`.
 * El título de la respuesta se obtiene de los textos de estado de Symfony (`Response::$statusTexts`), salvo `419` (`Page Expired`) y `500` (`Server Error`), igual que las páginas de error de Laravel.
 * `Domain\Support\Random\WeightedGenerator` se mueve a `Domain\Support\Internal\WeightedGenerator` (es un detalle interno de `Random::weighted()`). Se elimina la carpeta `Support\Random`.
+* `Domain\Support\KalionConfigReader` se mueve a `Domain\KalionConfigReader` (junto a `KalionKernel`, que es quien la usa). Si la importabas (por ejemplo, como type-hint del resultado de `kalion()->config()`), actualiza el `use`.
 
 ### Removed
 

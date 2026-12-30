@@ -6,7 +6,7 @@ namespace Thehouseofel\Kalion\Tests\Unit\Core\Domain\Support;
 
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
-use Thehouseofel\Kalion\Core\Domain\Support\KalionConfigReader;
+use Thehouseofel\Kalion\Core\Domain\KalionConfigReader;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Config\KalionConfigManager;
 
 class KalionConfigReaderDefaultsTest extends TestCase

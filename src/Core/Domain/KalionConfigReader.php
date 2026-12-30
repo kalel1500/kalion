@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thehouseofel\Kalion\Core\Domain\Support;
+namespace Thehouseofel\Kalion\Core\Domain;
 
 use BadMethodCallException;
 use Thehouseofel\Kalion\Core\Domain\Concerns\InteractsWithContainer;

@@ -7,7 +7,7 @@ namespace Thehouseofel\Kalion\Tests\Feature\Core\Domain;
 use ReflectionClass;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\UnauthorizedException;
 use Thehouseofel\Kalion\Core\Domain\KalionKernel;
-use Thehouseofel\Kalion\Core\Domain\Support\KalionConfigReader;
+use Thehouseofel\Kalion\Core\Domain\KalionConfigReader;
 use Thehouseofel\Kalion\Core\Infrastructure\Kalion;
 use Thehouseofel\Kalion\Tests\TestCase;
 
