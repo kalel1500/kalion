@@ -35,7 +35,6 @@ Ahora:
         'entity' => ...,
         'query_ability_resolver' => ...,
         'login_field' => 'email',
-        'identifier' => 'id',
         'pivot_table' => 'role_user',
         'foreign_key' => 'user_id',
     ],
@@ -49,7 +48,7 @@ Ahora:
 ],
 ```
 
-Las claves `identifier`, `pivot_table` y `foreign_key` (nuevas) indican la tabla pivote entre los usuarios del guard y los roles. Las usan las relaciones del trait `HasAbilities` de los modelos y las migraciones de Kalion. Con los valores por defecto las tablas son las mismas que antes.
+Las claves `pivot_table` y `foreign_key` (nuevas) indican la tabla pivote entre los usuarios del guard y los roles. Las usan las relaciones del trait `HasAbilities` de los modelos y las migraciones de Kalion; la tabla pivote apunta a la clave primaria del `model` del guard. Con los valores por defecto las tablas son las mismas que antes.
 
 Variables de entorno renombradas:
 
@@ -58,7 +57,7 @@ Variables de entorno renombradas:
 * `KALION_AUTH_PROVIDER_USERS_ABILITY_REPOSITORY` -> `KALION_AUTH_GUARD_WEB_QUERY_ABILITY_RESOLVER`
 * `KALION_AUTH_PROVIDER_USERS_FIELD` -> `KALION_AUTH_GUARD_WEB_LOGIN_FIELD`
 * Lo mismo para `api_users`: `KALION_AUTH_PROVIDER_API_USERS_*` -> `KALION_AUTH_GUARD_API_*`.
-* Nuevas: `KALION_AUTH_GUARD_{WEB|API}_IDENTIFIER`, `KALION_AUTH_GUARD_{WEB|API}_PIVOT_TABLE` y `KALION_AUTH_GUARD_{WEB|API}_FOREIGN_KEY`.
+* Nuevas: `KALION_AUTH_GUARD_{WEB|API}_PIVOT_TABLE` y `KALION_AUTH_GUARD_{WEB|API}_FOREIGN_KEY`.
 
 Si habías añadido guards propios en `config/auth.php` que usaban los providers de Kalion, defínelos ahora en `kalion.auth.guards` (los que tengan el mismo nombre que uno de Kalion se sobrescriben). El guard por defecto de Laravel (`auth.defaults.guard`) tiene que estar definido en `kalion.auth.guards`.
 
@@ -137,9 +136,8 @@ UserEntity::from($model->load('roles.permissions')->toArray())->with(['roles.per
 * Nuevos métodos en `AuthenticatableEntity`: `roles()`, `permissions()`, `hasAllPermissions()`, `toArrayWithAbilities()`, `setQueryAbilityResolver()` y `setAbilityCatalog()`. `permissions()` y `hasAllPermissions()` son propiedades computadas (`#[Computed]`).
 * Nuevo contrato de dominio `AbilityCatalog` (todos los roles y permisos), usado por `toArrayWithAbilities()`, con la implementación `Domain\Support\RepositoryAbilityCatalog` (lee los repositorios una sola vez y solo cuando se necesita). El guard lo inyecta en la entidad.
 * Nuevos métodos en el contrato `Guard` (`kauth()` / `kauth($guard)`): `name()`, `check()`, `guest()`, `id()`, `loginField()`, `modelClass()` y `entityClass()`. `AuthFactory` añade `getDefaultGuard()`.
-* El contrato `Guard` se puede inyectar: se resuelve con el guard por defecto (como `Illuminate\Contracts\Auth\Guard` en Laravel).
-* Nuevos métodos en `RoleEntity`: `isQuery()`, `hasAllPermissions()` y `grants(string $permission)`.
-* Nuevas claves `identifier`, `pivot_table` y `foreign_key` en cada guard de `kalion.auth.guards` (ver Migration notes). El trait `HasAbilities` de los modelos las lee del guard cuyo `model` es el modelo, y se pueden sobrescribir con `getRolePivotTable()`, `getRolePivotForeignKey()` y `getRolePivotParentKey()`.
+* Nuevos métodos en `RoleEntity`: `isQuery()`, `hasAllPermissions()` y `hasPermission(string $permission)` (también es `true` si el rol tiene `all_permissions`).
+* Nuevas claves `pivot_table` y `foreign_key` en cada guard de `kalion.auth.guards` (ver Migration notes). El trait `HasAbilities` de los modelos las lee del guard cuyo `model` es el modelo, y se pueden sobrescribir con `getRolePivotTable()` y `getRolePivotForeignKey()`. La relación `roles()` usa la clave primaria del modelo (para usar uuid/ulid, publica las migraciones y usa los traits nativos `HasUuids`/`HasUlids` en tu modelo).
 * Los métodos de `AbstractQueryAbilityResolver` pueden tener el nombre exacto de la habilidad (`is_important_group`) o su versión camelCase (`isImportantGroup`).
 * Nuevo campo `name` en `kalion.auth.available_fields` (usado por el guard `api`).
 * El middleware `ability` acepta ahora `isAny` y `canAny` y un tercer parámetro opcional con el guard (`ability:canAny,edit_posts|delete_posts,api`).
@@ -153,8 +151,8 @@ UserEntity::from($model->load('roles.permissions')->toArray())->with(['roles.per
     * `hasAllPermissions()` solo tiene en cuenta los roles estáticos con `all_permissions`. Un rol *query* con `all_permissions` se resuelve en cada comprobación (`can()`) con el rol y los parámetros de la comprobación.
     * Si hace falta resolver una habilidad *query* y el guard no tiene resolver se lanza una `RequiredDefinitionException` que indica la clave a configurar.
 * (breaking) El middleware `ability` lanza `AuthenticationException` de Laravel si el usuario no está autenticado (redirige al login o devuelve 401) en lugar de `UnauthorizedException` (403), y usa el guard indicado en vez del guard por defecto de `auth()`.
-* (breaking) `kauth()` devuelve los contratos `AuthFactory|Guard` y `user()` acepta el guard tipado (`?string`). El `AuthManager` se registra como *scoped* (una instancia por petición) con el alias `AuthFactory` y crea los guards con el contenedor (`EntityGuard`), por lo que la implementación se puede sustituir con un *binding*.
-* (breaking) Las migraciones crean las tablas pivote `role_user` y `api_role_user` con la configuración del guard (`pivot_table`, `foreign_key` e `identifier`), y la clave foránea apunta a la tabla del `model` del guard.
+* (breaking) `kauth()` devuelve los contratos `AuthFactory|Guard` y `user()` acepta el guard tipado (`?string`). `AuthFactory` se registra como *scoped* (una instancia del `AuthManager` por petición) y el manager crea cada guard con el contenedor (`Guard::class` con el parámetro `name`, enlazado a `EntityGuard`), por lo que la implementación se puede sustituir con `bind(Guard::class, MyGuard::class)`.
+* (breaking) Las migraciones crean las tablas pivote `role_user` y `api_role_user` con la configuración del guard (`pivot_table` y `foreign_key`), y la clave foránea apunta a la tabla y la clave primaria del `model` del guard.
 * (breaking) `RoleRepository` y `PermissionRepository` solo tienen `all()` y `findByName()` (el parámetro de `PermissionRepository::findByName()` se renombra a `$name`).
 * Si `login_field` no existe en `kalion.auth.available_fields` se lanza una `RequiredDefinitionException` en lugar de usar `email` sin avisar.
 

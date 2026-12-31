@@ -22,6 +22,10 @@ use Thehouseofel\Kalion\Tests\Fixtures\Entities\UserEntity;
 use Thehouseofel\Kalion\Tests\Fixtures\Models\User;
 use Thehouseofel\Kalion\Tests\TestCase;
 
+class CustomGuard extends EntityGuard
+{
+}
+
 class AuthTest extends TestCase
 {
     use DatabaseTransactions;
@@ -102,14 +106,14 @@ class AuthTest extends TestCase
     public function contracts_are_resolved_from_the_container(): void
     {
         $this->assertInstanceOf(AuthFactory::class, kauth());
-        $this->assertSame(kauth()->guard(), app(Guard::class));
+        $this->assertSame(kauth(), app(AuthFactory::class));
 
-        // The manager resolves the guards from the container, so the implementation can be replaced.
-        $guard = new class('web', app('auth'), app()) extends EntityGuard {};
-        $this->app->bind(EntityGuard::class, fn($app, $params) => $guard);
+        // The manager creates the guards with "Guard::class", so the implementation can be replaced.
+        $this->app->bind(Guard::class, CustomGuard::class);
         $this->app->forgetScopedInstances();
 
-        $this->assertSame($guard, kauth('web'));
+        $this->assertInstanceOf(CustomGuard::class, kauth('web'));
+        $this->assertSame('web', kauth('web')->name());
     }
 
     #[Test]
@@ -262,15 +266,23 @@ class AuthTest extends TestCase
         config([
             'kalion.auth.guards.api.pivot_table' => 'custom_role_user',
             'kalion.auth.guards.api.foreign_key' => 'custom_user_id',
-            'kalion.auth.guards.api.identifier'  => 'uuid',
         ]);
 
         $roles = (new ApiUser)->roles();
 
         $this->assertSame('custom_role_user', $roles->getTable());
         $this->assertSame('custom_user_id', $roles->getForeignPivotKeyName());
-        $this->assertSame('uuid', $roles->getParentKeyName());
         $this->assertSame('user_id', (new User)->roles()->getForeignPivotKeyName());
+    }
+
+    #[Test]
+    public function the_roles_pivot_references_the_primary_key_of_the_model(): void
+    {
+        $apiUser = new class extends ApiUser {
+            protected $primaryKey = 'uuid';
+        };
+
+        $this->assertSame('uuid', $apiUser->roles()->getParentKeyName());
     }
 
     #[Test]

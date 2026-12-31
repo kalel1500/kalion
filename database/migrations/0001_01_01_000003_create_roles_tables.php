@@ -33,10 +33,11 @@ return new class extends Migration
 
         // Pivot table of the "web" guard (see "kalion.auth.guards.web").
         $guard = config('kalion.auth.guards.web');
-        Schema::create($guard['pivot_table'] ?? 'role_user', function (Blueprint $table) use ($guard) {
+        $model = new $guard['model'];
+        Schema::create($guard['pivot_table'] ?? 'role_user', function (Blueprint $table) use ($guard, $model) {
             $table->id();
             $table->foreignId('role_id')->constrained();
-            $table->foreignId($guard['foreign_key'] ?? 'user_id')->constrained((new $guard['model'])->getTable(), $guard['identifier'] ?? 'id');
+            $table->foreignId($guard['foreign_key'] ?? 'user_id')->constrained($model->getTable(), $model->getKeyName());
         });
     }
 

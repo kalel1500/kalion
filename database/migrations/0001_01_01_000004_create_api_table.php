@@ -22,10 +22,11 @@ return new class extends Migration
 
         // Pivot table of the "api" guard (see "kalion.auth.guards.api").
         $guard = config('kalion.auth.guards.api');
-        Schema::create($guard['pivot_table'] ?? 'api_role_user', function (Blueprint $table) use ($guard) {
+        $model = new $guard['model'];
+        Schema::create($guard['pivot_table'] ?? 'api_role_user', function (Blueprint $table) use ($guard, $model) {
             $table->id();
             $table->foreignId('role_id')->constrained();
-            $table->foreignId($guard['foreign_key'] ?? 'api_user_id')->constrained((new $guard['model'])->getTable(), $guard['identifier'] ?? 'id');
+            $table->foreignId($guard['foreign_key'] ?? 'api_user_id')->constrained($model->getTable(), $model->getKeyName());
         });
 
         Schema::create('api_logs', function (Blueprint $table) {

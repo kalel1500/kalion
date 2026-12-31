@@ -44,10 +44,12 @@ class RoleEntity extends AbstractEntity implements AbilityEntity
     }
 
     /**
-     * Whether the role grants the permission (requires the "permissions" relation).
+     * Whether the role gives the permission: it has "all_permissions" or the permission is assigned to it
+     * (requires the "permissions" relation).
      */
-    public function grants(string $permission): bool
+    public function hasPermission(string $permission): bool
     {
-        return $this->permissions()->contains(fn(PermissionEntity $item) => $item->name->value === $permission);
+        return $this->hasAllPermissions()
+            || $this->permissions()->contains(fn(PermissionEntity $item) => $item->name->value === $permission);
     }
 }

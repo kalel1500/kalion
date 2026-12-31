@@ -12,8 +12,8 @@ use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard;
 /**
  * Creates (and caches) the guards defined in "kalion.auth.guards". Calls to unknown methods are forwarded to the default guard.
  *
- * The guards are resolved from the container, so the implementation can be replaced by binding EntityGuard
- * (e.g. `$this->app->bind(EntityGuard::class, MyGuard::class)`).
+ * The guards are resolved from the container with "Guard::class" and their name, so the implementation can be
+ * replaced (e.g. `$this->app->bind(Guard::class, MyGuard::class)`, with a constructor parameter "$name").
  *
  * @mixin Guard
  */
@@ -48,7 +48,7 @@ class AuthManager implements AuthFactory
             throw new RequiredDefinitionException(sprintf('The guard "%s" is not defined in "kalion.auth.guards".', $name));
         }
 
-        return $this->container->make(EntityGuard::class, ['name' => $name]);
+        return $this->container->make(Guard::class, ['name' => $name]);
     }
 
     public function __call($method, $args)

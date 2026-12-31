@@ -21,9 +21,8 @@ use Thehouseofel\Kalion\Features\Auth\Domain\Support\AbilityParser;
  *
  * - A static role (without "is_query") is granted when it is assigned to the user.
  * - A query role is granted when it is assigned to the user and the QueryAbilityResolver passes (with the role).
- * - A permission is granted when the user has a static role with "all_permissions" or that grants it. If the user
- *   only has it through query roles, the QueryAbilityResolver is called with the permission (or with the role, if
- *   the query role has "all_permissions").
+ * - A permission is granted when a static role of the user gives it (see RoleEntity::hasPermission()). If only query
+ *   roles give it, the QueryAbilityResolver decides (see checkPermission()).
  *
  * @mixin \Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity
  */
@@ -50,22 +49,22 @@ trait HasAbilities
 
     public function is(string|array $roles, ...$params): bool
     {
-        return $this->checkAbilities($roles, $params, all: true, check: $this->hasRole(...));
+        return $this->checkAbilities($roles, $params, all: true, check: $this->checkRole(...));
     }
 
     public function isAny(string|array $roles, ...$params): bool
     {
-        return $this->checkAbilities($roles, $params, all: false, check: $this->hasRole(...));
+        return $this->checkAbilities($roles, $params, all: false, check: $this->checkRole(...));
     }
 
     public function can(string|array $permissions, ...$params): bool
     {
-        return $this->checkAbilities($permissions, $params, all: true, check: $this->hasPermission(...));
+        return $this->checkAbilities($permissions, $params, all: true, check: $this->checkPermission(...));
     }
 
     public function canAny(string|array $permissions, ...$params): bool
     {
-        return $this->checkAbilities($permissions, $params, all: false, check: $this->hasPermission(...));
+        return $this->checkAbilities($permissions, $params, all: false, check: $this->checkPermission(...));
     }
 
     protected function checkAbilities(string|array $abilities, array $params, bool $all, callable $check): bool
@@ -80,29 +79,45 @@ trait HasAbilities
         return $all ? $abilities->every($callback) : $abilities->contains($callback);
     }
 
-    protected function hasRole(string $name, array $params): bool
+    protected function checkRole(string $name, array $params): bool
     {
         $role = $this->roles()->first(fn(RoleEntity $role) => $role->name->value === $name);
 
-        return ! is_null($role) && (! $role->isQuery() || $this->resolveQueryAbility($role, $params));
+        // The user does not have the role
+        if (is_null($role)) {
+            return false;
+        }
+
+        // A static role is enough, a query role is decided by the resolver ("is_important_group($user, ...$params)")
+        return ! $role->isQuery() || $this->resolveQueryAbility($role, $params);
     }
 
-    protected function hasPermission(string $name, array $params): bool
+    protected function checkPermission(string $name, array $params): bool
     {
-        $grantingRoles = $this->roles()->filter(fn(RoleEntity $role) => $role->hasAllPermissions() || $role->grants($name));
+        // 1. Roles of the user that give the permission (assigned in "permission_role" or with "all_permissions")
+        $roles = $this->roles()->filter(fn(RoleEntity $role) => $role->hasPermission($name));
 
-        if ($grantingRoles->contains(fn(RoleEntity $role) => ! $role->isQuery())) {
+        if ($roles->isEmpty()) {
+            return false;
+        }
+
+        // 2. A static role gives it: granted without asking the resolver
+        if ($roles->contains(fn(RoleEntity $role) => ! $role->isQuery())) {
             return true;
         }
 
-        // The user only has the permission through query roles
+        // From here on, only query roles give it, so the resolver decides.
+
+        // 3. The permission is assigned to a query role: resolved with the permission ("admin_tags($user, ...$params)")
         $permission = $this->permissions()->first(fn(PermissionEntity $permission) => $permission->name->value === $name);
 
         if (! is_null($permission) && $this->resolveQueryAbility($permission, $params)) {
             return true;
         }
 
-        return $grantingRoles->contains(fn(RoleEntity $role) => $role->hasAllPermissions() && $this->resolveQueryAbility($role, $params));
+        // 4. A query role with "all_permissions" gives it: resolved with the role ("query_admin($user, ...$params)"),
+        //    because the resolver can't have a method for every permission
+        return $roles->contains(fn(RoleEntity $role) => $role->hasAllPermissions() && $this->resolveQueryAbility($role, $params));
     }
 
     protected function resolveQueryAbility(AbilityEntity $ability, array $params): bool
@@ -154,7 +169,7 @@ trait HasAbilities
         foreach ($this->abilityCatalog->permissions() as $permission) {
             /** @var PermissionEntity $permission */
             $name       = $permission->name->value;
-            $can[$name] = $this->hasStaticRole(fn(RoleEntity $userRole) => $userRole->hasAllPermissions() || $userRole->grants($name));
+            $can[$name] = $this->hasStaticRole(fn(RoleEntity $userRole) => $userRole->hasPermission($name));
         }
 
         return ['is' => $is, 'can' => $can];
@@ -168,6 +183,10 @@ trait HasAbilities
     /*----------------------------------------------------------------------------------------------------------------*/
     /*----------------------------------------------------- Props ----------------------------------------------------*/
 
+    /**
+     * Whether the user has every permission without conditions (a static role with "all_permissions"). A query role
+     * with "all_permissions" is not taken into account because it depends on the parameters of each check (can()).
+     */
     #[Computed]
     public function hasAllPermissions(): bool
     {
@@ -179,8 +198,9 @@ trait HasAbilities
     }
 
     /**
-     * Permissions of all the roles of the user (without duplicates). It is calculated from "roles.permissions"
-     * (instead of being a relation) because the checks need to know which role grants each permission.
+     * Permissions assigned to the roles of the user (without duplicates). It is calculated from "roles.permissions"
+     * instead of being a relation because the checks need the roles with their permissions (to know if a static or a
+     * query role gives each permission), so a "permissions" relation would load the same data again.
      */
     #[Computed]
     public function permissions(): PermissionCollection

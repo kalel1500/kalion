@@ -253,7 +253,6 @@ return [
     |     - "query_ability_resolver": Class that resolves the query roles ("is_query") at runtime
     |                                 (must implement "QueryAbilityResolver"; null = no query roles).
     |     - "login_field": Key of "available_fields" used as login field.
-    |     - "identifier": Column of the users table referenced by the roles pivot table. Default: "id".
     |     - "pivot_table": Pivot table between the users of the guard and the roles (e.g. "role_user").
     |     - "foreign_key": Column of the pivot table that references the user (e.g. "user_id").
     |
@@ -334,7 +333,6 @@ return [
                 'entity' => env('KALION_AUTH_GUARD_WEB_ENTITY', $defaults['kalion.auth.guards.web.entity']),
                 'query_ability_resolver' => env('KALION_AUTH_GUARD_WEB_QUERY_ABILITY_RESOLVER', $defaults['kalion.auth.guards.web.query_ability_resolver']),
                 'login_field' => env('KALION_AUTH_GUARD_WEB_LOGIN_FIELD', $defaults['kalion.auth.guards.web.login_field']),
-                'identifier' => env('KALION_AUTH_GUARD_WEB_IDENTIFIER', $defaults['kalion.auth.guards.web.identifier']),
                 'pivot_table' => env('KALION_AUTH_GUARD_WEB_PIVOT_TABLE', $defaults['kalion.auth.guards.web.pivot_table']),
                 'foreign_key' => env('KALION_AUTH_GUARD_WEB_FOREIGN_KEY', $defaults['kalion.auth.guards.web.foreign_key']),
             ],
@@ -346,7 +344,6 @@ return [
                 'entity' => env('KALION_AUTH_GUARD_API_ENTITY', $defaults['kalion.auth.guards.api.entity']),
                 'query_ability_resolver' => env('KALION_AUTH_GUARD_API_QUERY_ABILITY_RESOLVER', $defaults['kalion.auth.guards.api.query_ability_resolver']),
                 'login_field' => env('KALION_AUTH_GUARD_API_LOGIN_FIELD', $defaults['kalion.auth.guards.api.login_field']),
-                'identifier' => env('KALION_AUTH_GUARD_API_IDENTIFIER', $defaults['kalion.auth.guards.api.identifier']),
                 'pivot_table' => env('KALION_AUTH_GUARD_API_PIVOT_TABLE', $defaults['kalion.auth.guards.api.pivot_table']),
                 'foreign_key' => env('KALION_AUTH_GUARD_API_FOREIGN_KEY', $defaults['kalion.auth.guards.api.foreign_key']),
             ],

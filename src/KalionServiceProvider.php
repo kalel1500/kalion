@@ -43,6 +43,7 @@ use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Repositories\PermissionRe
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Repositories\RoleRepository;
 use Thehouseofel\Kalion\Features\Auth\Domain\Support\RepositoryAbilityCatalog;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\AuthManager;
+use Thehouseofel\Kalion\Features\Auth\Infrastructure\EntityGuard;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Http\Middleware\CheckAbility;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentPermissionRepository;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentRoleRepository;
@@ -94,10 +95,10 @@ class KalionServiceProvider extends ServiceProvider
 
     protected function registerSingletons(): void
     {
-        // Auth: scoped so the authenticated user entity never leaks between requests (Octane).
-        $this->app->scoped(AuthManager::class);
-        $this->app->alias(AuthManager::class, AuthFactory::class);
-        $this->app->bind(Guard::class, fn($app) => $app[AuthFactory::class]->guard());
+        // Auth: scoped so the authenticated user entity never leaks between requests (Octane). The manager creates
+        // each guard with "Guard::class" (by name), so the implementation can be replaced by binding another class.
+        $this->app->scoped(AuthFactory::class, AuthManager::class);
+        $this->app->bind(Guard::class, EntityGuard::class);
         $this->app->bind(AbilityCatalog::class, RepositoryAbilityCatalog::class);
 
         // Definition of the menu (KalionMenu). The menu resolved for each request is in "kalion()->menu()".
