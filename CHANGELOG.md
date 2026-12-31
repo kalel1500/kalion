@@ -130,6 +130,33 @@ Ahora:
 UserEntity::from($model->load('roles.permissions')->toArray())->with(['roles.permissions']);
 ```
 
+#### 6. Relación `permissions()` de los modelos de usuario
+
+El trait `HasAbilities` de los modelos ya no define la relación `permissions()` y Kalion ya no depende de `staudenmeir/eloquent-has-many-deep`. Si la usabas (por ejemplo en `whereHas('permissions', ...)`), usa la relación de los roles:
+
+Antes:
+
+```php
+User::whereHas('permissions', fn($query) => $query->where('name', 'edit_posts'));
+```
+
+Ahora:
+
+```php
+User::whereHas('roles.permissions', fn($query) => $query->where('name', 'edit_posts'));
+```
+
+O instala el paquete en tu aplicación y define la relación en tu modelo:
+
+```php
+use Staudenmeir\EloquentHasManyDeep\HasRelationships;
+
+public function permissions(): \Staudenmeir\EloquentHasManyDeep\HasManyDeep
+{
+    return $this->hasManyDeepFromRelations($this->roles(), (new Role)->permissions());
+}
+```
+
 ### Added
 
 * Nuevo contrato de dominio `QueryAbilityResolver` (y la clase base `Domain\Support\AbstractQueryAbilityResolver`) para resolver los roles y permisos *query*. El `EntityGuard` lo inyecta en la entidad, por lo que el trait `HasAbilities` del dominio ya no depende de la infraestructura (`app()`, `kauth()`, repositorios).
@@ -163,6 +190,7 @@ UserEntity::from($model->load('roles.permissions')->toArray())->with(['roles.per
 * (breaking) Del trait `HasAbilities` del dominio: `fillStaticAbilities()`, `all_permissions()` (y la propiedad computada `all_permissions`), las propiedades `$is`/`$can` y la sobrescritura de `toArray($addPermissions, $addRoles)`.
 * (breaking) `getIsQuery()` de `AbilityEntity`, `RoleEntity` (y la propiedad computada que añadía a `toArray()`) y `PermissionEntity`.
 * (breaking) `searchStatic()` de `RoleRepository`, `PermissionRepository` y sus implementaciones Eloquent.
+* (breaking) Relación `permissions()` del trait `HasAbilities` de los modelos y la dependencia `staudenmeir/eloquent-has-many-deep` (solo se usaba para esa relación; los permisos del usuario se obtienen a través de `roles.permissions`). Ver Migration notes.
 * (breaking) `kauth()->staticAbilities()` (sustituido por `user()->toArrayWithAbilities()`).
 * (breaking) Métodos del guard `getLoginFieldData()`, `getClassUserModel()`, `getClassUserEntity()` y `getClassAbilityRepository()` (ver Migration notes).
 * (breaking) `UnauthorizedException::missingTraitHasAbilities()` y `UnauthorizedException::notLoggedIn()`, y las traducciones `k::auth.missing_trait_has_abilities` y `k::auth.not_logged_in`.

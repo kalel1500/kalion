@@ -5,28 +5,20 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Features\Auth\Infrastructure\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Staudenmeir\EloquentHasManyDeep\HasManyDeep;
-use Staudenmeir\EloquentHasManyDeep\HasRelationships;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Models\Role;
 
 /**
- * Relations of the authenticatable models with the roles and permissions (required by the Kalion guards).
+ * Relation of the authenticatable models with the roles (required by the Kalion guards). The permissions of the user
+ * are obtained through the roles ("roles.permissions").
  *
  * The pivot table with the roles is read from the guard of "kalion.auth.guards" whose "model" is this model
  * ("pivot_table" and "foreign_key"). The pivot references the primary key of the model.
  */
 trait HasAbilities
 {
-    use HasRelationships;
-
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, $this->getRolePivotTable(), $this->getRolePivotForeignKey());
-    }
-
-    public function permissions(): HasManyDeep
-    {
-        return $this->hasManyDeepFromRelations($this->roles(), (new Role)->permissions());
     }
 
     /**

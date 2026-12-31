@@ -16,7 +16,6 @@
         "laravel/framework": "^11.0|^12.0",
         "laravel/fortify": "^1.37",
         "kalel1500/laravel-tailwind-merge": "^1.0",
-        "staudenmeir/eloquent-has-many-deep": "^1.21",
         "blade-ui-kit/blade-heroicons": "^2.7",
         "themesberg/flowbite-blade-icons": "^1.4",
         "davidhsianturi/blade-bootstrap-icons": "^2.1",
