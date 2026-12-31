@@ -150,3 +150,24 @@ git push --force-with-lease origin feature-x # Subir la rama actualizada (solo s
 ## ⚠️ Regla de oro (Cuándo NO usarlo)
 
 * **Nunca hagas rebase de ramas públicas compartidas** (`master` o `develop`) si otras personas están trabajando sobre ellas, porque reescribe los hashes de los commits. Úsalo siempre en tus ramas propias (`feature-x`, `docs`, etc.).
+
+-------------
+
+# 🚀 Fusionar una rama en un único commit con `git merge --squash`
+
+Si hiciste muchos commits pequeños o de prueba en una rama (ej. `feature-x`) y quieres que al pasar a `develop` queden agrupados en **un solo commit limpio**:
+
+```shell
+git checkout develop                      # Volver a develop
+git pull origin develop                   # Asegurar que está actualizado
+git merge --squash feature-x              # Traer todos los cambios de feature-x al staging sin hacer commit
+git commit -m "feature-x: cambio feature" # Crear el único commit agrupado en develop
+git push origin develop                   # Subir develop actualizado
+git branch -D feature-x                   # Eliminar la rama local (-D mayúscula porque no hubo merge tradicional)
+git push origin --delete feature-x        # (Opcional) Eliminar la rama remota
+```
+
+## 📌 ¿En qué casos usar `--squash`?
+
+* **Ramas con muchos commits intermedios o de "WIP" (Work In Progress):** Ideal para documentación o tareas largas donde hiciste decenas de guardados parciales que no aportan valor al historial principal.
+* **Historial limpio en `develop`:** Mantiene cada funcionalidad o actualización representada por un único commit claro y fácil de revertir si hace falta.
