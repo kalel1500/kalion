@@ -114,19 +114,20 @@ trait HasAbilities
             return false;
         }
 
+        // 4. A static role gives it through "has_all_roles": granted without asking the resolver
         if ($roles->contains(fn(RoleEntity $role) => ! $role->isQuery())) {
             return true;
         }
 
         // From here on, only query roles give it, so the resolver decides.
 
-        // 4. The permission is assigned to a query role (or has "has_all_roles"): resolved with the permission
+        // 5. The permission is assigned to a query role (or has "has_all_roles"): resolved with the permission
         //    ("admin_tags($user, ...$params)")
         if (! is_null($permission) && $this->resolveQueryAbility($permission, $params)) {
             return true;
         }
 
-        // 5. A query role with "has_all_permissions" gives it: resolved with the role ("query_admin($user, ...$params)"),
+        // 6. A query role with "has_all_permissions" gives it: resolved with the role ("query_admin($user, ...$params)"),
         //    because the resolver can't have a method for every permission
         return $roles->contains(fn(RoleEntity $role) => $role->hasAllPermissions() && $this->resolveQueryAbility($role, $params));
     }

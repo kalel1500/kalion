@@ -976,11 +976,12 @@ Reglas:
 * Un rol *query* (`is_query`) se cumple si está asignado y además lo aprueba el `QueryAbilityResolver` del guard (recibe el usuario, el rol y los parámetros).
 * Un permiso se cumple si el usuario tiene un rol estático con `has_all_permissions` o que lo otorgue, o si el permiso tiene `has_all_roles` (`PermissionEntity::hasAllRoles()`) y el usuario tiene algún rol estático (lo otorgan todos los roles sin enlazarlo en `permission_role`; un usuario sin roles no lo tiene). Si solo lo tiene a través de roles *query*, se llama al resolver con el permiso (o con el rol *query* si es el que tiene `has_all_permissions`).
 * Flujo de `checkPermission()`:
-  1) roles del usuario que otorgan el permiso (`RoleEntity::hasPermission()`, incluye `has_all_permissions`).
-  2) Si alguno es estático, `true`.
-  3) Si el permiso tiene `has_all_roles` (se busca en los permisos del usuario o, si no está asignado a sus roles, en el `AbilityCatalog`; sin catálogo no se tiene en cuenta), lo otorgan todos los roles del usuario. Si no hay roles, `false`; si alguno es estático, `true`.
-  4) Si algún rol *query* lo tiene explícitamente (o el permiso tiene `has_all_roles`), se resuelve el permiso.
-  5) Si no, se resuelve cada rol *query* con `has_all_permissions`.
+  1) Roles del usuario que otorgan el permiso (`RoleEntity::hasPermission()`, incluye `has_all_permissions`).
+  2) Si alguno de esos roles es estático, `true`.
+  3) Si el permiso tiene `has_all_roles` (se busca en los permisos del usuario o, si no está asignado a sus roles, en el `AbilityCatalog`; sin catálogo no se tiene en cuenta), lo otorgan todos los roles del usuario. Si no hay roles, `false`.
+  4) Si alguno de esos roles es estático (vía `has_all_roles`), `true`.
+  5) Si algún rol *query* lo tiene explícitamente (o el permiso tiene `has_all_roles`), se resuelve el permiso.
+  6) Si no, se resuelve cada rol *query* con `has_all_permissions`.
 * `isQuery()` solo existe en `RoleEntity`: si un permiso es *query* depende de los roles del usuario (el mismo permiso puede estar en un rol estático y en uno *query*), no del permiso.
 * Si hace falta el resolver y el guard no tiene, se lanza `RequiredDefinitionException`.
 
