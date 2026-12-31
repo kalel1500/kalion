@@ -926,11 +926,27 @@ Broadcasting:
 
 La parte Features contiene funcionalidades completas (con rutas, controladores, vistas, etc.) que se pueden usar en cualquier proyecto de Laravel. Cada funcionalidad se divide internamente en las capas (Domain, Application e Infrastructure) siguiendo la Clean Architecture.
 
-## Components de Blade
+## Auth
+
+## AuthFlow
+
+## Components
 
 El paquete tiene componentes con los estilos de los componentes de Flowbite.
 
-# Archivos
+## Database
+
+## Examples
+
+## Jobs
+
+## Processes
+
+## Shared
+
+## Support
+
+# Estructura de archivos del paquete
 
 Esta es la estructura de archivos de mi paquete Kalion:
 
