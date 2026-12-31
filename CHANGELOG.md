@@ -1,6 +1,8 @@
 # Release Notes
 
-## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.73.0-beta.0...master)
+## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.74.0-beta.0...master)
+
+## [v0.74.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.73.0-beta.0...v0.74.0-beta.0) - 2026-12-31
 
 ### Migration notes
 
