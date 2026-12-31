@@ -39,7 +39,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Set the username field from kalion config
-        config(['fortify.username' => kauth()->getLoginFieldData()->name]);
+        config(['fortify.username' => kauth()->loginField()->name]);
 
         $this->configureViews();
         $this->configureActions();

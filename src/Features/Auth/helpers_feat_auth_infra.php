@@ -2,35 +2,29 @@
 
 declare(strict_types=1);
 
-use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthFactory;
-use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard;
+use Thehouseofel\Kalion\Features\Auth\Infrastructure\AuthManager;
+use Thehouseofel\Kalion\Features\Auth\Infrastructure\EntityGuard;
 
 if (! function_exists('kauth')) {
     /**
-     * Get the available auth instance.
+     * Get the Kalion auth manager or one of its guards (defined in "kalion.auth.guards").
      *
-     * @param  string|null  $guard
-     * @return ($guard is null ? \Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthFactory : \Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard)
+     * @return ($guard is null ? AuthManager : EntityGuard)
      */
-    function kauth($guard = null): AuthFactory|Guard
+    function kauth(?string $guard = null): AuthManager|EntityGuard
     {
-        if (is_null($guard)) {
-            return app(AuthFactory::class);
-        }
+        $auth = app(AuthManager::class);
 
-        return app(AuthFactory::class)->guard($guard);
+        return is_null($guard) ? $auth : $auth->guard($guard);
     }
 }
 
 if (! function_exists('user')) {
     /**
      * Get the currently authenticated user entity.
-     *
-     * @param string|null $guard
-     * @return \Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthenticatableEntity|null
      */
-    function user(?string $guard = null)
+    function user(?string $guard = null): ?\Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthenticatableEntity
     {
-        return kauth($guard)->user();
+        return app(AuthManager::class)->guard($guard)->user();
     }
 }

@@ -7,10 +7,7 @@ namespace Thehouseofel\Kalion\Features\Auth\Domain\Contracts;
 interface AuthFactory
 {
     /**
-     * Get a guard instance by name.
-     *
-     * @param  string|null  $name
-     * @return \Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard
+     * Get a guard instance by name (null => default guard).
      */
-    public function guard($name = null);
+    public function guard(?string $name = null): Guard;
 }

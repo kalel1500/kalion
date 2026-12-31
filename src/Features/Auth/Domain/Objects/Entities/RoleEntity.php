@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Features\Auth\Domain\Objects\Entities;
 
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity;
-use Thehouseofel\Kalion\Core\Domain\Objects\Entities\Attributes\Computed;
 use Thehouseofel\Kalion\Core\Domain\Objects\Entities\Attributes\RelationOf;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\BoolVo;
 use Thehouseofel\Kalion\Core\Domain\Objects\ValueObjects\Primitives\IdNullVo;
@@ -31,9 +30,24 @@ class RoleEntity extends AbstractEntity implements AbilityEntity
         return $this->getRelation();
     }
 
-    #[Computed(Computed::AS_ATTRIBUTE)]
-    public function getIsQuery(): bool
+    /**
+     * Whether the role is checked with the QueryAbilityResolver instead of only with its assignment to the user.
+     */
+    public function isQuery(): bool
     {
-        return $this->computed(fn() => $this->is_query->isTrue());
+        return $this->is_query->isTrue();
+    }
+
+    public function hasAllPermissions(): bool
+    {
+        return $this->all_permissions->isTrue();
+    }
+
+    /**
+     * Whether the role grants the permission (requires the "permissions" relation).
+     */
+    public function grants(string $permission): bool
+    {
+        return $this->permissions()->contains(fn(PermissionEntity $item) => $item->name->value === $permission);
     }
 }

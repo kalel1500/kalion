@@ -2,6 +2,169 @@
 
 ## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.74.0-beta.0...master)
 
+### Migration notes
+
+#### 1. Configuración de Auth: `kalion.auth.providers` pasa a `kalion.auth.guards`
+
+Ahora los guards se configuran por completo en Kalion. Cada guard se registra en Laravel (`auth.guards.{guard}` y su provider en `auth.providers.{provider}`), por lo que ya no hace falta definirlos en `config/auth.php`.
+
+Si tienes publicada la configuración de Kalion:
+
+Antes:
+
+```php
+'providers' => [
+    'users' => [
+        'model' => ...,
+        'entity' => ...,
+        'ability_repository' => ...,
+        'field' => 'email',
+    ],
+    'api_users' => [...],
+],
+```
+
+Ahora:
+
+```php
+'guards' => [
+    'web' => [
+        'driver' => 'session',
+        'provider' => 'users',
+        'model' => ...,
+        'entity' => ...,
+        'query_ability_resolver' => ...,
+        'login_field' => 'email',
+    ],
+    'api' => [
+        'driver' => 'session',
+        'provider' => 'api_users',
+        ...
+    ],
+],
+```
+
+Variables de entorno renombradas:
+
+* `KALION_AUTH_PROVIDER_USERS_MODEL` -> `KALION_AUTH_GUARD_WEB_MODEL`
+* `KALION_AUTH_PROVIDER_USERS_ENTITY` -> `KALION_AUTH_GUARD_WEB_ENTITY`
+* `KALION_AUTH_PROVIDER_USERS_ABILITY_REPOSITORY` -> `KALION_AUTH_GUARD_WEB_QUERY_ABILITY_RESOLVER`
+* `KALION_AUTH_PROVIDER_USERS_FIELD` -> `KALION_AUTH_GUARD_WEB_LOGIN_FIELD`
+* Lo mismo para `api_users`: `KALION_AUTH_PROVIDER_API_USERS_*` -> `KALION_AUTH_GUARD_API_*`.
+
+Si habías añadido guards propios en `config/auth.php` que usaban los providers de Kalion, defínelos ahora en `kalion.auth.guards` (los que tengan el mismo nombre que uno de Kalion se sobrescriben). El guard por defecto de Laravel (`auth.defaults.guard`) tiene que estar definido en `kalion.auth.guards`.
+
+#### 2. El repositorio de roles *query* pasa a ser un `QueryAbilityResolver`
+
+La clase configurada en `ability_repository` ahora se configura en `query_ability_resolver` y debe implementar `Features\Auth\Domain\Contracts\QueryAbilityResolver`. Lo más sencillo es extender `AbstractQueryAbilityResolver`, que sigue llamando al método con el nombre del rol (o permiso) con el usuario y los parámetros, así que los métodos existentes no cambian:
+
+Antes:
+
+```php
+class UserAbilityRepository
+{
+    public function is_important_group(UserEntity $user, int $groupId): bool { ... }
+}
+```
+
+Ahora:
+
+```php
+use Thehouseofel\Kalion\Features\Auth\Domain\Support\AbstractQueryAbilityResolver;
+
+class UserAbilityRepository extends AbstractQueryAbilityResolver
+{
+    public function is_important_group(UserEntity $user, int $groupId): bool { ... }
+    // también vale en camelCase: isImportantGroup(...)
+}
+```
+
+Al ser un puerto del dominio, puedes dejar la clase en el dominio o en la infraestructura e inyectarle dependencias por constructor (se resuelve con el contenedor).
+
+#### 3. Roles y permisos estáticos del usuario
+
+Las entidades de usuario ya no guardan los arrays `is`/`can` ni se rellenan al resolver el usuario.
+
+Antes:
+
+```php
+user()->toArray(true, true); // ['id' => ..., 'is' => [...], 'can' => [...]]
+```
+
+Ahora:
+
+```php
+[...user()->toArray(), ...kauth()->staticAbilities()];
+```
+
+#### 4. Métodos renombrados o eliminados
+
+* `kauth()->getLoginFieldData()` -> `kauth()->loginField()`
+* `kauth()->getClassUserModel()` -> `kauth()->modelClass()`
+* `kauth()->getClassUserEntity()` -> `kauth()->entityClass()`
+* `kauth()->getClassAbilityRepository()`: eliminado.
+* `$user->all_permissions()` -> `$user->hasAllPermissions()`
+* `$role->getIsQuery()` -> `$role->isQuery()` (en `PermissionEntity` se elimina).
+* `$user->getGuard()`/`setGuard()` (trait `HasGuard`): eliminados.
+
+#### 5. Entidades de usuario propias
+
+Si tu entidad no usa el trait `HasAbilities` del dominio, debe implementar los nuevos métodos de `AuthenticatableEntity`. Si construyes la entidad a mano (fuera de `user()`), ahora necesita la relación `roles.permissions` en lugar de `roles` y `permissions.roles`:
+
+Antes:
+
+```php
+UserEntity::from($model->load('roles', 'permissions.roles')->toArray())->with(['roles', 'permissions.roles']);
+```
+
+Ahora:
+
+```php
+UserEntity::from($model->load('roles.permissions')->toArray())->with(['roles.permissions']);
+```
+
+### Added
+
+* Nuevo contrato de dominio `QueryAbilityResolver` (y la clase base `Domain\Support\AbstractQueryAbilityResolver`) para resolver los roles y permisos *query*. El `EntityGuard` lo inyecta en la entidad, por lo que el trait `HasAbilities` del dominio ya no depende de la infraestructura (`app()`, `kauth()`, repositorios).
+* Nuevos métodos en `AuthenticatableEntity`: `roles()`, `permissions()`, `hasAllPermissions()`, `staticAbilities(RoleCollection, PermissionCollection)` y `setQueryAbilityResolver()`.
+* Nuevos métodos en el guard (`kauth()` / `kauth($guard)`): `check()`, `guest()`, `id()`, `name()`, `staticAbilities()`, `loginField()`, `modelClass()` y `entityClass()`. `AuthManager` añade `getDefaultGuard()`.
+* Nuevos métodos en `RoleEntity`: `isQuery()`, `hasAllPermissions()` y `grants(string $permission)`.
+* Nuevo método `getRolePivotTable()` en el trait `HasAbilities` de los modelos para indicar la tabla pivote con los roles (`role_user` por defecto y `api_role_user` en `ApiUser`).
+* Nuevo campo `name` en `kalion.auth.available_fields` (usado por el guard `api`).
+* El middleware `ability` acepta ahora `isAny` y `canAny` y un tercer parámetro opcional con el guard (`ability:canAny,edit_posts|delete_posts,api`).
+* Tests de la feature Auth (guards, roles, permisos, roles *query*, `ApiUser` y middleware).
+
+### Changed
+
+* (breaking) Se ha rediseñado la configuración de Auth en `kalion.auth.guards` (ver Migration notes). Las claves `driver` y `provider` son opcionales (por defecto `session` y el nombre del guard). El `EntityGuard` lee la configuración en cada llamada, por lo que los cambios en tiempo de ejecución (tests, `KalionConfig`) se respetan.
+* (breaking) Lógica de las habilidades del trait `HasAbilities` del dominio:
+    * Los permisos se comprueban a través de los roles del usuario (relación `roles.permissions`). Un permiso solo se resuelve con el `QueryAbilityResolver` si el usuario lo tiene únicamente a través de roles *query*; antes bastaba con que el permiso perteneciera a cualquier rol *query* (aunque no fuera del usuario).
+    * Un rol *query* con `all_permissions` solo otorga todos los permisos si lo aprueba el resolver.
+    * Si hace falta resolver una habilidad *query* y el guard no tiene resolver se lanza una `RequiredDefinitionException` que indica la clave a configurar.
+* (breaking) El middleware `ability` lanza `AuthenticationException` de Laravel si el usuario no está autenticado (redirige al login o devuelve 401) en lugar de `UnauthorizedException` (403), y usa el guard indicado en vez del guard por defecto de `auth()`.
+* (breaking) `kauth()` devuelve `AuthManager|EntityGuard` y `user()` acepta el guard tipado (`?string`). El `AuthManager` se registra como *scoped* (una instancia por petición), el contrato `AuthFactory` es un alias suyo y el `EntityGuard` deja de registrarse en el contenedor como `Guard::class`.
+* (breaking) El contrato `Guard` del dominio solo expone `user()`, `check()`, `guest()` e `id()`. Los métodos de configuración están en el `EntityGuard` de infraestructura.
+* (breaking) `RoleRepository` y `PermissionRepository` solo tienen `all()` y `findByName()` (el parámetro de `PermissionRepository::findByName()` se renombra a `$name`).
+* El modelo `Role` castea `all_permissions` e `is_query` a `boolean`.
+* Si `login_field` no existe en `kalion.auth.available_fields` se lanza una `RequiredDefinitionException` en lugar de usar `email` sin avisar.
+
+### Removed
+
+* (breaking) Configuración `kalion.auth.providers` (sustituida por `kalion.auth.guards`).
+* (breaking) Trait `Features\Auth\Domain\Objects\Entities\Concerns\HasGuard`.
+* (breaking) Del trait `HasAbilities` del dominio: `fillStaticAbilities()`, `all_permissions()` (y la propiedad computada `all_permissions`), las propiedades `$is`/`$can` y la sobrescritura de `toArray($addPermissions, $addRoles)`.
+* (breaking) `getIsQuery()` de `AbilityEntity`, `RoleEntity` (y la propiedad computada que añadía a `toArray()`) y `PermissionEntity`.
+* (breaking) `searchStatic()` de `RoleRepository`, `PermissionRepository` y sus implementaciones Eloquent.
+* (breaking) Métodos del guard `getLoginFieldData()`, `getClassUserModel()`, `getClassUserEntity()` y `getClassAbilityRepository()` (ver Migration notes).
+* (breaking) `UnauthorizedException::missingTraitHasAbilities()` y `UnauthorizedException::notLoggedIn()`, y las traducciones `k::auth.missing_trait_has_abilities` y `k::auth.not_logged_in`.
+
+### Fixed
+
+* El usuario autenticado se cacheaba para siempre en un `AuthManager` *singleton*: con Octane podía devolverse el usuario de otra petición y tras un logout, un login o `actingAs()` se seguía devolviendo el usuario anterior. Ahora el manager es *scoped* y la entidad se reconstruye cuando cambia el usuario de Laravel.
+* Los roles y permisos de `ApiUser` no funcionaban: la relación `roles()` buscaba la tabla `api_user_role` (la migración crea `api_role_user`) y `permissions()` usaba siempre `role_user`.
+* Al resolver el usuario se hacían dos consultas extra en cada petición (`searchStatic()` de roles y permisos) para rellenar los arrays `is`/`can`, aunque no se usaran. Además, el criterio de permiso estático de `PermissionRepository::searchStatic()` no coincidía con el de `getIsQuery()`.
+* El middleware `ability` comprobaba la autenticación con el guard por defecto de `auth()` aunque el usuario se resolviera con otro.
+
 ## [v0.74.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.73.0-beta.0...v0.74.0-beta.0) - 2026-12-31
 
 ### Migration notes

@@ -928,6 +928,69 @@ La parte Features contiene funcionalidades completas (con rutas, controladores, 
 
 ## Auth
 
+Envuelve el Auth de Laravel para devolver el usuario autenticado como una **entidad** con roles y permisos. Solo se activa con `kalion.auth.enabled` (los roles y permisos además con `kalion.auth.abilities_enabled`).
+
+### Guards
+
+Los guards se configuran en `kalion.auth.guards` (por defecto `web` y `api`). Kalion los registra en Laravel (`auth.guards.{guard}` y `auth.providers.{provider}` con el driver `eloquent`), sustituyendo las definiciones con el mismo nombre de `config/auth.php`. El guard por defecto sigue siendo `auth.defaults.guard`, por lo que debe estar definido en `kalion.auth.guards`.
+
+```php
+'guards' => [
+    'web' => [
+        'driver' => 'session',                    // driver del guard de Laravel
+        'provider' => 'users',                    // nombre del provider de Laravel (por defecto, el nombre del guard)
+        'model' => User::class,                   // modelo Eloquent (con el trait HasAbilities del modelo)
+        'entity' => UserEntity::class,            // entidad que devuelve user() (implementa AuthenticatableEntity)
+        'query_ability_resolver' => null,         // clase que resuelve los roles "query" (implementa QueryAbilityResolver)
+        'login_field' => 'email',                 // clave de "kalion.auth.available_fields"
+    ],
+],
+```
+
+Helpers y fachada:
+* `user(?string $guard = null)`: entidad del usuario autenticado o `null`.
+* `kauth(?string $guard = null)`: sin parámetro devuelve el `AuthManager` (reenvía las llamadas al guard por defecto) y con parámetro el `EntityGuard` de ese guard. Métodos: `user()`, `check()`, `guest()`, `id()`, `staticAbilities()`, `loginField()`, `modelClass()`, `entityClass()`.
+* La fachada `Support\Facades\Auth` apunta al `AuthManager`.
+
+El `AuthManager` es *scoped* (una instancia por petición) y el `EntityGuard` reconstruye la entidad si cambia el usuario autenticado de Laravel (login, logout, `actingAs`...).
+
+### Roles y permisos
+
+Tablas: `roles` (`all_permissions`, `is_query`), `permissions`, `permission_role`, `role_user` y `api_role_user` (el modelo indica su tabla pivote con `getRolePivotTable()`). Los permisos se obtienen siempre a través de los roles.
+
+Las entidades de usuario implementan `AuthenticatableEntity` con el trait de dominio `HasAbilities` y se crean con la relación `roles.permissions`:
+* `is($roles, ...$params)` / `isAny(...)`: tiene todos / alguno de los roles.
+* `can($permissions, ...$params)` / `canAny(...)`: tiene todos / alguno de los permisos.
+* `hasAllPermissions()`: tiene un rol con `all_permissions`.
+* `roles()` y `permissions()` (permisos de todos sus roles, sin duplicados).
+* Las habilidades se pueden pasar como string separado por `|`, como array, y con parámetros (`'role:1,2;3'` o como argumentos adicionales). Ver `AbilityParser`.
+
+Reglas:
+* Un rol estático se cumple si está asignado al usuario.
+* Un rol *query* (`is_query`) se cumple si está asignado y además lo aprueba el `QueryAbilityResolver` del guard (recibe el usuario, el rol y los parámetros).
+* Un permiso se cumple si el usuario tiene un rol con `all_permissions` o un rol que lo otorgue. Si solo lo tiene a través de roles *query*, se llama al resolver con el permiso.
+* Si hace falta el resolver y el guard no tiene, se lanza `RequiredDefinitionException`.
+
+Así el dominio no depende de infraestructura: la entidad recibe el resolver (puerto `QueryAbilityResolver`) desde el `EntityGuard`. Lo más sencillo es extender `AbstractQueryAbilityResolver`, que llama al método con el nombre de la habilidad (tal cual o en camelCase):
+
+```php
+class AppQueryAbilityResolver extends AbstractQueryAbilityResolver
+{
+    public function isImportantGroup(UserEntity $user, int $groupId): bool { /* ... */ }
+}
+```
+
+`kauth()->staticAbilities()` devuelve el mapa `['is' => [...], 'can' => [...]]` de todos los roles estáticos y permisos con lo que tiene el usuario (los roles *query* no se incluyen porque dependen de parámetros). Útil para compartirlo con el frontend.
+
+### Middleware
+
+Alias `ability`: `ability:{is|isAny|can|canAny},{habilidades}[,{guard}]`. Las habilidades se separan con `|` y, como `,` separa los parámetros del middleware, los valores de un parámetro se separan con `+`. Si no hay usuario lanza `AuthenticationException` (Laravel redirige al login o devuelve 401) y si no tiene las habilidades `UnauthorizedException` (403).
+
+```php
+Route::get('/admin', ...)->middleware('ability:is,admin');
+Route::get('/posts', ...)->middleware('ability:canAny,edit_posts|delete_posts,api');
+```
+
 ## AuthFlow
 
 ## Components

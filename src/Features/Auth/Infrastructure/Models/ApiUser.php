@@ -19,4 +19,9 @@ class ApiUser extends Authenticatable
     protected $fillable = [
         'name',
     ];
+
+    public function getRolePivotTable(): string
+    {
+        return 'api_role_user';
+    }
 }

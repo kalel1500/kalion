@@ -37,11 +37,9 @@ use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Output\ConsoleOutputRelay;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Process\SystemProcessInspector;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Response\ResponseStreamFactory;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthFactory;
-use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Repositories\PermissionRepository;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Repositories\RoleRepository;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\AuthManager;
-use Thehouseofel\Kalion\Features\Auth\Infrastructure\EntityGuard;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Http\Middleware\CheckAbility;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentPermissionRepository;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentRoleRepository;
@@ -70,7 +68,6 @@ class KalionServiceProvider extends ServiceProvider
         'kalion.tabulatorFilter'        => TabulatorFilterManager::class,
         'kalion.cooldown'               => CooldownManager::class,
         'kalion.responseStream'         => ResponseStreamFactory::class,
-        AuthFactory::class              => AuthManager::class,
         TabulatorRepository::class      => EloquentTabulatorRepository::class,
         JobRepository::class            => EloquentJobRepository::class,
         RoleRepository::class           => EloquentRoleRepository::class,
@@ -94,7 +91,9 @@ class KalionServiceProvider extends ServiceProvider
 
     protected function registerSingletons(): void
     {
-        $this->app->singleton(abstract: Guard::class,      concrete: fn($app, $params) => new EntityGuard(...$params));
+        // Auth: scoped so the authenticated user entity never leaks between requests (Octane).
+        $this->app->scoped(AuthManager::class);
+        $this->app->alias(AuthManager::class, AuthFactory::class);
 
         // Definition of the menu (KalionMenu). The menu resolved for each request is in "kalion()->menu()".
         $this->app->singleton(MenuRegistry::class, fn($app) => new MenuRegistry($app['files'], $app->bootstrapPath('cache/kalion-menu.php')));
@@ -209,24 +208,26 @@ class KalionServiceProvider extends ServiceProvider
      */
     protected function syncAuthConfig(): void
     {
-        // Auth: guards are defined in Laravel ("config/auth.php") and providers in Kalion ("kalion.auth.providers").
-        // 1) Default "api" guard (only the keys missing in the app config).
-        config([
-            'auth.guards.api' => array_merge([
-                'driver'   => 'session',
-                'provider' => 'api_users',
-            ], config('auth.guards.api', [])),
-        ]);
+        // Every Kalion guard ("kalion.auth.guards") is registered in Laravel with its provider. Kalion owns them,
+        // so they replace any definition in "config/auth.php". Kalion needs Eloquent models, so the providers use the "eloquent" driver.
+        foreach ((array) config('kalion.auth.guards', []) as $guard => $guardConfig) {
+            $provider = $guardConfig['provider'] ?? $guard;
 
-        // 2) Register every Kalion provider in Laravel (Kalion owns them, so they replace any definition in "config/auth.php").
-        //    Kalion auth needs Eloquent models, so the providers always use the "eloquent" driver.
-        foreach ((array) config('kalion.auth.providers', []) as $provider => $providerConfig) {
             config([
-                "auth.providers.{$provider}" => [
-                    'driver' => 'eloquent',
-                    'model'  => $providerConfig['model'] ?? null,
+                "auth.guards.{$guard}" => [
+                    'driver'   => $guardConfig['driver'] ?? 'session',
+                    'provider' => $provider,
                 ],
             ]);
+
+            if (isset($guardConfig['model'])) {
+                config([
+                    "auth.providers.{$provider}" => [
+                        'driver' => 'eloquent',
+                        'model'  => $guardConfig['model'],
+                    ],
+                ]);
+            }
         }
     }
 

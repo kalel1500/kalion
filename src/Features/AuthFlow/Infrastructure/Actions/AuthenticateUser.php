@@ -19,8 +19,8 @@ class AuthenticateUser
     public function authenticate(Request $request)
     {
         /** @var class-string<\Illuminate\Database\Eloquent\Model&\Illuminate\Contracts\Auth\Authenticatable> $model */
-        $model     = kauth()->getClassUserModel();
-        $fieldName = kauth()->getLoginFieldData()->name;
+        $model     = kauth()->modelClass();
+        $fieldName = kauth()->loginField()->name;
 
         if (config('kalion.auth.fake')) {
             return $this->authenticateFake($request, $model, $fieldName);

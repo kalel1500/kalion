@@ -4,31 +4,47 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Features\Auth\Infrastructure;
 
+use Illuminate\Contracts\Container\Container;
+use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthFactory;
-use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard as GuardContract;
 
 /**
- * @mixin \Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard
+ * Creates (and caches) the guards defined in "kalion.auth.guards". Calls to unknown methods are forwarded to the default guard.
+ *
+ * @mixin \Thehouseofel\Kalion\Features\Auth\Infrastructure\EntityGuard
  */
 class AuthManager implements AuthFactory
 {
+    /**
+     * @var array<string, EntityGuard>
+     */
     protected array $guards = [];
 
-    /**
-     * Attempt to get the guard from the local cache.
-     *
-     * @param  string|null  $name
-     * @return \Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard
-     */
-    public function guard($name = null)
+    public function __construct(
+        protected Container $container,
+    )
     {
-        $name = $name ?? config('auth.defaults.guard');
+    }
 
-        if (!isset($this->guards[$name])) {
-            $this->guards[$name] = app(GuardContract::class, [$name]);
+    public function guard(?string $name = null): EntityGuard
+    {
+        $name ??= $this->getDefaultGuard();
+
+        return $this->guards[$name] ??= $this->resolve($name);
+    }
+
+    public function getDefaultGuard(): string
+    {
+        return config('auth.defaults.guard');
+    }
+
+    protected function resolve(string $name): EntityGuard
+    {
+        if (! is_array(config("kalion.auth.guards.{$name}"))) {
+            throw new RequiredDefinitionException(sprintf('The guard "%s" is not defined in "kalion.auth.guards".', $name));
         }
 
-        return $this->guards[$name];
+        return new EntityGuard($name, $this->container->make('auth'), $this->container);
     }
 
     public function __call($method, $args)

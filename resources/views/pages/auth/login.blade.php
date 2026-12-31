@@ -1,4 +1,4 @@
-@php($field = kauth()->getLoginFieldData())
+@php($field = kauth()->loginField())
 
 <x-kal::layout.guest :title="__('k::auth.login.title')" :cardTitle="__('k::auth.login.card_title')">
 

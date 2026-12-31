@@ -235,7 +235,7 @@ return [
     |
     | These configuration options control the authentication behavior of Kalion.
     |
-    | - "enabled": Enables the Kalion auth feature (Fortify flow, "api" guard and providers registration).
+    | - "enabled": Enables the Kalion auth feature (Fortify flow and guards registration).
     |              Disable it if you only use other parts of the package and Laravel's auth must remain untouched.
     | - "fake": Enables fake login mode, bypassing password authentication.
     |           Should only be used in local environments for testing.
@@ -243,15 +243,16 @@ return [
     | - "abilities_enabled": Enables Kalion's abilities system, including roles and permissions. Disable it when authentication only requires the users table.
     | - "display_role_in_exception": Shows required roles in exception messages.
     | - "display_permission_in_exception": Shows required permissions in exceptions.
-    | - "providers": Auth providers, keyed by the provider name. Kalion owns the providers: each one is
-    |                registered in "auth.providers.{provider}" (replacing any definition in "config/auth.php").
-    |                Guards are defined in "config/auth.php" and point to these providers through
-    |                "auth.guards.{guard}.provider" (Kalion only registers the default "api" guard if it is missing).
-    |                Providers always use the "eloquent" driver, since Kalion auth needs Eloquent models.
-    |     - "model": Eloquent model used by the provider.
-    |     - "entity": Entity returned by kauth()->user() / user().
-    |     - "ability_repository": Repository used to load roles and permissions (null = default).
-    |     - "field": Key of "available_fields" used as login field.
+    | - "guards": Kalion guards, keyed by the guard name. Each guard is registered in Laravel ("auth.guards.{guard}"
+    |             and "auth.providers.{provider}"), replacing any definition with the same name in "config/auth.php".
+    |             The default guard is still "auth.defaults.guard" ("web" in Laravel), so it must be defined here.
+    |     - "driver": Laravel guard driver ("session", "token", "sanctum"...). Default: "session".
+    |     - "provider": Name of the Laravel provider (default: the guard name). It always uses the "eloquent" driver.
+    |     - "model": Eloquent model of the provider (must use the "HasAbilities" model trait when abilities are enabled).
+    |     - "entity": Entity returned by user() / kauth()->user() (must implement "AuthenticatableEntity").
+    |     - "query_ability_resolver": Class that resolves the query roles ("is_query") at runtime
+    |                                 (must implement "QueryAbilityResolver"; null = no query roles).
+    |     - "login_field": Key of "available_fields" used as login field.
     |
     */
 
@@ -301,6 +302,12 @@ return [
                 'type' => 'text',
                 'placeholder' => 'Matricula',
             ],
+            'name' => [
+                'name' => 'name',
+                'label' => 'k::text.input.name',
+                'type' => 'text',
+                'placeholder' => 'Name',
+            ],
             'custom' => [
                 'name' => env('KALION_AUTH_FIELD_CUSTOM_NAME', $defaults['kalion.auth.available_fields.custom.name']),
                 'label' => env('KALION_AUTH_FIELD_CUSTOM_LABEL', $defaults['kalion.auth.available_fields.custom.label']),
@@ -315,20 +322,24 @@ return [
 
         'display_permission_in_exception' => (bool) env('KALION_AUTH_DISPLAY_PERMISSION_IN_EXCEPTION', $defaults['kalion.auth.display_permission_in_exception']),
 
-        'providers' => [
+        'guards' => [
 
-            'users' => [
-                'model' => env('KALION_AUTH_PROVIDER_USERS_MODEL', $defaults['kalion.auth.providers.users.model']),
-                'entity' => env('KALION_AUTH_PROVIDER_USERS_ENTITY', $defaults['kalion.auth.providers.users.entity']),
-                'ability_repository' => env('KALION_AUTH_PROVIDER_USERS_ABILITY_REPOSITORY', $defaults['kalion.auth.providers.users.ability_repository']),
-                'field' => env('KALION_AUTH_PROVIDER_USERS_FIELD', $defaults['kalion.auth.providers.users.field']),
+            'web' => [
+                'driver' => 'session',
+                'provider' => 'users',
+                'model' => env('KALION_AUTH_GUARD_WEB_MODEL', $defaults['kalion.auth.guards.web.model']),
+                'entity' => env('KALION_AUTH_GUARD_WEB_ENTITY', $defaults['kalion.auth.guards.web.entity']),
+                'query_ability_resolver' => env('KALION_AUTH_GUARD_WEB_QUERY_ABILITY_RESOLVER', $defaults['kalion.auth.guards.web.query_ability_resolver']),
+                'login_field' => env('KALION_AUTH_GUARD_WEB_LOGIN_FIELD', $defaults['kalion.auth.guards.web.login_field']),
             ],
 
-            'api_users' => [
-                'model' => env('KALION_AUTH_PROVIDER_API_USERS_MODEL', $defaults['kalion.auth.providers.api_users.model']),
-                'entity' => env('KALION_AUTH_PROVIDER_API_USERS_ENTITY', $defaults['kalion.auth.providers.api_users.entity']),
-                'ability_repository' => env('KALION_AUTH_PROVIDER_API_USERS_ABILITY_REPOSITORY', $defaults['kalion.auth.providers.api_users.ability_repository']),
-                'field' => env('KALION_AUTH_PROVIDER_API_USERS_FIELD', $defaults['kalion.auth.providers.api_users.field']),
+            'api' => [
+                'driver' => 'session',
+                'provider' => 'api_users',
+                'model' => env('KALION_AUTH_GUARD_API_MODEL', $defaults['kalion.auth.guards.api.model']),
+                'entity' => env('KALION_AUTH_GUARD_API_ENTITY', $defaults['kalion.auth.guards.api.entity']),
+                'query_ability_resolver' => env('KALION_AUTH_GUARD_API_QUERY_ABILITY_RESOLVER', $defaults['kalion.auth.guards.api.query_ability_resolver']),
+                'login_field' => env('KALION_AUTH_GUARD_API_LOGIN_FIELD', $defaults['kalion.auth.guards.api.login_field']),
             ],
 
         ],

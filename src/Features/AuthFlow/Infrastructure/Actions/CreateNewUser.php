@@ -22,7 +22,7 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input)
     {
-        $model = kauth()->getClassUserModel();
+        $model = kauth()->modelClass();
 
         Validator::make($input, [
             'name'     => ['required', 'string', 'max:255'],

@@ -4,31 +4,25 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Features\Auth\Domain\Contracts;
 
-use Thehouseofel\Kalion\Features\Auth\Domain\Objects\DataObjects\LoginFieldDto;
-
 interface Guard
 {
     /**
-     * Get the currently authenticated user.
-     *
-     * @return \Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthenticatableEntity|null
+     * Get the entity of the currently authenticated user.
      */
-    public function user();
-
-    public function getLoginFieldData(): LoginFieldDto;
+    public function user(): ?AuthenticatableEntity;
 
     /**
-     * @return class-string
+     * Determine if the current user is authenticated.
      */
-    public function getClassUserModel(): string;
+    public function check(): bool;
 
     /**
-     * @return class-string<\Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthenticatableEntity>
+     * Determine if the current user is a guest.
      */
-    public function getClassUserEntity(): string;
+    public function guest(): bool;
 
     /**
-     * @return class-string|null
+     * Get the ID of the currently authenticated user.
      */
-    public function getClassAbilityRepository(): ?string;
+    public function id(): int|string|null;
 }
