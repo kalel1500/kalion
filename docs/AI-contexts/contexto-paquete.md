@@ -943,44 +943,47 @@ Los guards se configuran en `kalion.auth.guards` (por defecto `web` y `api`). Ka
         'entity' => UserEntity::class,            // entidad que devuelve user() (implementa AuthenticatableEntity)
         'query_ability_resolver' => null,         // clase que resuelve los roles "query" (implementa QueryAbilityResolver)
         'login_field' => 'email',                 // clave de "kalion.auth.available_fields"
+        'identifier' => 'id',                     // columna de la tabla de usuarios a la que apunta la tabla pivote
+        'pivot_table' => 'role_user',             // tabla pivote entre los usuarios del guard y los roles
+        'foreign_key' => 'user_id',               // columna de la tabla pivote que apunta al usuario
     ],
 ],
 ```
 
 Helpers y fachada:
 * `user(?string $guard = null)`: entidad del usuario autenticado o `null`.
-* `kauth(?string $guard = null)`: sin parámetro devuelve el `AuthManager` (reenvía las llamadas al guard por defecto) y con parámetro el `EntityGuard` de ese guard. Métodos: `user()`, `check()`, `guest()`, `id()`, `staticAbilities()`, `loginField()`, `modelClass()`, `entityClass()`.
-* La fachada `Support\Facades\Auth` apunta al `AuthManager`.
+* `kauth(?string $guard = null)`: sin parámetro devuelve el `AuthFactory` (reenvía las llamadas al guard por defecto) y con parámetro el `Guard` de ese guard. Métodos del `Guard`: `name()`, `user()`, `check()`, `guest()`, `id()`, `loginField()`, `modelClass()`, `entityClass()`.
+* La fachada `Support\Facades\Auth` apunta al `AuthFactory`.
+* Los contratos `AuthFactory` y `Guard` (guard por defecto) se pueden inyectar.
 
-El `AuthManager` es *scoped* (una instancia por petición) y el `EntityGuard` reconstruye la entidad si cambia el usuario autenticado de Laravel (login, logout, `actingAs`...).
+El `AuthManager` (implementación de `AuthFactory`) es *scoped* (una instancia por petición) y crea los guards con el contenedor (`EntityGuard`, se puede sustituir con un *binding*). El `EntityGuard` cachea la entidad y solo la reconstruye si cambia el usuario autenticado de Laravel (login, logout, `actingAs`...).
 
 ### Roles y permisos
 
-Tablas: `roles` (`all_permissions`, `is_query`), `permissions`, `permission_role`, `role_user` y `api_role_user` (el modelo indica su tabla pivote con `getRolePivotTable()`). Los permisos se obtienen siempre a través de los roles.
+Tablas: `roles` (`all_permissions`, `is_query`), `permissions`, `permission_role` y una tabla pivote con los roles por guard (`role_user` y `api_role_user`, configurables con `pivot_table`, `foreign_key` e `identifier`). El trait `HasAbilities` del modelo lee esa configuración del guard cuyo `model` es el modelo (se puede sobrescribir con `getRolePivotTable()`, `getRolePivotForeignKey()` y `getRolePivotParentKey()`). Los permisos se obtienen siempre a través de los roles.
 
 Las entidades de usuario implementan `AuthenticatableEntity` con el trait de dominio `HasAbilities` y se crean con la relación `roles.permissions`:
 * `is($roles, ...$params)` / `isAny(...)`: tiene todos / alguno de los roles.
 * `can($permissions, ...$params)` / `canAny(...)`: tiene todos / alguno de los permisos.
-* `hasAllPermissions()`: tiene un rol con `all_permissions`.
-* `roles()` y `permissions()` (permisos de todos sus roles, sin duplicados).
+* `hasAllPermissions()` (computada): tiene un rol estático con `all_permissions`.
+* `roles()` (relación) y `permissions()` (computada: permisos de todos sus roles, sin duplicados; se calcula desde `roles.permissions` porque las comprobaciones necesitan saber qué rol otorga cada permiso).
+* `toArrayWithAbilities()`: `toArray()` más el mapa `['is' => [...], 'can' => [...]]` de todos los roles estáticos y permisos (del `AbilityCatalog`) con lo que tiene el usuario. Los roles *query* no se incluyen porque dependen de parámetros. Útil para compartirlo con el frontend.
 * Las habilidades se pueden pasar como string separado por `|`, como array, y con parámetros (`'role:1,2;3'` o como argumentos adicionales). Ver `AbilityParser`.
 
 Reglas:
 * Un rol estático se cumple si está asignado al usuario.
 * Un rol *query* (`is_query`) se cumple si está asignado y además lo aprueba el `QueryAbilityResolver` del guard (recibe el usuario, el rol y los parámetros).
-* Un permiso se cumple si el usuario tiene un rol con `all_permissions` o un rol que lo otorgue. Si solo lo tiene a través de roles *query*, se llama al resolver con el permiso.
+* Un permiso se cumple si el usuario tiene un rol estático con `all_permissions` o que lo otorgue. Si solo lo tiene a través de roles *query*, se llama al resolver con el permiso (o con el rol *query* si es el que tiene `all_permissions`).
 * Si hace falta el resolver y el guard no tiene, se lanza `RequiredDefinitionException`.
 
-Así el dominio no depende de infraestructura: la entidad recibe el resolver (puerto `QueryAbilityResolver`) desde el `EntityGuard`. Lo más sencillo es extender `AbstractQueryAbilityResolver`, que llama al método con el nombre de la habilidad (tal cual o en camelCase):
+Así el dominio no depende de infraestructura: la entidad recibe el resolver (puerto `QueryAbilityResolver`) y el catálogo de habilidades (puerto `AbilityCatalog`) desde el `EntityGuard`. Lo más sencillo es extender `AbstractQueryAbilityResolver`, que llama al método con el nombre de la habilidad (tal cual o en camelCase) con el usuario y los parámetros (`can('admin_tags:1,2;3,4')` llama a `admin_tags($user, [1, 2], [3, 4])`):
 
 ```php
 class AppQueryAbilityResolver extends AbstractQueryAbilityResolver
 {
-    public function isImportantGroup(UserEntity $user, int $groupId): bool { /* ... */ }
+    public function is_important_group(UserEntity $user, array $groupIds = []): bool { /* consulta */ }
 }
 ```
-
-`kauth()->staticAbilities()` devuelve el mapa `['is' => [...], 'can' => [...]]` de todos los roles estáticos y permisos con lo que tiene el usuario (los roles *query* no se incluyen porque dependen de parámetros). Útil para compartirlo con el frontend.
 
 ### Middleware
 

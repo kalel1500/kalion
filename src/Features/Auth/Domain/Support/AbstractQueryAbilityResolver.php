@@ -10,19 +10,19 @@ use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthenticatableEntity;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\QueryAbilityResolver;
 
 /**
- * Resolves each query ability with a method of the class named after the ability (the exact name or its camelCase
- * version: "is_important_group" => "is_important_group()" or "isImportantGroup()"). The method receives the user
- * followed by the parameters of the check.
+ * Resolves each query ability with the method of the class named after the ability. The method receives the user
+ * followed by the parameters of the check. The method can have the exact name of the ability ("is_important_group")
+ * or its camelCase version ("isImportantGroup"); the exact name has priority.
  *
- * Example:
+ * Example (the class can make the queries itself or receive repositories in the constructor):
  * ```
  * class AppQueryAbilityResolver extends AbstractQueryAbilityResolver
  * {
  *     public function __construct(private GroupRepository $groups) {}
  *
- *     public function isImportantGroup(UserEntity $user, int $groupId): bool
+ *     public function is_important_group(UserEntity $user, array $groupIds = []): bool
  *     {
- *         return $this->groups->isImportant($user->id, $groupId);
+ *         return $this->groups->isImportant($user->id, $groupIds);
  *     }
  * }
  * ```
@@ -41,6 +41,7 @@ abstract class AbstractQueryAbilityResolver implements QueryAbilityResolver
         $camel = lcfirst(str_replace(' ', '', ucwords(preg_replace('/[^a-zA-Z0-9]+/', ' ', $ability))));
 
         foreach ([$ability, $camel] as $method) {
+            // The methods of this base class ("resolve", "methodFor") can never be used as an ability.
             if (method_exists($this, $method) && ! method_exists(self::class, $method)) {
                 return $method;
             }
@@ -50,7 +51,7 @@ abstract class AbstractQueryAbilityResolver implements QueryAbilityResolver
             'The query ability "%s" has no method in %s. Define the method "%s()".',
             $ability,
             static::class,
-            $camel,
+            $ability,
         ));
     }
 }

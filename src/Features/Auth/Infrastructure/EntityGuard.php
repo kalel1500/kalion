@@ -9,11 +9,10 @@ use Illuminate\Contracts\Auth\Guard as LaravelGuard;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
+use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AbilityCatalog;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthenticatableEntity;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\QueryAbilityResolver;
-use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Repositories\PermissionRepository;
-use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Repositories\RoleRepository;
 use Thehouseofel\Kalion\Features\Auth\Domain\Objects\DataObjects\LoginFieldDto;
 
 /**
@@ -73,26 +72,6 @@ class EntityGuard implements Guard
     public function id(): int|string|null
     {
         return $this->laravelGuard()->id();
-    }
-
-    /**
-     * Map of the static roles and permissions of the authenticated user (see AuthenticatableEntity::staticAbilities()).
-     * Useful to share the abilities with the frontend: `[...user()->toArray(), ...kauth()->staticAbilities()]`.
-     *
-     * @return array{is: array<string, bool>, can: array<string, bool>}
-     */
-    public function staticAbilities(): array
-    {
-        $user = $this->user();
-
-        if (is_null($user) || ! kalion()->config()->abilitiesEnabled()) {
-            return ['is' => [], 'can' => []];
-        }
-
-        return $user->staticAbilities(
-            $this->container->make(RoleRepository::class)->all(),
-            $this->container->make(PermissionRepository::class)->all(),
-        );
     }
 
     public function loginField(): LoginFieldDto
@@ -161,7 +140,8 @@ class EntityGuard implements Guard
 
         return $entityClass::from($model->toArray())
             ->with($with)
-            ->setQueryAbilityResolver($this->queryAbilityResolver());
+            ->setQueryAbilityResolver($this->queryAbilityResolver())
+            ->setAbilityCatalog($this->container->make(AbilityCatalog::class));
     }
 
     protected function queryAbilityResolver(): ?QueryAbilityResolver

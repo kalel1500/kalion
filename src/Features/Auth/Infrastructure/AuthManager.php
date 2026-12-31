@@ -7,16 +7,20 @@ namespace Thehouseofel\Kalion\Features\Auth\Infrastructure;
 use Illuminate\Contracts\Container\Container;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthFactory;
+use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard;
 
 /**
  * Creates (and caches) the guards defined in "kalion.auth.guards". Calls to unknown methods are forwarded to the default guard.
  *
- * @mixin \Thehouseofel\Kalion\Features\Auth\Infrastructure\EntityGuard
+ * The guards are resolved from the container, so the implementation can be replaced by binding EntityGuard
+ * (e.g. `$this->app->bind(EntityGuard::class, MyGuard::class)`).
+ *
+ * @mixin Guard
  */
 class AuthManager implements AuthFactory
 {
     /**
-     * @var array<string, EntityGuard>
+     * @var array<string, Guard>
      */
     protected array $guards = [];
 
@@ -26,7 +30,7 @@ class AuthManager implements AuthFactory
     {
     }
 
-    public function guard(?string $name = null): EntityGuard
+    public function guard(?string $name = null): Guard
     {
         $name ??= $this->getDefaultGuard();
 
@@ -38,13 +42,13 @@ class AuthManager implements AuthFactory
         return config('auth.defaults.guard');
     }
 
-    protected function resolve(string $name): EntityGuard
+    protected function resolve(string $name): Guard
     {
         if (! is_array(config("kalion.auth.guards.{$name}"))) {
             throw new RequiredDefinitionException(sprintf('The guard "%s" is not defined in "kalion.auth.guards".', $name));
         }
 
-        return new EntityGuard($name, $this->container->make('auth'), $this->container);
+        return $this->container->make(EntityGuard::class, ['name' => $name]);
     }
 
     public function __call($method, $args)

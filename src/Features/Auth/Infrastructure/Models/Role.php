@@ -13,14 +13,6 @@ class Role extends Model
 
     public $timestamps = false;
 
-    protected function casts(): array
-    {
-        return [
-            'all_permissions' => 'boolean',
-            'is_query'        => 'boolean',
-        ];
-    }
-
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class);

@@ -31,10 +31,12 @@ return new class extends Migration
             $table->foreignId('permission_id')->constrained();
         });
 
-        Schema::create('role_user', function (Blueprint $table) {
+        // Pivot table of the "web" guard (see "kalion.auth.guards.web").
+        $guard = config('kalion.auth.guards.web');
+        Schema::create($guard['pivot_table'] ?? 'role_user', function (Blueprint $table) use ($guard) {
             $table->id();
             $table->foreignId('role_id')->constrained();
-            $table->foreignId('user_id')->constrained();
+            $table->foreignId($guard['foreign_key'] ?? 'user_id')->constrained((new $guard['model'])->getTable(), $guard['identifier'] ?? 'id');
         });
     }
 
@@ -43,7 +45,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('role_user');
+        Schema::dropIfExists(config('kalion.auth.guards.web.pivot_table') ?? 'role_user');
         Schema::dropIfExists('permission_role');
         Schema::dropIfExists('permissions');
         Schema::dropIfExists('roles');

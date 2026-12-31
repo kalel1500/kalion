@@ -37,22 +37,31 @@ interface AuthenticatableEntity
 
     public function roles(): RoleCollection;
 
+    /**
+     * Permissions of all the roles of the user.
+     */
     public function permissions(): PermissionCollection;
 
     /**
-     * Whether the user has a role with "all_permissions".
+     * Whether the user has a static role with "all_permissions".
      */
     public function hasAllPermissions(): bool;
 
     /**
-     * Map of the static (non query) roles and permissions of the given catalogs, for example to share them with the frontend.
+     * The "toArray()" of the user with the map of its static abilities (to share them with the frontend):
+     * `['id' => ..., 'is' => ['admin' => true, ...], 'can' => ['edit_posts' => true, ...]]`.
      *
-     * @return array{is: array<string, bool>, can: array<string, bool>}
+     * It contains every role and permission of the AbilityCatalog, except the query roles (they need parameters).
      */
-    public function staticAbilities(RoleCollection $roles, PermissionCollection $permissions): array;
+    public function toArrayWithAbilities(): array;
 
     /**
-     * Resolver used to check the query abilities (roles and permissions with "is_query").
+     * Resolver used to check the query abilities (roles with "is_query" and the permissions granted only by them).
      */
     public function setQueryAbilityResolver(?QueryAbilityResolver $resolver): static;
+
+    /**
+     * Catalog of all the roles and permissions (used by "toArrayWithAbilities()").
+     */
+    public function setAbilityCatalog(?AbilityCatalog $catalog): static;
 }

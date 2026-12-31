@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
 use Thehouseofel\Kalion\Core\Domain\Exceptions\UnauthorizedException;
+use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthFactory;
+use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard;
 use Thehouseofel\Kalion\Features\Auth\Domain\Objects\Entities\ApiUserEntity;
+use Thehouseofel\Kalion\Features\Auth\Infrastructure\EntityGuard;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Http\Middleware\CheckAbility;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Models\ApiUser;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Models\Role;
@@ -57,7 +60,6 @@ class AuthTest extends TestCase
         $this->assertTrue(kauth()->guest());
         $this->assertFalse(kauth()->check());
         $this->assertNull(kauth()->id());
-        $this->assertSame(['is' => [], 'can' => []], kauth()->staticAbilities());
     }
 
     #[Test]
@@ -94,6 +96,20 @@ class AuthTest extends TestCase
         $this->app->forgetScopedInstances();
 
         $this->assertNotSame($auth, kauth());
+    }
+
+    #[Test]
+    public function contracts_are_resolved_from_the_container(): void
+    {
+        $this->assertInstanceOf(AuthFactory::class, kauth());
+        $this->assertSame(kauth()->guard(), app(Guard::class));
+
+        // The manager resolves the guards from the container, so the implementation can be replaced.
+        $guard = new class('web', app('auth'), app()) extends EntityGuard {};
+        $this->app->bind(EntityGuard::class, fn($app, $params) => $guard);
+        $this->app->forgetScopedInstances();
+
+        $this->assertSame($guard, kauth('web'));
     }
 
     #[Test]
@@ -146,6 +162,32 @@ class AuthTest extends TestCase
     }
 
     #[Test]
+    public function query_abilities_accept_lists_of_parameters(): void
+    {
+        $user = $this->actingAsUser(3);
+
+        $this->assertFalse($user->can('admin_tags:1,2,3;4,5,6'));
+        $this->assertSame([[1, 2, 3], [4, 5, 6]], TestQueryAbilityResolver::$lastParams);
+
+        $this->assertTrue($user->can('admin_tags:1,2,3;4,5,' . TestQueryAbilityResolver::IMPORTANT_GROUP));
+        $this->assertTrue($user->can('admin_tags', [1, TestQueryAbilityResolver::IMPORTANT_GROUP]));
+    }
+
+    #[Test]
+    public function query_roles_with_all_permissions_are_resolved_on_each_check(): void
+    {
+        $role = Role::query()->create(['name' => 'query_admin', 'all_permissions' => true, 'is_query' => true]);
+        DB::table('role_user')->insert(['role_id' => $role->id, 'user_id' => 4]);
+
+        $user = $this->actingAsUser(4);
+
+        $this->assertFalse($user->hasAllPermissions());
+        $this->assertTrue($user->can('see_tags', TestQueryAbilityResolver::IMPORTANT_GROUP));
+        $this->assertFalse($user->can('see_tags', 1));
+        $this->assertFalse($user->toArrayWithAbilities()['can']['see_tags']);
+    }
+
+    #[Test]
     public function query_abilities_require_a_resolver(): void
     {
         config(['kalion.auth.guards.web.query_ability_resolver' => null]);
@@ -160,19 +202,29 @@ class AuthTest extends TestCase
     }
 
     #[Test]
-    public function static_abilities_skip_query_roles(): void
+    public function to_array_with_abilities_adds_the_static_abilities(): void
     {
-        $this->actingAsUser(3);
+        $user = $this->actingAsUser(3);
 
-        $abilities = kauth()->staticAbilities();
+        $array = $user->toArrayWithAbilities();
 
-        $this->assertSame(['admin' => false, 'writer' => false, 'reader' => true], $abilities['is']);
+        $this->assertSame(3, $array['id']);
+        $this->assertSame(['admin' => false, 'writer' => false, 'reader' => true], $array['is']);
         $this->assertSame([
             'see_post_detail' => true,
             'filter_posts'    => false,
             'see_tags'        => false,
             'admin_tags'      => false,
-        ], $abilities['can']);
+        ], $array['can']);
+    }
+
+    #[Test]
+    public function to_array_with_abilities_requires_a_catalog(): void
+    {
+        $user = $this->actingAsUser(3)->setAbilityCatalog(null);
+
+        $this->expectException(RequiredDefinitionException::class);
+        $user->toArrayWithAbilities();
     }
 
     #[Test]
@@ -202,6 +254,23 @@ class AuthTest extends TestCase
         $this->assertTrue($user->is('writer'));
         $this->assertTrue($user->can('filter_posts'));
         $this->assertSame('name', kauth('api')->loginField()->name);
+    }
+
+    #[Test]
+    public function the_roles_pivot_table_is_read_from_the_guard_config(): void
+    {
+        config([
+            'kalion.auth.guards.api.pivot_table' => 'custom_role_user',
+            'kalion.auth.guards.api.foreign_key' => 'custom_user_id',
+            'kalion.auth.guards.api.identifier'  => 'uuid',
+        ]);
+
+        $roles = (new ApiUser)->roles();
+
+        $this->assertSame('custom_role_user', $roles->getTable());
+        $this->assertSame('custom_user_id', $roles->getForeignPivotKeyName());
+        $this->assertSame('uuid', $roles->getParentKeyName());
+        $this->assertSame('user_id', (new User)->roles()->getForeignPivotKeyName());
     }
 
     #[Test]

@@ -36,9 +36,12 @@ use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Filters\TabulatorFilterMan
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Output\ConsoleOutputRelay;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Process\SystemProcessInspector;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Response\ResponseStreamFactory;
+use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AbilityCatalog;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\AuthFactory;
+use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Guard;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Repositories\PermissionRepository;
 use Thehouseofel\Kalion\Features\Auth\Domain\Contracts\Repositories\RoleRepository;
+use Thehouseofel\Kalion\Features\Auth\Domain\Support\RepositoryAbilityCatalog;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\AuthManager;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Http\Middleware\CheckAbility;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentPermissionRepository;
@@ -94,6 +97,8 @@ class KalionServiceProvider extends ServiceProvider
         // Auth: scoped so the authenticated user entity never leaks between requests (Octane).
         $this->app->scoped(AuthManager::class);
         $this->app->alias(AuthManager::class, AuthFactory::class);
+        $this->app->bind(Guard::class, fn($app) => $app[AuthFactory::class]->guard());
+        $this->app->bind(AbilityCatalog::class, RepositoryAbilityCatalog::class);
 
         // Definition of the menu (KalionMenu). The menu resolved for each request is in "kalion()->menu()".
         $this->app->singleton(MenuRegistry::class, fn($app) => new MenuRegistry($app['files'], $app->bootstrapPath('cache/kalion-menu.php')));

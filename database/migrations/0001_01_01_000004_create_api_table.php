@@ -20,10 +20,12 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('api_role_user', function (Blueprint $table) {
+        // Pivot table of the "api" guard (see "kalion.auth.guards.api").
+        $guard = config('kalion.auth.guards.api');
+        Schema::create($guard['pivot_table'] ?? 'api_role_user', function (Blueprint $table) use ($guard) {
             $table->id();
             $table->foreignId('role_id')->constrained();
-            $table->foreignId('api_user_id')->constrained();
+            $table->foreignId($guard['foreign_key'] ?? 'api_user_id')->constrained((new $guard['model'])->getTable(), $guard['identifier'] ?? 'id');
         });
 
         Schema::create('api_logs', function (Blueprint $table) {
@@ -48,7 +50,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('api_users');
-        Schema::dropIfExists('api_role_user');
+        Schema::dropIfExists(config('kalion.auth.guards.api.pivot_table') ?? 'api_role_user');
         Schema::dropIfExists('api_logs');
     }
 };
