@@ -94,7 +94,7 @@ trait HasAbilities
 
     protected function checkPermission(string $name, array $params): bool
     {
-        // 1. Roles of the user that give the permission (assigned in "permission_role" or with "all_permissions")
+        // 1. Roles of the user that give the permission (assigned in "permission_role" or with "has_all_permissions")
         $roles = $this->roles()->filter(fn(RoleEntity $role) => $role->hasPermission($name));
 
         if ($roles->isEmpty()) {
@@ -115,7 +115,7 @@ trait HasAbilities
             return true;
         }
 
-        // 4. A query role with "all_permissions" gives it: resolved with the role ("query_admin($user, ...$params)"),
+        // 4. A query role with "has_all_permissions" gives it: resolved with the role ("query_admin($user, ...$params)"),
         //    because the resolver can't have a method for every permission
         return $roles->contains(fn(RoleEntity $role) => $role->hasAllPermissions() && $this->resolveQueryAbility($role, $params));
     }
@@ -184,8 +184,8 @@ trait HasAbilities
     /*----------------------------------------------------- Props ----------------------------------------------------*/
 
     /**
-     * Whether the user has every permission without conditions (a static role with "all_permissions"). A query role
-     * with "all_permissions" is not taken into account because it depends on the parameters of each check (can()).
+     * Whether the user has every permission without conditions (a static role with "has_all_permissions"). A query role
+     * with "has_all_permissions" is not taken into account because it depends on the parameters of each check (can()).
      */
     #[Computed]
     public function hasAllPermissions(): bool

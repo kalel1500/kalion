@@ -959,14 +959,14 @@ Helpers y fachada:
 
 ### Roles y permisos
 
-Tablas: `roles` (`all_permissions`, `is_query`), `permissions`, `permission_role` y una tabla pivote con los roles por guard (`role_user` y `api_role_user`, configurables con `pivot_table` y `foreign_key`). Los permisos se obtienen siempre a través de los roles.
+Tablas: `roles` (`has_all_permissions`, `is_query`), `permissions`, `permission_role` y una tabla pivote con los roles por guard (`role_user` y `api_role_user`, configurables con `pivot_table` y `foreign_key`). Los permisos se obtienen siempre a través de los roles.
 
 El trait `HasAbilities` del modelo lee la tabla pivote del guard cuyo `model` es el modelo (se puede sobrescribir con `getRolePivotTable()` y `getRolePivotForeignKey()`); la pivote apunta a la clave primaria del modelo y las migraciones la crean con la tabla y la clave del `model` del guard. La clave primaria no es configurable: para usar uuid/ulid se publican las migraciones, se usan los traits nativos (`HasUuids`/`HasUlids`) en el modelo y una entidad con un id string.
 
 Las entidades de usuario implementan `AuthenticatableEntity` con el trait de dominio `HasAbilities` y se crean con la relación `roles.permissions`:
 * `is($roles, ...$params)` / `isAny(...)`: tiene todos / alguno de los roles.
 * `can($permissions, ...$params)` / `canAny(...)`: tiene todos / alguno de los permisos.
-* `hasAllPermissions()` (computada): tiene un rol estático con `all_permissions`.
+* `hasAllPermissions()` (computada): tiene un rol estático con `has_all_permissions`.
 * `roles()` (relación) y `permissions()` (computada: permisos de todos sus roles, sin duplicados; se calcula desde `roles.permissions` porque las comprobaciones necesitan saber qué rol otorga cada permiso).
 * `toArrayWithAbilities()`: `toArray()` más el mapa `['is' => [...], 'can' => [...]]` de todos los roles estáticos y permisos (del `AbilityCatalog`) con lo que tiene el usuario. Los roles *query* no se incluyen porque dependen de parámetros. Útil para compartirlo con el frontend.
 * Las habilidades se pueden pasar como string separado por `|`, como array, y con parámetros (`'role:1,2;3'` o como argumentos adicionales). Ver `AbilityParser`.
@@ -974,12 +974,12 @@ Las entidades de usuario implementan `AuthenticatableEntity` con el trait de dom
 Reglas:
 * Un rol estático se cumple si está asignado al usuario.
 * Un rol *query* (`is_query`) se cumple si está asignado y además lo aprueba el `QueryAbilityResolver` del guard (recibe el usuario, el rol y los parámetros).
-* Un permiso se cumple si el usuario tiene un rol estático con `all_permissions` o que lo otorgue. Si solo lo tiene a través de roles *query*, se llama al resolver con el permiso (o con el rol *query* si es el que tiene `all_permissions`).
+* Un permiso se cumple si el usuario tiene un rol estático con `has_all_permissions` o que lo otorgue. Si solo lo tiene a través de roles *query*, se llama al resolver con el permiso (o con el rol *query* si es el que tiene `has_all_permissions`).
 * Flujo de `checkPermission()`:
-  1) roles del usuario que otorgan el permiso (`RoleEntity::hasPermission()`, incluye `all_permissions`); si no hay, `false`. 
+  1) roles del usuario que otorgan el permiso (`RoleEntity::hasPermission()`, incluye `has_all_permissions`); si no hay, `false`. 
   2) Si alguno es estático, `true`.
   3) Si algún rol *query* lo tiene explícitamente, se resuelve el permiso.
-  4) Si no, se resuelve cada rol *query* con `all_permissions`.
+  4) Si no, se resuelve cada rol *query* con `has_all_permissions`.
 * `isQuery()` solo existe en `RoleEntity`: si un permiso es *query* depende de los roles del usuario (el mismo permiso puede estar en un rol estático y en uno *query*), no del permiso.
 * Si hace falta el resolver y el guard no tiene, se lanza `RequiredDefinitionException`.
 

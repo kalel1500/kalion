@@ -18,7 +18,7 @@ class RoleEntity extends AbstractEntity implements AbilityEntity
     public function __construct(
         public readonly IdVo|IdNullVo $id,
         public readonly StringVo      $name,
-        public readonly BoolVo        $all_permissions,
+        public readonly BoolVo        $has_all_permissions,
         public readonly BoolVo        $is_query
     )
     {
@@ -40,11 +40,11 @@ class RoleEntity extends AbstractEntity implements AbilityEntity
 
     public function hasAllPermissions(): bool
     {
-        return $this->all_permissions->isTrue();
+        return $this->has_all_permissions->isTrue();
     }
 
     /**
-     * Whether the role gives the permission: it has "all_permissions" or the permission is assigned to it
+     * Whether the role gives the permission: it has "has_all_permissions" or the permission is assigned to it
      * (requires the "permissions" relation).
      */
     public function hasPermission(string $permission): bool

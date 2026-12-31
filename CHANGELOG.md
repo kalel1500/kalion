@@ -157,13 +157,25 @@ public function permissions(): \Staudenmeir\EloquentHasManyDeep\HasManyDeep
 }
 ```
 
+#### 7. Columna `all_permissions` de `roles` renombrada a `has_all_permissions`
+
+La columna de la tabla `roles` (y la propiedad de `RoleEntity`) pasa a llamarse `has_all_permissions`, coherente con `hasAllPermissions()`. Crea una migración en tu aplicación:
+
+```php
+Schema::table('roles', function (Blueprint $table) {
+    $table->renameColumn('all_permissions', 'has_all_permissions');
+});
+```
+
+Y actualiza los seeders o consultas que usen la columna (`Role::query()->create(['name' => 'admin', 'has_all_permissions' => true])`) y los accesos a `$role->all_permissions` (`$role->has_all_permissions` o `$role->hasAllPermissions()`).
+
 ### Added
 
 * Nuevo contrato de dominio `QueryAbilityResolver` (y la clase base `Domain\Support\AbstractQueryAbilityResolver`) para resolver los roles y permisos *query*. El `EntityGuard` lo inyecta en la entidad, por lo que el trait `HasAbilities` del dominio ya no depende de la infraestructura (`app()`, `kauth()`, repositorios).
 * Nuevos métodos en `AuthenticatableEntity`: `roles()`, `permissions()`, `hasAllPermissions()`, `toArrayWithAbilities()`, `setQueryAbilityResolver()` y `setAbilityCatalog()`. `permissions()` y `hasAllPermissions()` son propiedades computadas (`#[Computed]`).
 * Nuevo contrato de dominio `AbilityCatalog` (todos los roles y permisos), usado por `toArrayWithAbilities()`, con la implementación `Domain\Support\RepositoryAbilityCatalog` (lee los repositorios una sola vez y solo cuando se necesita). El guard lo inyecta en la entidad.
 * Nuevos métodos en el contrato `Guard` (`kauth()` / `kauth($guard)`): `name()`, `check()`, `guest()`, `id()`, `loginField()`, `modelClass()` y `entityClass()`. `AuthFactory` añade `getDefaultGuard()`.
-* Nuevos métodos en `RoleEntity`: `isQuery()`, `hasAllPermissions()` y `hasPermission(string $permission)` (también es `true` si el rol tiene `all_permissions`).
+* Nuevos métodos en `RoleEntity`: `isQuery()`, `hasAllPermissions()` y `hasPermission(string $permission)` (también es `true` si el rol tiene `has_all_permissions`).
 * Nuevas claves `pivot_table` y `foreign_key` en cada guard de `kalion.auth.guards` (ver Migration notes). El trait `HasAbilities` de los modelos las lee del guard cuyo `model` es el modelo, y se pueden sobrescribir con `getRolePivotTable()` y `getRolePivotForeignKey()`. La relación `roles()` usa la clave primaria del modelo (para usar uuid/ulid, publica las migraciones y usa los traits nativos `HasUuids`/`HasUlids` en tu modelo).
 * Los métodos de `AbstractQueryAbilityResolver` pueden tener el nombre exacto de la habilidad (`is_important_group`) o su versión camelCase (`isImportantGroup`).
 * Nuevo campo `name` en `kalion.auth.available_fields` (usado por el guard `api`).
@@ -175,12 +187,13 @@ public function permissions(): \Staudenmeir\EloquentHasManyDeep\HasManyDeep
 * (breaking) Se ha rediseñado la configuración de Auth en `kalion.auth.guards` (ver Migration notes). Las claves `driver` y `provider` son opcionales (por defecto `session` y el nombre del guard). El `EntityGuard` lee la configuración en cada llamada, por lo que los cambios en tiempo de ejecución (tests, `KalionConfig`) se respetan.
 * (breaking) Lógica de las habilidades del trait `HasAbilities` del dominio:
     * Los permisos se comprueban a través de los roles del usuario (relación `roles.permissions`). Un permiso solo se resuelve con el `QueryAbilityResolver` si el usuario lo tiene únicamente a través de roles *query*; antes bastaba con que el permiso perteneciera a cualquier rol *query* (aunque no fuera del usuario).
-    * `hasAllPermissions()` solo tiene en cuenta los roles estáticos con `all_permissions`. Un rol *query* con `all_permissions` se resuelve en cada comprobación (`can()`) con el rol y los parámetros de la comprobación.
+    * `hasAllPermissions()` solo tiene en cuenta los roles estáticos con `has_all_permissions`. Un rol *query* con `has_all_permissions` se resuelve en cada comprobación (`can()`) con el rol y los parámetros de la comprobación.
     * Si hace falta resolver una habilidad *query* y el guard no tiene resolver se lanza una `RequiredDefinitionException` que indica la clave a configurar.
 * (breaking) El middleware `ability` lanza `AuthenticationException` de Laravel si el usuario no está autenticado (redirige al login o devuelve 401) en lugar de `UnauthorizedException` (403), y usa el guard indicado en vez del guard por defecto de `auth()`.
 * (breaking) `kauth()` devuelve los contratos `AuthFactory|Guard` y `user()` acepta el guard tipado (`?string`). `AuthFactory` se registra como *scoped* (una instancia del `AuthManager` por petición) y el manager crea cada guard con el contenedor (`Guard::class` con el parámetro `name`, enlazado a `EntityGuard`), por lo que la implementación se puede sustituir con `bind(Guard::class, MyGuard::class)`.
 * (breaking) Las migraciones crean las tablas pivote `role_user` y `api_role_user` con la configuración del guard (`pivot_table` y `foreign_key`), y la clave foránea apunta a la tabla y la clave primaria del `model` del guard.
 * (breaking) `RoleRepository` y `PermissionRepository` solo tienen `all()` y `findByName()` (el parámetro de `PermissionRepository::findByName()` se renombra a `$name`).
+* (breaking) La columna `all_permissions` de la tabla `roles` y la propiedad `RoleEntity::$all_permissions` se renombran a `has_all_permissions` (ver Migration notes).
 * Si `login_field` no existe en `kalion.auth.available_fields` se lanza una `RequiredDefinitionException` en lugar de usar `email` sin avisar.
 
 ### Removed

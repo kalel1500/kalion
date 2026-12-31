@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name')->unique();
             $table->string('description')->nullable();
-            $table->boolean('all_permissions')->default(false);
+            $table->boolean('has_all_permissions')->default(false);
             $table->boolean('is_query')->default(false);
         });
 

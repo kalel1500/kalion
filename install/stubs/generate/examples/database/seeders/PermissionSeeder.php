@@ -14,7 +14,7 @@ class PermissionSeeder extends Seeder
      */
     public function run(): void
     {
-        $role_admin            = Role::query()->create(['name' => 'admin', 'all_permissions' => true]);
+        $role_admin            = Role::query()->create(['name' => 'admin', 'has_all_permissions' => true]);
         $role_writer           = Role::query()->create(['name' => 'writer']);
         $role_reader           = Role::query()->create(['name' => 'reader']);
         $role_isImportantGroup = Role::query()->create(['name' => 'is_important_group', 'is_query' => true]);

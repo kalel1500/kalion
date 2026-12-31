@@ -43,7 +43,7 @@ interface AuthenticatableEntity
     public function permissions(): PermissionCollection;
 
     /**
-     * Whether the user has a static role with "all_permissions".
+     * Whether the user has a static role with "has_all_permissions".
      */
     public function hasAllPermissions(): bool;
 

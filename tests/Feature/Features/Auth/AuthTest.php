@@ -180,7 +180,7 @@ class AuthTest extends TestCase
     #[Test]
     public function query_roles_with_all_permissions_are_resolved_on_each_check(): void
     {
-        $role = Role::query()->create(['name' => 'query_admin', 'all_permissions' => true, 'is_query' => true]);
+        $role = Role::query()->create(['name' => 'query_admin', 'has_all_permissions' => true, 'is_query' => true]);
         DB::table('role_user')->insert(['role_id' => $role->id, 'user_id' => 4]);
 
         $user = $this->actingAsUser(4);
