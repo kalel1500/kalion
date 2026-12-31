@@ -16,6 +16,7 @@ use Thehouseofel\Kalion\Features\Auth\Domain\Objects\Entities\ApiUserEntity;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\EntityGuard;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Http\Middleware\CheckAbility;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Models\ApiUser;
+use Thehouseofel\Kalion\Features\Auth\Infrastructure\Models\Permission;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Models\Role;
 use Thehouseofel\Kalion\Tests\Fixtures\Auth\TestQueryAbilityResolver;
 use Thehouseofel\Kalion\Tests\Fixtures\Entities\UserEntity;
@@ -189,6 +190,36 @@ class AuthTest extends TestCase
         $this->assertTrue($user->can('see_tags', TestQueryAbilityResolver::IMPORTANT_GROUP));
         $this->assertFalse($user->can('see_tags', 1));
         $this->assertFalse($user->toArrayWithAbilities()['can']['see_tags']);
+    }
+
+    #[Test]
+    public function permissions_with_all_roles_are_given_by_every_role(): void
+    {
+        Permission::query()->create(['name' => 'see_logs', 'has_all_roles' => true]);
+
+        $user = $this->actingAsUser(4);
+
+        $this->assertTrue($user->can('see_logs'));
+        $this->assertTrue($user->toArrayWithAbilities()['can']['see_logs']);
+
+        // Without a catalog the permissions that are not assigned to the roles of the user are not known.
+        $this->assertFalse($user->setAbilityCatalog(null)->can('see_logs'));
+
+        // A user without roles does not have it.
+        $this->assertFalse($this->actingAsUser(5)->can('see_logs'));
+    }
+
+    #[Test]
+    public function permissions_with_all_roles_given_only_by_query_roles_use_the_resolver(): void
+    {
+        Permission::query()->create(['name' => 'see_logs', 'has_all_roles' => true]);
+        DB::table('role_user')->insert(['role_id' => Role::query()->where('name', 'is_important_group')->value('id'), 'user_id' => 5]);
+
+        $user = $this->actingAsUser(5);
+
+        $this->assertTrue($user->can('see_logs', TestQueryAbilityResolver::IMPORTANT_GROUP));
+        $this->assertFalse($user->can('see_logs', 1));
+        $this->assertFalse($user->toArrayWithAbilities()['can']['see_logs']);
     }
 
     #[Test]

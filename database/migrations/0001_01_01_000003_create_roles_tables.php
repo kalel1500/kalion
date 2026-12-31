@@ -23,6 +23,7 @@ return new class extends Migration
             $table->id();
             $table->string('name')->unique();
             $table->string('description')->nullable();
+            $table->boolean('has_all_roles')->default(false);
         });
 
         Schema::create('permission_role', function (Blueprint $table) {

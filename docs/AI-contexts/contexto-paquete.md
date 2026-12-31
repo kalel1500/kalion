@@ -959,7 +959,7 @@ Helpers y fachada:
 
 ### Roles y permisos
 
-Tablas: `roles` (`has_all_permissions`, `is_query`), `permissions`, `permission_role` y una tabla pivote con los roles por guard (`role_user` y `api_role_user`, configurables con `pivot_table` y `foreign_key`). Los permisos se obtienen siempre a través de los roles.
+Tablas: `roles` (`has_all_permissions`, `is_query`), `permissions` (`has_all_roles`), `permission_role` y una tabla pivote con los roles por guard (`role_user` y `api_role_user`, configurables con `pivot_table` y `foreign_key`). Los permisos se obtienen siempre a través de los roles.
 
 El trait `HasAbilities` del modelo lee la tabla pivote del guard cuyo `model` es el modelo (se puede sobrescribir con `getRolePivotTable()` y `getRolePivotForeignKey()`); la pivote apunta a la clave primaria del modelo y las migraciones la crean con la tabla y la clave del `model` del guard. La clave primaria no es configurable: para usar uuid/ulid se publican las migraciones, se usan los traits nativos (`HasUuids`/`HasUlids`) en el modelo y una entidad con un id string.
 
@@ -974,12 +974,13 @@ Las entidades de usuario implementan `AuthenticatableEntity` con el trait de dom
 Reglas:
 * Un rol estático se cumple si está asignado al usuario.
 * Un rol *query* (`is_query`) se cumple si está asignado y además lo aprueba el `QueryAbilityResolver` del guard (recibe el usuario, el rol y los parámetros).
-* Un permiso se cumple si el usuario tiene un rol estático con `has_all_permissions` o que lo otorgue. Si solo lo tiene a través de roles *query*, se llama al resolver con el permiso (o con el rol *query* si es el que tiene `has_all_permissions`).
+* Un permiso se cumple si el usuario tiene un rol estático con `has_all_permissions` o que lo otorgue, o si el permiso tiene `has_all_roles` (`PermissionEntity::hasAllRoles()`) y el usuario tiene algún rol estático (lo otorgan todos los roles sin enlazarlo en `permission_role`; un usuario sin roles no lo tiene). Si solo lo tiene a través de roles *query*, se llama al resolver con el permiso (o con el rol *query* si es el que tiene `has_all_permissions`).
 * Flujo de `checkPermission()`:
-  1) roles del usuario que otorgan el permiso (`RoleEntity::hasPermission()`, incluye `has_all_permissions`); si no hay, `false`. 
+  1) roles del usuario que otorgan el permiso (`RoleEntity::hasPermission()`, incluye `has_all_permissions`).
   2) Si alguno es estático, `true`.
-  3) Si algún rol *query* lo tiene explícitamente, se resuelve el permiso.
-  4) Si no, se resuelve cada rol *query* con `has_all_permissions`.
+  3) Si el permiso tiene `has_all_roles` (se busca en los permisos del usuario o, si no está asignado a sus roles, en el `AbilityCatalog`; sin catálogo no se tiene en cuenta), lo otorgan todos los roles del usuario. Si no hay roles, `false`; si alguno es estático, `true`.
+  4) Si algún rol *query* lo tiene explícitamente (o el permiso tiene `has_all_roles`), se resuelve el permiso.
+  5) Si no, se resuelve cada rol *query* con `has_all_permissions`.
 * `isQuery()` solo existe en `RoleEntity`: si un permiso es *query* depende de los roles del usuario (el mismo permiso puede estar en un rol estático y en uno *query*), no del permiso.
 * Si hace falta el resolver y el guard no tiene, se lanza `RequiredDefinitionException`.
 

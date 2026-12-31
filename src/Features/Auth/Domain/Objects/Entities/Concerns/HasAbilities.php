@@ -21,8 +21,9 @@ use Thehouseofel\Kalion\Features\Auth\Domain\Support\AbilityParser;
  *
  * - A static role (without "is_query") is granted when it is assigned to the user.
  * - A query role is granted when it is assigned to the user and the QueryAbilityResolver passes (with the role).
- * - A permission is granted when a static role of the user gives it (see RoleEntity::hasPermission()). If only query
- *   roles give it, the QueryAbilityResolver decides (see checkPermission()).
+ * - A permission is granted when a static role of the user gives it (see RoleEntity::hasPermission()) or, if the
+ *   permission has "has_all_roles", when the user has any static role. If only query roles give it, the
+ *   QueryAbilityResolver decides (see checkPermission()).
  *
  * @mixin \Thehouseofel\Kalion\Core\Domain\Objects\Entities\AbstractEntity
  */
@@ -97,27 +98,49 @@ trait HasAbilities
         // 1. Roles of the user that give the permission (assigned in "permission_role" or with "has_all_permissions")
         $roles = $this->roles()->filter(fn(RoleEntity $role) => $role->hasPermission($name));
 
+        // 2. A static role gives it: granted without asking the resolver
+        if ($roles->contains(fn(RoleEntity $role) => ! $role->isQuery())) {
+            return true;
+        }
+
+        // 3. A permission with "has_all_roles" is given by every role of the user
+        $permission = $this->findPermission($name);
+
+        if ($permission?->hasAllRoles()) {
+            $roles = $this->roles();
+        }
+
         if ($roles->isEmpty()) {
             return false;
         }
 
-        // 2. A static role gives it: granted without asking the resolver
         if ($roles->contains(fn(RoleEntity $role) => ! $role->isQuery())) {
             return true;
         }
 
         // From here on, only query roles give it, so the resolver decides.
 
-        // 3. The permission is assigned to a query role: resolved with the permission ("admin_tags($user, ...$params)")
-        $permission = $this->permissions()->first(fn(PermissionEntity $permission) => $permission->name->value === $name);
-
+        // 4. The permission is assigned to a query role (or has "has_all_roles"): resolved with the permission
+        //    ("admin_tags($user, ...$params)")
         if (! is_null($permission) && $this->resolveQueryAbility($permission, $params)) {
             return true;
         }
 
-        // 4. A query role with "has_all_permissions" gives it: resolved with the role ("query_admin($user, ...$params)"),
+        // 5. A query role with "has_all_permissions" gives it: resolved with the role ("query_admin($user, ...$params)"),
         //    because the resolver can't have a method for every permission
         return $roles->contains(fn(RoleEntity $role) => $role->hasAllPermissions() && $this->resolveQueryAbility($role, $params));
+    }
+
+    /**
+     * Permission assigned to the roles of the user or, if it is not assigned to them, the permission of the catalog
+     * when it has "has_all_roles" (without a catalog these permissions are not taken into account).
+     */
+    protected function findPermission(string $name): ?PermissionEntity
+    {
+        $matches = fn(PermissionEntity $permission) => $permission->name->value === $name;
+
+        return $this->permissions()->first($matches)
+            ?? $this->abilityCatalog?->permissions()->first(fn(PermissionEntity $permission) => $matches($permission) && $permission->hasAllRoles());
     }
 
     protected function resolveQueryAbility(AbilityEntity $ability, array $params): bool
@@ -169,7 +192,9 @@ trait HasAbilities
         foreach ($this->abilityCatalog->permissions() as $permission) {
             /** @var PermissionEntity $permission */
             $name       = $permission->name->value;
-            $can[$name] = $this->hasStaticRole(fn(RoleEntity $userRole) => $userRole->hasPermission($name));
+            $can[$name] = $permission->hasAllRoles()
+                ? $this->hasStaticRole(fn() => true)
+                : $this->hasStaticRole(fn(RoleEntity $userRole) => $userRole->hasPermission($name));
         }
 
         return ['is' => $is, 'can' => $can];

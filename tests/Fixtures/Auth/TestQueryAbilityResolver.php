@@ -32,4 +32,9 @@ class TestQueryAbilityResolver extends AbstractQueryAbilityResolver
     {
         return $this->isImportantGroup($user, $groupId);
     }
+
+    public function see_logs(AuthenticatableEntity $user, int $groupId = 0): bool
+    {
+        return $this->isImportantGroup($user, $groupId);
+    }
 }

@@ -169,6 +169,16 @@ Schema::table('roles', function (Blueprint $table) {
 
 Y actualiza los seeders o consultas que usen la columna (`Role::query()->create(['name' => 'admin', 'has_all_permissions' => true])`) y los accesos a `$role->all_permissions` (`$role->has_all_permissions` o `$role->hasAllPermissions()`).
 
+#### 8. Nueva columna `has_all_roles` en `permissions`
+
+`PermissionEntity` necesita la nueva columna `has_all_roles`. Crea una migración en tu aplicación:
+
+```php
+Schema::table('permissions', function (Blueprint $table) {
+    $table->boolean('has_all_roles')->default(false);
+});
+```
+
 ### Added
 
 * Nuevo contrato de dominio `QueryAbilityResolver` (y la clase base `Domain\Support\AbstractQueryAbilityResolver`) para resolver los roles y permisos *query*. El `EntityGuard` lo inyecta en la entidad, por lo que el trait `HasAbilities` del dominio ya no depende de la infraestructura (`app()`, `kauth()`, repositorios).
@@ -178,6 +188,7 @@ Y actualiza los seeders o consultas que usen la columna (`Role::query()->create(
 * Nuevos métodos en `RoleEntity`: `isQuery()`, `hasAllPermissions()` y `hasPermission(string $permission)` (también es `true` si el rol tiene `has_all_permissions`).
 * Nuevas claves `pivot_table` y `foreign_key` en cada guard de `kalion.auth.guards` (ver Migration notes). El trait `HasAbilities` de los modelos las lee del guard cuyo `model` es el modelo, y se pueden sobrescribir con `getRolePivotTable()` y `getRolePivotForeignKey()`. La relación `roles()` usa la clave primaria del modelo (para usar uuid/ulid, publica las migraciones y usa los traits nativos `HasUuids`/`HasUlids` en tu modelo).
 * Los métodos de `AbstractQueryAbilityResolver` pueden tener el nombre exacto de la habilidad (`is_important_group`) o su versión camelCase (`isImportantGroup`).
+* Nueva columna `has_all_roles` en la tabla `permissions` (ver Migration notes) y método `PermissionEntity::hasAllRoles()`. Un permiso con `has_all_roles` lo otorgan todos los roles sin enlazarlo en `permission_role` (por ejemplo `see_logs` para cualquier usuario con algún rol). El trait `HasAbilities` lo tiene en cuenta en `can()`/`canAny()` (si solo lo otorgan roles *query* se resuelve con el permiso) y en `toArrayWithAbilities()`. Si el permiso no está asignado a los roles del usuario se busca en el `AbilityCatalog` (sin catálogo no se tiene en cuenta).
 * Nuevo campo `name` en `kalion.auth.available_fields` (usado por el guard `api`).
 * El middleware `ability` acepta ahora `isAny` y `canAny` y un tercer parámetro opcional con el guard (`ability:canAny,edit_posts|delete_posts,api`).
 * Tests de la feature Auth (guards, contenedor, roles, permisos, roles *query* con parámetros simples y listas, `toArrayWithAbilities()`, tablas pivote, `ApiUser` y middleware).
