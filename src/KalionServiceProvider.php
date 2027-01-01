@@ -193,6 +193,7 @@ class KalionServiceProvider extends ServiceProvider
             // When the Kalion auth feature is disabled, Laravel's auth config is left untouched.
             if (kalion()->config()->authEnabled()) {
                 $this->syncAuthConfig();
+                FortifyServiceProvider::syncUsername();
             }
 
             if ($this->shouldForceArrayDrivers()) {
@@ -203,8 +204,9 @@ class KalionServiceProvider extends ServiceProvider
                 ]);
             }
 
+            // After forcing the array drivers: in some cloud environments instantiating the configured cache takes too long
             if (kalion()->config()->authEnabled()) {
-                FortifyServiceProvider::configureRateLimiter();
+                FortifyServiceProvider::configureRateLimiting();
             }
         });
     }

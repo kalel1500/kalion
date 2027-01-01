@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses;
 
+use Illuminate\Http\JsonResponse;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
+use Symfony\Component\HttpFoundation\Response;
 
 class KalionLogoutResponse implements LogoutResponseContract
 {
     /**
-     * Create an HTTP response that represents the object.
-     *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Symfony\Component\HttpFoundation\Response
      */
-    public function toResponse($request)
+    public function toResponse($request): Response
     {
         return $request->wantsJson()
-            ? response()->json(['message' => 'Logged out'])
-            : redirect(kalion()->redirectGuestsTo($request) ?? app_url());
+            ? new JsonResponse('', 204)
+            : redirect(kalion()->redirectGuestsTo($request));
     }
 }
-

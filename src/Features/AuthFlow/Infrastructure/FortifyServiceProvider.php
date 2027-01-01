@@ -9,102 +9,118 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\CreatesNewUsers;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
+use Laravel\Fortify\Contracts\ResetsUserPasswords;
+use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Contracts\AuthenticatesUsers;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Http\Requests\LoginRequest;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses\KalionLoginResponse;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses\KalionLogoutResponse;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses\KalionRegisterResponse;
 
+/**
+ * Authentication flow (login, logout, registration and password reset) built on top of Laravel Fortify.
+ *
+ * Fortify provides the routes, controllers and the login pipeline. Kalion provides the views, the actions,
+ * the responses (redirections) and the "fake" login mode.
+ */
 class FortifyServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        // Register Laravel Fortify's own service provider
         $this->app->register(\Laravel\Fortify\FortifyServiceProvider::class);
 
-        // Bind custom responses
+        $this->configureFortify();
+
         $this->app->singleton(LoginResponseContract::class, KalionLoginResponse::class);
         $this->app->singleton(LogoutResponseContract::class, KalionLogoutResponse::class);
         $this->app->singleton(RegisterResponseContract::class, KalionRegisterResponse::class);
+
+        // Fortify's controller resolves its LoginRequest from the container, so the password can be optional in fake mode.
+        $this->app->bind(FortifyLoginRequest::class, LoginRequest::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        // Set the username field from kalion config
-        config(['fortify.username' => kauth()->loginField()->name]);
-
         $this->configureViews();
         $this->configureActions();
     }
 
     /**
-     * Configure the views that Fortify will use.
+     * Sync the Fortify username with the login field of the Fortify guard.
+     *
+     * It is called once the Kalion config overrides ("KalionConfig") have been applied.
      */
+    public static function syncUsername(): void
+    {
+        config(['fortify.username' => kauth(config('fortify.guard'))->loginField()->name]);
+    }
+
+    /**
+     * Fortify reads these keys when it loads its routes (in its boot method), so they must be set while registering.
+     *
+     * Only the features that Kalion supports (with views and actions) are enabled.
+     */
+    protected function configureFortify(): void
+    {
+        config([
+            'fortify.features'       => array_values(array_filter([
+                config('kalion.auth.registration') ? Features::registration() : null,
+                config('kalion.auth.password_reset') ? Features::resetPasswords() : null,
+            ])),
+            'fortify.limiters.login' => config('fortify.limiters.login') ?? 'login',
+        ]);
+    }
+
     protected function configureViews(): void
     {
-        Fortify::loginView(function () {
-            if (config('kalion.auth.fake')) {
-                return view(config('kalion.auth.blades.fake'));
-            }
-            return view(config('kalion.auth.blades.login'));
-        });
+        Fortify::loginView(fn() => view(FakeLogin::enabled()
+            ? config('kalion.auth.blades.fake')
+            : config('kalion.auth.blades.login')
+        ));
 
-        Fortify::registerView(function () {
-            return view(config('kalion.auth.blades.register'));
-        });
+        Fortify::registerView(fn() => view(config('kalion.auth.blades.register')));
 
-        Fortify::requestPasswordResetLinkView(function () {
-            return view(config('kalion.auth.blades.forgot_password'));
-        });
+        Fortify::requestPasswordResetLinkView(fn() => view(config('kalion.auth.blades.forgot_password')));
 
-        Fortify::resetPasswordView(function ($request) {
-            return view(config('kalion.auth.blades.reset_password'), ['request' => $request]);
-        });
+        Fortify::resetPasswordView(fn(Request $request) => view(config('kalion.auth.blades.reset_password'), ['request' => $request]));
+
+        Fortify::confirmPasswordView(fn() => view(config('kalion.auth.blades.confirm_password')));
     }
 
-    /**
-     * Configure the actions that Fortify will use.
-     */
     protected function configureActions(): void
     {
-        Fortify::authenticateUsing(function ($request) {
-            return app(config('kalion.auth.actions.authenticate_user'))->authenticate($request);
+        Fortify::authenticateUsing(function (Request $request) {
+            /** @var AuthenticatesUsers $action */
+            $action = $this->app->make(config('kalion.auth.actions.authenticate_user'));
+
+            return $action->authenticate($request);
         });
 
-        Fortify::createUsersUsing(config('kalion.auth.actions.create_new_user'));
+        // Resolved lazily (instead of Fortify::createUsersUsing()) so the "KalionConfig" overrides are respected.
+        $this->app->singleton(CreatesNewUsers::class, fn($app) => $app->make(config('kalion.auth.actions.create_new_user')));
 
-        Fortify::resetUserPasswordsUsing(config('kalion.auth.actions.reset_user_password'));
+        $this->app->singleton(ResetsUserPasswords::class, fn($app) => $app->make(config('kalion.auth.actions.reset_user_password')));
     }
 
     /**
-     * Configure the rate limiter.
+     * Rate limiter of the login route ("fortify.limiters.login").
+     *
+     * It is called from the "booted" callback of KalionServiceProvider, after forcing the array drivers when needed,
+     * because in some environments instantiating the configured cache store is too slow.
      */
-    public static function configureRateLimiter(): void
+    public static function configureRateLimiting(): void
     {
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $username    = $request->input(Fortify::username());
+            $throttleKey = Str::transliterate(Str::lower(is_string($username) ? $username : '') . '|' . $request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
-        });
-
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
-
-        RateLimiter::for('passkeys', function (Request $request) {
-            $credentialId = $request->input('credential.id');
-
-            return Limit::perMinute(10)->by(
-                ($credentialId ?: $request->session()->getId()).'|'.$request->ip()
-            );
         });
     }
 }

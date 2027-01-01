@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses;
 
+use Illuminate\Http\JsonResponse;
 use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
+use Symfony\Component\HttpFoundation\Response;
 
 class KalionRegisterResponse implements RegisterResponseContract
 {
     /**
-     * Create an HTTP response that represents the object.
-     *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Symfony\Component\HttpFoundation\Response
      */
-    public function toResponse($request)
+    public function toResponse($request): Response
     {
         return $request->wantsJson()
-            ? response()->json(['message' => 'Registered'])
+            ? new JsonResponse('', 201)
             : redirect()->intended(kalion()->redirectUsersTo($request));
     }
 }
-

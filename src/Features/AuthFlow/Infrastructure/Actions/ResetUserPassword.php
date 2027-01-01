@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions;
 
-use Illuminate\Foundation\Auth\User;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -16,18 +19,18 @@ class ResetUserPassword implements ResetsUserPasswords
     /**
      * Validate and reset the user's forgotten password.
      *
-     * @param  array<string, string>  $input
+     * @param  array<string, mixed>  $input
      *
      * @throws ValidationException
      */
-    public function reset(User $user, array $input): void
+    public function reset(Model&Authenticatable $user, array $input): void
     {
         Validator::make($input, [
             'password' => $this->passwordRules(),
         ])->validate();
 
         $user->forceFill([
-            'password' => Hash::make($input['password']),
+            $user->getAuthPasswordName() => Hash::make($input['password']),
         ])->save();
     }
 }

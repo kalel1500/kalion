@@ -1005,6 +1005,49 @@ Route::get('/posts', ...)->middleware('ability:canAny,edit_posts|delete_posts,ap
 
 ## AuthFlow
 
+Flujo de autenticación (login, logout, registro, recuperación y confirmación de contraseña) construido sobre **Laravel Fortify**. Solo se activa con `kalion.auth.enabled`. Fortify aporta las rutas, los controladores y el *pipeline* de login (incluido el *throttle*). Kalion aporta las vistas, las acciones, las respuestas (redirecciones) y el modo *fake*.
+
+Todo se configura desde `AuthFlowServiceProvider` (lo registra `KalionServiceProvider`, y este registra a su vez el `FortifyServiceProvider`; en las apps Fortify también se auto-descubre, lo cual no supone ningún problema). No hace falta publicar `config/fortify.php`.
+
+### Configuración
+
+* `kalion.auth.fake` (`KALION_AUTH_FAKE`): login *fake* (ver más abajo).
+* `kalion.auth.registration` (`KALION_AUTH_REGISTRATION`): activa el registro (rutas `register`).
+* `kalion.auth.password_reset` (`KALION_AUTH_PASSWORD_RESET`): activa la recuperación de contraseña (rutas `password.request`, `password.email`, `password.reset`, `password.update`).
+* `kalion.auth.redirect_users` / `kalion.auth.redirect_guests`: ver "Redirecciones (Feature AuthFlow)".
+* `kalion.auth.blades.*`: vistas `fake`, `login`, `register`, `forgot_password`, `reset_password` y `confirm_password` (por defecto en `kal::pages.auth.*`).
+* `kalion.auth.actions.*`: acciones `authenticate_user`, `create_new_user` y `reset_user_password`.
+
+### Funcionalidades y rutas de Fortify
+
+Kalion define `fortify.features` en el `register()` del provider (Fortify lo lee al cargar sus rutas) y solo activa `registration` y `resetPasswords` según la configuración anterior, porque son las únicas con vistas y acciones en Kalion. Las rutas de login, logout y confirmación de contraseña (`password.confirm`) las define Fortify siempre. Si una app necesita otras funcionalidades (verificación de email, 2FA...), las añade a `fortify.features` en el `register()` de su service provider y define sus vistas y acciones.
+
+Los enlaces de la vista de login a registro y recuperación se muestran solo si existen las rutas (`Route::has()`). La vista de login también muestra el mensaje `status` de la sesión (por ejemplo, tras restablecer la contraseña).
+
+### Guard y campo de login
+
+Se usa el guard de Fortify (`fortify.guard`, por defecto `web`), que debe estar en `kalion.auth.guards`. `fortify.username` se sincroniza con el `login_field` de ese guard (`AuthFlowServiceProvider::syncUsername()`, en el *booted* de `KalionServiceProvider` después de aplicar `KalionConfig`), por lo que el formulario y la validación usan ese campo.
+
+### Login *fake*
+
+Con `kalion.auth.fake` el login se hace solo con el campo de login (sin contraseña) usando la vista `blades.fake`. Pensado para desarrollo: **siempre se ignora en producción**. Para saber si está activo se usa `FakeLogin::enabled()`. La `LoginRequest` de Kalion (enlazada en el contenedor en lugar de la de Fortify) hace la contraseña opcional en este modo.
+
+### Acciones
+
+Se resuelven del contenedor al usarse, por lo que los cambios de configuración en tiempo de ejecución se respetan:
+* `authenticate_user` (`Actions\AuthenticateUser`): implementa `Contracts\AuthenticatesUsers` (`authenticate(Request $request): ?Authenticatable`). Usa el *user provider* del guard de Fortify (`retrieveByCredentials()`, `validateCredentials()` y `rehashPasswordIfRequired()`); en modo *fake* solo busca el usuario por el campo de login. Si devuelve `null`, Fortify lanza el error de validación `auth.failed`.
+* `create_new_user` (`Actions\CreateNewUser`): implementa `CreatesNewUsers` de Fortify. Crea el usuario con el modelo del guard (`kauth()->modelClass()`), valida `name`, `email` (único), `password` (reglas de `Actions\Concerns\PasswordValidationRules`) y `terms` (`accepted`).
+* `reset_user_password` (`Actions\ResetUserPassword`): implementa `ResetsUserPasswords` de Fortify. Recibe `Model&Authenticatable` y guarda en la columna `getAuthPasswordName()`.
+
+Para personalizarlas se crea una clase propia (o se extiende la de Kalion) y se indica en la configuración.
+
+### Respuestas
+
+`Http\Responses\LoginResponse`, `RegisterResponse` y `LogoutResponse` sustituyen a las de Fortify. Login y registro redirigen a la URL pretendida o a `redirect_users`; logout a `redirect_guests`. En JSON devuelven lo mismo que Fortify (login `{"two_factor": false}`, registro `201` y logout `204`).
+
+### Rate limiter
+
+Kalion define el limiter `login` (5 intentos por minuto por campo de login + IP) y lo asigna a `fortify.limiters.login` si la app no ha definido otro. Se define en el *booted* de `KalionServiceProvider` (`AuthFlowServiceProvider::configureRateLimiting()`), después de forzar los drivers `array` si corresponde, porque en algunos entornos cloud instanciar la cache configurada tarda demasiado. Como se define después del `boot()` de la app, para usar un limiter propio hay que darle otro nombre y asignarlo en `fortify.limiters.login`.
 ## Components
 
 El paquete tiene componentes con los estilos de los componentes de Flowbite.
@@ -1301,12 +1344,15 @@ kalion/
     │   │   ├── Domain/
     │   │   ├── Infrastructure/
     │   │   └── helpers_feat_auth_infra.php                        # Helpers de infraestructura de la feature Auth (kauth, user)
-    │   ├── AuthFlow/                                          # FortifyServiceProvider que configura vistas y respuestas de Fortify
+    │   ├── AuthFlow/                                          # Flujo de autenticación (login, registro, recuperación de contraseña) sobre Fortify
     │   │   └── Infrastructure/
-    │   │       ├── Actions/
-    │   │       ├── Responses/
-    │   │       ├── Traits/
-    │   │       └── FortifyServiceProvider.php
+    │   │       ├── Actions/                                       # AuthenticateUser, CreateNewUser, ResetUserPassword (+ Concerns/PasswordValidationRules)
+    │   │       ├── Contracts/                                     # AuthenticatesUsers
+    │   │       ├── Http/
+    │   │       │   ├── Requests/                                  # LoginRequest (contraseña opcional en modo fake)
+    │   │       │   └── Responses/                                 # LoginResponse, LogoutResponse, RegisterResponse
+    │   │       ├── AuthFlowServiceProvider.php                    # Registra y configura Fortify (features, vistas, acciones, respuestas, rate limiter)
+    │   │       └── FakeLogin.php                                  # FakeLogin::enabled() (nunca en producción)
     │   ├── Components/                                        # Configuraciones del menú y el sidebar de la app (a traves de la clase estatica KalionMenu)
     │   │   ├── Domain/
     │   │   │   └── Objects/

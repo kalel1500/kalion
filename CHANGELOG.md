@@ -2,6 +2,69 @@
 
 ## [Unreleased](https://github.com/kalel1500/kalion/compare/v0.75.0-beta.0...master)
 
+### Migration notes
+
+#### 1. AuthFlow: configuración de registro y recuperación de contraseña
+
+Las claves `kalion.auth.show_register_link` y `kalion.auth.show_password_reset_link` se sustituyen por `kalion.auth.registration` y `kalion.auth.password_reset`. Ahora no solo ocultan el enlace: activan o desactivan la funcionalidad de Fortify (y sus rutas).
+
+* `KALION_AUTH_SHOW_REGISTER_LINK` → `KALION_AUTH_REGISTRATION`
+* `KALION_AUTH_SHOW_PASSWORD_RESET_LINK` → `KALION_AUTH_PASSWORD_RESET`
+
+Si tienes publicada la configuración de Kalion, renombra las claves en `config/kalion.php`.
+
+#### 2. AuthFlow: clases renombradas o movidas
+
+Solo afecta si referencias estas clases en tu aplicación (namespace base `Thehouseofel\Kalion\Features\AuthFlow\Infrastructure`):
+
+* `FortifyServiceProvider` → `AuthFlowServiceProvider`
+* `Responses\KalionLoginResponse` → `Http\Responses\LoginResponse` (igual para `Logout` y `Register`)
+* `Traits\PasswordValidationRules` → `Actions\Concerns\PasswordValidationRules`
+
+#### 3. AuthFlow: acciones personalizadas
+
+* La acción configurada en `kalion.auth.actions.authenticate_user` debe implementar el contrato `Contracts\AuthenticatesUsers` (`authenticate(Request $request): ?Authenticatable`).
+* Si tienes una acción `reset_user_password` propia que extienda la de Kalion, `reset()` recibe ahora `Model&Authenticatable $user` (antes `Illuminate\Foundation\Auth\User`).
+
+#### 4. AuthFlow: funcionalidades de Fortify
+
+Kalion configura `fortify.features` y solo activa el registro y la recuperación de contraseña (las únicas con vistas y acciones en Kalion). Si necesitas otras funcionalidades de Fortify (verificación de email, 2FA, etc.), añádelas en el `register()` de un service provider de tu aplicación y define sus vistas y acciones.
+
+### Added
+
+* AuthFlow: vista de confirmación de contraseña (`kal::pages.auth.confirm-password`, configurable en `kalion.auth.blades.confirm_password`). Antes la ruta `password.confirm` de Fortify devolvía un error 500 al no tener vista.
+* AuthFlow: contrato `Contracts\AuthenticatesUsers` para la acción `authenticate_user`.
+* AuthFlow: clase `FakeLogin` (`FakeLogin::enabled()`) que centraliza si el login *fake* está activo.
+* AuthFlow: la página de login muestra el mensaje de estado de la sesión (por ejemplo, tras restablecer la contraseña).
+* AuthFlow: tests de la funcionalidad (`tests/Feature/Features/AuthFlow`).
+
+### Changed
+
+* (breaking) AuthFlow: `kalion.auth.registration` y `kalion.auth.password_reset` activan o desactivan las funcionalidades (y las rutas) de Fortify en lugar de ocultar solo los enlaces (ver Migration notes). Los enlaces de la vista de login se muestran según la ruta exista (`Route::has()`).
+* (breaking) AuthFlow: reorganización de clases (ver Migration notes). El service provider registra el de Fortify, configura Fortify (`features`, `limiters.login`, `username`) y enlaza las respuestas y la `LoginRequest`.
+* (breaking) AuthFlow: el login *fake* se ignora en producción (`kalion.auth.fake` solo funciona fuera de `production`).
+* (breaking) AuthFlow: las respuestas JSON coinciden con las de Fortify: logout devuelve `204` y registro `201`.
+* AuthFlow: `AuthenticateUser` usa el *user provider* del guard de Fortify (`retrieveByCredentials()`, `validateCredentials()` y `rehashPasswordIfRequired()`), por lo que respeta la columna de contraseña del modelo y re-hashea las contraseñas si es necesario.
+* AuthFlow: `CreateNewUser` usa el modelo del guard de Fortify (`kauth()->modelClass()`) en lugar de una clase fija y valida `terms` con `accepted`.
+* AuthFlow: `fortify.username` se sincroniza con el `login_field` del guard de Fortify después de aplicar la configuración de Kalion.
+* AuthFlow: las acciones (`kalion.auth.actions.*`) se resuelven al usarse, por lo que se respetan los cambios de configuración en tiempo de ejecución (`KalionConfig`, tests).
+
+### Removed
+
+* (breaking) Configuración `kalion.auth.show_register_link` y `kalion.auth.show_password_reset_link` (sustituidas por `kalion.auth.registration` y `kalion.auth.password_reset`).
+* (breaking) Clases `FortifyServiceProvider`, `Responses\Kalion*Response` y `Traits\PasswordValidationRules` de AuthFlow (ver Migration notes).
+* AuthFlow: los rate limiters `two-factor` y `passkeys`, que no se usaban.
+* Traducción `auth.user_not_found`, que no se usaba.
+
+### Fixed
+
+* AuthFlow: en modo *fake* la contraseña es opcional. Antes se podía usar cualquier contraseña, pero había que enviarla, por lo que la vista *fake* por defecto (`landing`), que no tiene campo de contraseña, no permitía iniciar sesión.
+* AuthFlow: el rate limiter `login` no se aplicaba (`fortify.limiters.login` era `null`).
+* AuthFlow: el rate limiter `login` lanzaba un `TypeError` (error 500) si la petición no tenía el campo de usuario.
+* AuthFlow: se exponían rutas de Fortify sin vistas ni acciones en Kalion (verificación de email, perfil, 2FA, passkeys…), que devolvían errores 500.
+* AuthFlow: la ruta de registro seguía accesible aunque se ocultase el enlace.
+* AuthFlow: `AuthenticateUser` usaba siempre la columna `password` y `ResetUserPassword` solo aceptaba `Illuminate\Foundation\Auth\User`.
+
 ## [v0.75.0-beta.0](https://github.com/kalel1500/kalion/compare/v0.74.0-beta.0...v0.75.0-beta.0) - 2026-12-31
 
 ### Migration notes

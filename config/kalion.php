@@ -237,8 +237,15 @@ return [
     |
     | - "enabled": Enables the Kalion auth feature (Fortify flow and guards registration).
     |              Disable it if you only use other parts of the package and Laravel's auth must remain untouched.
-    | - "fake": Enables fake login mode, bypassing password authentication.
-    |           Should only be used in local environments for testing.
+    | - "fake": Enables fake login mode (login with the login field only, without password).
+    |           Intended for local development: it is always ignored in production.
+    | - "registration": Enables the registration routes ("register") of the Fortify flow.
+    | - "password_reset": Enables the password reset routes ("password.request", "password.reset"...) of the Fortify flow.
+    | - "redirect_users": Where users are redirected after login/register and from the root route "/".
+    | - "redirect_guests": Where users are redirected after logout.
+    | - "blades": Views used by the Fortify flow.
+    | - "actions": Actions used by the Fortify flow ("authenticate_user" must implement "AuthenticatesUsers",
+    |              "create_new_user" must implement Fortify's "CreatesNewUsers" and "reset_user_password" Fortify's "ResetsUserPasswords").
     | - "available_fields": Contains all available login fields and their attributes.
     | - "abilities_enabled": Enables Kalion's abilities system, including roles and permissions. Disable it when authentication only requires the users table.
     | - "display_role_in_exception": Shows required roles in exception messages.
@@ -263,9 +270,9 @@ return [
 
         'fake' => (bool) env('KALION_AUTH_FAKE', $defaults['kalion.auth.fake']),
 
-        'show_register_link' => (bool) env('KALION_AUTH_SHOW_REGISTER_LINK', $defaults['kalion.auth.show_register_link']),
+        'registration' => (bool) env('KALION_AUTH_REGISTRATION', $defaults['kalion.auth.registration']),
 
-        'show_password_reset_link' => (bool) env('KALION_AUTH_SHOW_PASSWORD_RESET_LINK', $defaults['kalion.auth.show_password_reset_link']),
+        'password_reset' => (bool) env('KALION_AUTH_PASSWORD_RESET', $defaults['kalion.auth.password_reset']),
 
         'redirect_users' => env('KALION_AUTH_REDIRECT_USERS', $defaults['kalion.auth.redirect_users']),
 
@@ -277,6 +284,7 @@ return [
             'register' => env('KALION_AUTH_BLADE_REGISTER', $defaults['kalion.auth.blades.register']),
             'forgot_password' => env('KALION_AUTH_BLADE_FORGOT_PASSWORD', $defaults['kalion.auth.blades.forgot_password']),
             'reset_password' => env('KALION_AUTH_BLADE_RESET_PASSWORD', $defaults['kalion.auth.blades.reset_password']),
+            'confirm_password' => env('KALION_AUTH_BLADE_CONFIRM_PASSWORD', $defaults['kalion.auth.blades.confirm_password']),
         ],
 
         'actions' => [

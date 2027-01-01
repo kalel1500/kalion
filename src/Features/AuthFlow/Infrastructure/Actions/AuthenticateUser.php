@@ -4,59 +4,48 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions;
 
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
+use Laravel\Fortify\Fortify;
+use Thehouseofel\Kalion\Core\Domain\Exceptions\RequiredDefinitionException;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Contracts\AuthenticatesUsers;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\FakeLogin;
 
-class AuthenticateUser
+class AuthenticateUser implements AuthenticatesUsers
 {
     /**
-     * Authenticate the user based on the request.
-     * Supports "fake" mode (no password check) and "real" mode.
-     *
-     * @param  Request  $request
-     * @return \Illuminate\Contracts\Auth\Authenticatable|null
+     * Find the user by the login field (Fortify::username()) using the user provider of the Fortify guard.
+     * In fake mode the password is not checked.
      */
-    public function authenticate(Request $request)
+    public function authenticate(Request $request): ?Authenticatable
     {
-        /** @var class-string<\Illuminate\Database\Eloquent\Model&\Illuminate\Contracts\Auth\Authenticatable> $model */
-        $model     = kauth()->modelClass();
-        $fieldName = kauth()->loginField()->name;
+        $provider    = $this->userProvider();
+        $credentials = [Fortify::username() => $request->input(Fortify::username())];
 
-        if (config('kalion.auth.fake')) {
-            return $this->authenticateFake($request, $model, $fieldName);
+        if (FakeLogin::enabled()) {
+            return $provider->retrieveByCredentials($credentials);
         }
 
-        return $this->authenticateReal($request, $model, $fieldName);
-    }
+        $credentials['password'] = $request->input('password');
 
-    /**
-     * Fake authentication: find user by field only (no password check).
-     * Useful for local development to impersonate any user.
-     */
-    protected function authenticateFake(Request $request, string $model, string $fieldName)
-    {
-        $fieldValue = $request->input($fieldName);
+        $user = $provider->retrieveByCredentials($credentials);
 
-        return $model::query()->where($fieldName, $fieldValue)->first();
-    }
-
-    /**
-     * Real authentication: verify password against stored hash.
-     */
-    protected function authenticateReal(Request $request, string $model, string $fieldName)
-    {
-        $fieldValue = $request->input($fieldName);
-        $password   = $request->input('password');
-
-        $user = $model::query()->where($fieldName, $fieldValue)->first();
-
-        if ($user && Hash::check($password, $user->password)) {
-            return $user;
+        if (! $user || ! $provider->validateCredentials($user, $credentials)) {
+            return null;
         }
 
-        return null;
+        $provider->rehashPasswordIfRequired($user, $credentials, (bool) config('hashing.rehash_on_login', true));
+
+        return $user;
+    }
+
+    protected function userProvider(): UserProvider
+    {
+        $guard = config('fortify.guard');
+
+        return Auth::createUserProvider(config("auth.guards.{$guard}.provider"))
+            ?? throw new RequiredDefinitionException(sprintf('The guard "%s" used by Fortify ("fortify.guard") does not have a user provider.', $guard));
     }
 }
-
-
-

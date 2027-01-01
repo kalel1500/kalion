@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Traits;
 
 use Illuminate\Validation\Rules\Password;
@@ -7,9 +9,9 @@ use Illuminate\Validation\Rules\Password;
 trait PasswordValidationRules
 {
     /**
-     * Get the validation rules used to validate passwords.
+     * Get the validation rules used to validate passwords (customizable with Password::defaults()).
      *
-     * @return array
+     * @return array<int, \Illuminate\Contracts\Validation\Rule|array<mixed>|string>
      */
     protected function passwordRules(): array
     {

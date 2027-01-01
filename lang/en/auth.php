@@ -15,7 +15,6 @@ return [
     'invalid_permissions'           => 'You do not have permission to access this page', // User does not have the right permissions
     'necessary_roles'               => 'Necessary roles are :roles',
     'necessary_permissions'         => 'Necessary permissions are :permissions',
-    'user_not_found'                => 'There is no user with that :field',
     'register'         => [
         'title'         => 'Register',
         'card_title'    => 'Create an account',
@@ -41,6 +40,12 @@ return [
         'title'      => 'Reset password',
         'card_title' => 'Set your new password',
         'btn'        => 'Reset password',
+    ],
+    'confirm_password' => [
+        'title'      => 'Confirm password',
+        'card_title' => 'Confirm your password',
+        'card_text'  => 'This is a secure area of the application. Please confirm your password before continuing.',
+        'btn'        => 'Confirm',
     ],
 
 ];
