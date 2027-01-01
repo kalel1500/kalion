@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Thehouseofel\Kalion\Core\Infrastructure\Utilities\Config;
 
 use Illuminate\Support\Arr;
+use Thehouseofel\Kalion\Core\Domain\Exceptions\InvalidValueException;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Config\Redirect\RedirectUsers;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Config\Redirect\RedirectGuests;
 use Thehouseofel\Kalion\Core\Infrastructure\Utilities\Cookies\UserSettingsCookieStore;
@@ -95,9 +96,25 @@ class KalionConfigManager
     protected array $afterApply   = [];
     protected bool  $applied      = false;
 
+    /**
+     * Keys read before the overrides are applied (while registering the providers or loading the routes),
+     * so they can only be changed in the config file or the .env.
+     */
+    protected static array $notOverridable = [
+        'kalion.provider.register_routes',
+        'kalion.auth.enabled',
+        'kalion.auth.registration',
+        'kalion.auth.password_reset',
+    ];
+
     public static function getDefaults(): array
     {
         return static::$defaults;
+    }
+
+    public static function getNotOverridable(): array
+    {
+        return static::$notOverridable;
     }
 
     public function getRegistry(): array
@@ -147,6 +164,16 @@ class KalionConfigManager
 
     public function override(array $overrides, string $identifier): void
     {
+        $notOverridable = array_values(array_intersect(array_keys($overrides), static::$notOverridable));
+
+        if ($notOverridable) {
+            throw new InvalidValueException(sprintf(
+                'The config keys [%s] (override "%s") can\'t be changed with KalionConfig::override() because they are read before the overrides are applied. Set them in the config file or the .env.',
+                implode(', ', $notOverridable),
+                $identifier
+            ));
+        }
+
         $this->registry[$identifier] = array_merge(
             $this->registry[$identifier] ?? [],
             $overrides

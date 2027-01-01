@@ -688,6 +688,20 @@ KalionConfig::setPriority(['app', 'einauth']);
 
 Para ver los overrides actuales está el comando `php artisan kalion:config-check` que muestra los overrides activos y el identificador que los ha definido. De esta forma se puede comprobar si hay un paquete que hace un override y obtener su identificador para poder cambiar la prioridad.
 
+##### Leer la configuración respetando los overrides (`afterApply`)
+
+Como los overrides se aplican en el *booted*, la configuración que se lee en el `register()` o el `boot()` de un provider tiene todavía el valor sin override. Por eso, el código de los providers que depende de la configuración de Kalion se ejecuta dentro de `KalionConfig::afterApply(callback)`, que ejecuta el callback justo después de aplicar los overrides (o en el momento si ya se han aplicado). Por ejemplo, la carga de migraciones (`kalion.provider.run_migrations`) o la configuración de vistas y acciones de AuthFlow. La configuración que se lee en tiempo de petición (middleware, closures...) ya tiene los overrides aplicados.
+
+##### Claves que no se pueden sobrescribir
+
+Hay claves que se tienen que leer antes de aplicar los overrides y no se pueden retrasar, por lo que solo se pueden cambiar en la configuración publicada o en el `.env`. `override()` lanza una `InvalidValueException` si recibe alguna de ellas (así no se ignora en silencio). La lista está en `KalionConfigManager::$notOverridable` (`getNotOverridable()`):
+
+* `kalion.auth.enabled`: se lee en el `register()` para decidir si se registra el provider de AuthFlow (y Fortify).
+* `kalion.provider.register_routes`: las rutas de Kalion se cargan en el `boot()` para que se registren antes que las de la aplicación y esta pueda redefinirlas (por ejemplo `/`). Cargarlas en el *booted* haría que sobrescribieran las de la aplicación.
+* `kalion.auth.registration` y `kalion.auth.password_reset`: definen `fortify.features`, que Fortify lee al cargar sus rutas en su `boot()` (mismo motivo que la anterior).
+
+Si se añade una clave que se lee antes del *booted* y no se puede mover a un `afterApply()`, hay que añadirla a `$notOverridable`.
+
 #### Paquetes donde buscar Jobs (`registerPackagesToScanJobs`)
 
 Uno de los comandos que expone el paquete es `JobDispatch` (`php artisan kalion:job-dispatch NombreDelJob --p=valor1 --p=valor2`). Por debajo este comando llama al helper de Laravel `dispatch_sync()` y le pasa los parámetros recibidos en `--p` al constructor del job (como el parámetro `params`).
@@ -1025,7 +1039,7 @@ Orden de configuración del provider:
 
 ### Funcionalidades y rutas de Fortify
 
-Kalion define `fortify.features` en el `register()` del provider (Fortify lo lee al cargar sus rutas) y solo activa `registration` y `resetPasswords` según la configuración anterior, porque son las únicas con vistas y acciones en Kalion. Por eso `kalion.auth.registration` y `kalion.auth.password_reset` solo se pueden cambiar en la configuración o el `.env`, no con `KalionConfig::override()` (se aplica en el *booted*, cuando las rutas ya existen). Las rutas de login, logout y confirmación de contraseña (`password.confirm`) las define Fortify siempre. Si una app necesita otras funcionalidades (verificación de email, 2FA...), las añade a `fortify.features` en el `register()` de su service provider y define sus vistas y acciones.
+Kalion define `fortify.features` en el `register()` del provider (Fortify lo lee al cargar sus rutas) y solo activa `registration` y `resetPasswords` según la configuración anterior, porque son las únicas con vistas y acciones en Kalion. Por eso `kalion.auth.registration` y `kalion.auth.password_reset` solo se pueden cambiar en la configuración o el `.env`, no con `KalionConfig::override()` (se aplica en el *booted*, cuando las rutas ya existen; si se intenta, lanza una excepción). Las rutas de login, logout y confirmación de contraseña (`password.confirm`) las define Fortify siempre. Si una app necesita otras funcionalidades (verificación de email, 2FA...), las añade a `fortify.features` en el `register()` de su service provider y define sus vistas y acciones.
 
 Los enlaces de la vista de login a registro y recuperación se muestran solo si existen las rutas (`Route::has()`). La vista de login también muestra el mensaje `status` de la sesión (por ejemplo, tras restablecer la contraseña).
 

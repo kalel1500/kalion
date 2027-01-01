@@ -118,7 +118,8 @@ class KalionServiceProvider extends ServiceProvider
         $this->app->scoped(Kalion::class);
         $this->app->alias(Kalion::class, KalionKernel::class);
 
-        // Register the Fortify-based authentication flow (only when the Kalion auth feature is enabled)
+        // Register the Fortify-based authentication flow (only when the Kalion auth feature is enabled).
+        // It's read while registering, so "kalion.auth.enabled" can't be changed with KalionConfig::override().
         if (config('kalion.auth.enabled')) {
             $this->app->register(AuthFlowServiceProvider::class);
         }
@@ -279,6 +280,7 @@ class KalionServiceProvider extends ServiceProvider
      */
     protected function registerRoutes(): void
     {
+        // Loaded before the app routes (so the app can redefine them): "kalion.provider.register_routes" can't be changed with KalionConfig::override()
         if (config('kalion.provider.register_routes')) {
             Route::group([
 //                'as' => 'kalion.',
@@ -387,9 +389,12 @@ class KalionServiceProvider extends ServiceProvider
      */
     protected function registerMigrations(): void
     {
-        if ($this->app->runningInConsole() && config('kalion.provider.run_migrations')) {
-            $this->loadMigrationsFrom(KALION_PATH . '/database/migrations');
-        }
+        // After applying the overrides: the migrator receives the path when it is resolved (or immediately if it already is)
+        KalionConfig::afterApply(function () {
+            if ($this->app->runningInConsole() && config('kalion.provider.run_migrations')) {
+                $this->loadMigrationsFrom(KALION_PATH . '/database/migrations');
+            }
+        });
     }
 
     /**
