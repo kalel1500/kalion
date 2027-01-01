@@ -13,7 +13,7 @@ use Laravel\Fortify\Features;
 use Orchestra\Testbench\Attributes\WithEnv;
 use PHPUnit\Framework\Attributes\Test;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions\ResetUserPassword;
-use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\FortifyServiceProvider;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\AuthFlowServiceProvider;
 use Thehouseofel\Kalion\Tests\Fixtures\Models\User;
 use Thehouseofel\Kalion\Tests\Support\CachesBladeIcons;
 use Thehouseofel\Kalion\Tests\TestCase;
@@ -101,7 +101,7 @@ class AuthFlowTest extends TestCase
     {
         config(['kalion.auth.guards.web.login_field' => 'name']);
 
-        FortifyServiceProvider::syncUsername();
+        AuthFlowServiceProvider::syncUsername();
 
         $this->assertSame('name', config('fortify.username'));
     }

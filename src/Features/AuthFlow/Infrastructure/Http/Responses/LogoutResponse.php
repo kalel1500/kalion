@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses;
+namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Http\Responses;
 
 use Illuminate\Http\JsonResponse;
 use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 use Symfony\Component\HttpFoundation\Response;
 
-class KalionLogoutResponse implements LogoutResponseContract
+class LogoutResponse implements LogoutResponseContract
 {
     /**
      * @param  \Illuminate\Http\Request  $request

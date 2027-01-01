@@ -16,12 +16,13 @@ use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\FortifyServiceProvider;
 use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Contracts\AuthenticatesUsers;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Http\Requests\LoginRequest;
-use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses\KalionLoginResponse;
-use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses\KalionLogoutResponse;
-use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses\KalionRegisterResponse;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Http\Responses\LoginResponse;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Http\Responses\LogoutResponse;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Http\Responses\RegisterResponse;
 
 /**
  * Authentication flow (login, logout, registration and password reset) built on top of Laravel Fortify.
@@ -29,17 +30,17 @@ use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses\KalionRegiste
  * Fortify provides the routes, controllers and the login pipeline. Kalion provides the views, the actions,
  * the responses (redirections) and the "fake" login mode.
  */
-class FortifyServiceProvider extends ServiceProvider
+class AuthFlowServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->register(\Laravel\Fortify\FortifyServiceProvider::class);
+        $this->app->register(FortifyServiceProvider::class);
 
         $this->configureFortify();
 
-        $this->app->singleton(LoginResponseContract::class, KalionLoginResponse::class);
-        $this->app->singleton(LogoutResponseContract::class, KalionLogoutResponse::class);
-        $this->app->singleton(RegisterResponseContract::class, KalionRegisterResponse::class);
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+        $this->app->singleton(LogoutResponseContract::class, LogoutResponse::class);
+        $this->app->singleton(RegisterResponseContract::class, RegisterResponse::class);
 
         // Fortify's controller resolves its LoginRequest from the container, so the password can be optional in fake mode.
         $this->app->bind(FortifyLoginRequest::class, LoginRequest::class);

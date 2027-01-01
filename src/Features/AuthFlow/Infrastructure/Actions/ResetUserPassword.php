@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
-use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Traits\PasswordValidationRules;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions\Concerns\PasswordValidationRules;
 
 class ResetUserPassword implements ResetsUserPasswords
 {

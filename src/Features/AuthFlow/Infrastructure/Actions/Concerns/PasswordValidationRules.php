@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Traits;
+namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions\Concerns;
 
 use Illuminate\Validation\Rules\Password;
 

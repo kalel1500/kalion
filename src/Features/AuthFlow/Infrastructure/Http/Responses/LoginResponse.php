@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Responses;
+namespace Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Http\Responses;
 
 use Illuminate\Http\JsonResponse;
-use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
 
-class KalionRegisterResponse implements RegisterResponseContract
+class LoginResponse implements LoginResponseContract
 {
     /**
      * @param  \Illuminate\Http\Request  $request
@@ -16,7 +16,7 @@ class KalionRegisterResponse implements RegisterResponseContract
     public function toResponse($request): Response
     {
         return $request->wantsJson()
-            ? new JsonResponse('', 201)
+            ? new JsonResponse(['two_factor' => false])
             : redirect()->intended(kalion()->redirectUsersTo($request));
     }
 }

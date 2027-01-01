@@ -47,7 +47,7 @@ use Thehouseofel\Kalion\Features\Auth\Infrastructure\EntityGuard;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Http\Middleware\CheckAbility;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentPermissionRepository;
 use Thehouseofel\Kalion\Features\Auth\Infrastructure\Repositories\Eloquent\EloquentRoleRepository;
-use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\FortifyServiceProvider;
+use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\AuthFlowServiceProvider;
 use Thehouseofel\Kalion\Features\Components\Infrastructure\Menu\MenuRegistry;
 use Thehouseofel\Kalion\Features\Components\Infrastructure\Support\Console\Commands\MenuCache;
 use Thehouseofel\Kalion\Features\Components\Infrastructure\Support\Console\Commands\MenuClear;
@@ -120,7 +120,7 @@ class KalionServiceProvider extends ServiceProvider
 
         // Register the Fortify-based authentication flow (only when the Kalion auth feature is enabled)
         if (config('kalion.auth.enabled')) {
-            $this->app->register(FortifyServiceProvider::class);
+            $this->app->register(AuthFlowServiceProvider::class);
         }
 
 
@@ -193,7 +193,7 @@ class KalionServiceProvider extends ServiceProvider
             // When the Kalion auth feature is disabled, Laravel's auth config is left untouched.
             if (kalion()->config()->authEnabled()) {
                 $this->syncAuthConfig();
-                FortifyServiceProvider::syncUsername();
+                AuthFlowServiceProvider::syncUsername();
             }
 
             if ($this->shouldForceArrayDrivers()) {
@@ -206,7 +206,7 @@ class KalionServiceProvider extends ServiceProvider
 
             // After forcing the array drivers: in some cloud environments instantiating the configured cache takes too long
             if (kalion()->config()->authEnabled()) {
-                FortifyServiceProvider::configureRateLimiting();
+                AuthFlowServiceProvider::configureRateLimiting();
             }
         });
     }
