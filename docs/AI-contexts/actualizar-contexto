@@ -1,0 +1,12 @@
+**Contexto:** Paquete Laravel `kalion` (`C:\dev\html\0_packages\kalel500\kalion`, namespace `Thehouseofel\Kalion`). Estoy completando `docs/AI-contexts/contexto-paquete.md`, un contexto a nivel humano que luego se pasará a otra IA para generar la documentación real (esa IA tendrá acceso a los archivos del paquete).
+
+**Cómo trabajar:**
+- Responde en español. El texto del documento también va en español.
+- Al revisar una sección: contrasta SIEMPRE con el código real, corrige errores, completa lo importante que falte y mejora la redacción. Explicaciones sencillas, no demasiado profundas.
+- Ejemplos de código públicos: nada de nombres de la empresa (usa dominios ficticios como tienda/pedidos/productos).
+- Si cambias código: actualiza tests afectados, y apunta el cambio en `CHANGELOG.md` → `[Unreleased]` (`### Changed` / `### Fixed`); marca `(breaking)` solo si rompe API.
+- Windows/PowerShell; mover archivos con `git mv`; edita con las herramientas de edición, no reescribiendo archivos desde shell.
+- Si detectas bugs fuera del alcance, avísame antes de arreglarlos.
+- Commits (solo si los pido): añadir trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+
+**Estado:** ya revisadas las secciones hasta "Helpers de infraestructura" (inclusive). Siguiente: `# Features`

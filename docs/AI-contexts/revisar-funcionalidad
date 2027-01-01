@@ -1,0 +1,16 @@
+Estamos en un paquete de Laravel.
+
+Lo empecé cuando no había la IA.
+
+Desde hace tiempo estoy usando la IA para mejorar el diseño del paquete y la calidad del código (además de nombres variables, clases y carpetas).
+
+Revisa el diseño del sistema de AuhFlow (Fatures/AuhFlow) (que por debajo usa el Fortify)
+Tienes que mirar si hay errores, cosas que no tengan sentido o que se puedan mejorar.
+Al final quiero que sea un paquete público, genérico y profesional que use mucha gente.
+
+Puedes hacer cualquier mejora o cambio sin importar que rompa compatibilidad.
+Al final explica los cambios en el changelog bajo el apartado Unreleased (Migration notes es solo por si el usuario que instala el paquete debe hacer algo, pero quizás no hace falta)
+
+Al terminar debes completar el apartado AuthFlow del contexto del paquete
+
+Modifica los tests si es necesario o añádelos si no los hay
