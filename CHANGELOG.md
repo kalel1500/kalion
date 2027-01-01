@@ -53,6 +53,7 @@ Kalion configura `fortify.features` y solo activa el registro y la recuperación
 * AuthFlow: `fortify.username` se sincroniza con el `login_field` del guard de Fortify después de aplicar la configuración de Kalion.
 * AuthFlow: la configuración de Kalion que usa Fortify (vistas, acciones y campo de login) se lee después de aplicar los overrides (`KalionConfig::afterApply()`), por lo que se respetan los overrides de `KalionConfig` (salvo `registration` y `password_reset`, ver Migration notes).
 * (breaking) Config: `KalionConfig::override()` lanza una `InvalidValueException` con las claves que se leen antes de aplicar los overrides y, por tanto, no se pueden sobrescribir: `kalion.auth.enabled`, `kalion.provider.register_routes`, `kalion.auth.registration` y `kalion.auth.password_reset` (ver Migration notes). La lista se obtiene con `KalionConfigManager::getNotOverridable()`.
+* `kalion()->redirectGuestsTo()`, `kalion()->redirectUsersTo()` y `Redirector::redirectTo()` devuelven `string` en lugar de `?string` (nunca devolvían `null`). Los callbacks de `KalionConfig::redirectTo()` deben devolver un `string`.
 
 ### Removed
 
@@ -64,6 +65,7 @@ Kalion configura `fortify.features` y solo activa el registro y la recuperación
 ### Fixed
 
 * Config: `kalion.provider.run_migrations` no respetaba `KalionConfig::override()`. Las migraciones del paquete se cargan ahora dentro de `KalionConfig::afterApply()`.
+* Config: los nombres de los parámetros de `KalionConfig::redirectTo()` en el docblock de la fachada (`$guests` y `$users`).
 * AuthFlow: en modo *fake* la contraseña es opcional. Antes se podía usar cualquier contraseña, pero había que enviarla, por lo que la vista *fake* por defecto (`landing`), que no tiene campo de contraseña, no permitía iniciar sesión.
 * AuthFlow: el rate limiter `login` no se aplicaba (`fortify.limiters.login` era `null`).
 * AuthFlow: el rate limiter `login` lanzaba un `TypeError` (error 500) si la petición no tenía el campo de usuario.

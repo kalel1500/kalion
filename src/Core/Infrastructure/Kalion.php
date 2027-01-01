@@ -28,12 +28,12 @@ class Kalion extends KalionKernel
         return PackageAssets::js();
     }
 
-    public function redirectGuestsTo(Request $request): ?string
+    public function redirectGuestsTo(Request $request): string
     {
         return app(RedirectGuests::class)->redirectTo($request);
     }
 
-    public function redirectUsersTo(Request $request): ?string
+    public function redirectUsersTo(Request $request): string
     {
         return app(RedirectUsers::class)->redirectTo($request);
     }

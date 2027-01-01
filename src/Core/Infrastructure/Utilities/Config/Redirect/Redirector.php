@@ -15,12 +15,14 @@ abstract class Redirector
     /**
      * The callback that should be used to generate the redirect path.
      *
-     * @var callable|null
+     * @var (callable(Request): string)|null
      */
     protected static $redirectToCallback;
 
     /**
      * Specify the callback that should be used to generate the redirect path.
+     *
+     * @param callable(Request): string $redirectToCallback
      */
     public static function redirectUsing(callable $redirectToCallback): void
     {
@@ -30,7 +32,7 @@ abstract class Redirector
     /**
      * Get the path the user should be redirected to
      */
-    public function redirectTo(Request $request): ?string
+    public function redirectTo(Request $request): string
     {
         $to = static::$redirectToCallback
             ? call_user_func(static::$redirectToCallback, $request)

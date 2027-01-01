@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static void apply()
  * @method static void afterApply(callable $callback)
  * @method static void registerPackagesToScanJobs(string|array $packages)
- * @method static void redirectTo(callable|string|null $defaultPath = null, callable|string|null $afterLogin = null)
+ * @method static void redirectTo(callable|string|null $guests = null, callable|string|null $users = null)
  *
  * @see \Thehouseofel\Kalion\Core\Infrastructure\Utilities\Config\KalionConfigManager
  */
