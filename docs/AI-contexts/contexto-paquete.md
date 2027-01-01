@@ -1009,6 +1009,11 @@ Flujo de autenticación (login, logout, registro, recuperación y confirmación 
 
 Todo se configura desde `AuthFlowServiceProvider` (lo registra `KalionServiceProvider`, y este registra a su vez el `FortifyServiceProvider`; en las apps Fortify también se auto-descubre, lo cual no supone ningún problema). No hace falta publicar `config/fortify.php`.
 
+Orden de configuración del provider:
+* `register()`: funcionalidades de Fortify (`fortify.features` y `fortify.limiters.login`, Fortify las lee al cargar sus rutas, por lo que no respetan `KalionConfig::override()`), respuestas y `LoginRequest`.
+* `boot()`: dentro de un `KalionConfig::afterApply()` (se respetan los overrides): campo de login (`fortify.username`), vistas y acciones.
+* El rate limiter lo define `KalionServiceProvider` en su *booted*, después de forzar los drivers `array` (ver "Rate limiter").
+
 ### Configuración
 
 * `kalion.auth.fake` (`KALION_AUTH_FAKE`): login *fake* (ver más abajo).
@@ -1020,13 +1025,13 @@ Todo se configura desde `AuthFlowServiceProvider` (lo registra `KalionServicePro
 
 ### Funcionalidades y rutas de Fortify
 
-Kalion define `fortify.features` en el `register()` del provider (Fortify lo lee al cargar sus rutas) y solo activa `registration` y `resetPasswords` según la configuración anterior, porque son las únicas con vistas y acciones en Kalion. Las rutas de login, logout y confirmación de contraseña (`password.confirm`) las define Fortify siempre. Si una app necesita otras funcionalidades (verificación de email, 2FA...), las añade a `fortify.features` en el `register()` de su service provider y define sus vistas y acciones.
+Kalion define `fortify.features` en el `register()` del provider (Fortify lo lee al cargar sus rutas) y solo activa `registration` y `resetPasswords` según la configuración anterior, porque son las únicas con vistas y acciones en Kalion. Por eso `kalion.auth.registration` y `kalion.auth.password_reset` solo se pueden cambiar en la configuración o el `.env`, no con `KalionConfig::override()` (se aplica en el *booted*, cuando las rutas ya existen). Las rutas de login, logout y confirmación de contraseña (`password.confirm`) las define Fortify siempre. Si una app necesita otras funcionalidades (verificación de email, 2FA...), las añade a `fortify.features` en el `register()` de su service provider y define sus vistas y acciones.
 
 Los enlaces de la vista de login a registro y recuperación se muestran solo si existen las rutas (`Route::has()`). La vista de login también muestra el mensaje `status` de la sesión (por ejemplo, tras restablecer la contraseña).
 
 ### Guard y campo de login
 
-Se usa el guard de Fortify (`fortify.guard`, por defecto `web`), que debe estar en `kalion.auth.guards`. `fortify.username` se sincroniza con el `login_field` de ese guard (`AuthFlowServiceProvider::syncUsername()`, en el *booted* de `KalionServiceProvider` después de aplicar `KalionConfig`), por lo que el formulario y la validación usan ese campo.
+Se usa el guard de Fortify (`fortify.guard`, por defecto `web`), que debe estar en `kalion.auth.guards`. `fortify.username` se sincroniza con el `login_field` de ese guard, por lo que el formulario y la validación usan ese campo.
 
 ### Login *fake*
 
@@ -1034,7 +1039,7 @@ Con `kalion.auth.fake` el login se hace solo con el campo de login (sin contrase
 
 ### Acciones
 
-Se resuelven del contenedor al usarse, por lo que los cambios de configuración en tiempo de ejecución se respetan:
+Se registran en Fortify con sus métodos (`authenticateUsing()`, `createUsersUsing()` y `resetUserPasswordsUsing()`):
 * `authenticate_user` (`Actions\AuthenticateUser`): implementa `Contracts\AuthenticatesUsers` (`authenticate(Request $request): ?Authenticatable`). Usa el *user provider* del guard de Fortify (`retrieveByCredentials()`, `validateCredentials()` y `rehashPasswordIfRequired()`); en modo *fake* solo busca el usuario por el campo de login. Si devuelve `null`, Fortify lanza el error de validación `auth.failed`.
 * `create_new_user` (`Actions\CreateNewUser`): implementa `CreatesNewUsers` de Fortify. Crea el usuario con el modelo del guard (`kauth()->modelClass()`), valida `name`, `email` (único), `password` (reglas de `Actions\Concerns\PasswordValidationRules`) y `terms` (`accepted`).
 * `reset_user_password` (`Actions\ResetUserPassword`): implementa `ResetsUserPasswords` de Fortify. Recibe `Model&Authenticatable` y guarda en la columna `getAuthPasswordName()`.

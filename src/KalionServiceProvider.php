@@ -193,7 +193,6 @@ class KalionServiceProvider extends ServiceProvider
             // When the Kalion auth feature is disabled, Laravel's auth config is left untouched.
             if (kalion()->config()->authEnabled()) {
                 $this->syncAuthConfig();
-                AuthFlowServiceProvider::syncUsername();
             }
 
             if ($this->shouldForceArrayDrivers()) {

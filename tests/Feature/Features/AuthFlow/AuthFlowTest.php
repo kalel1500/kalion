@@ -10,10 +10,12 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 use Laravel\Fortify\Features;
+use Orchestra\Testbench\Attributes\DefineEnvironment;
 use Orchestra\Testbench\Attributes\WithEnv;
 use PHPUnit\Framework\Attributes\Test;
+use Thehouseofel\Kalion\Core\Infrastructure\Support\Facades\KalionConfig;
 use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\Actions\ResetUserPassword;
-use Thehouseofel\Kalion\Features\AuthFlow\Infrastructure\AuthFlowServiceProvider;
+use Thehouseofel\Kalion\Tests\Fixtures\AuthFlow\CustomResetUserPassword;
 use Thehouseofel\Kalion\Tests\Fixtures\Models\User;
 use Thehouseofel\Kalion\Tests\Support\CachesBladeIcons;
 use Thehouseofel\Kalion\Tests\TestCase;
@@ -99,11 +101,7 @@ class AuthFlowTest extends TestCase
     #[Test]
     public function the_fortify_username_follows_the_login_field_of_the_guard(): void
     {
-        config(['kalion.auth.guards.web.login_field' => 'name']);
-
-        AuthFlowServiceProvider::syncUsername();
-
-        $this->assertSame('name', config('fortify.username'));
+        $this->assertSame('email', config('fortify.username'));
     }
 
     #[Test]
@@ -278,12 +276,21 @@ class AuthFlowTest extends TestCase
     }
 
     #[Test]
-    public function the_actions_are_resolved_from_the_config_at_runtime(): void
+    #[DefineEnvironment('overrideKalionConfig')]
+    public function the_kalion_config_overrides_are_respected(): void
     {
-        $custom = new class extends ResetUserPassword {};
-        config(['kalion.auth.actions.reset_user_password' => $custom::class]);
+        $this->assertSame('name', config('fortify.username'));
+        $this->assertInstanceOf(CustomResetUserPassword::class, $this->app->make(ResetsUserPasswords::class));
+        $this->get('/register')->assertOk()->assertViewIs('kal::pages.auth.login');
+    }
 
-        $this->assertInstanceOf($custom::class, $this->app->make(ResetsUserPasswords::class));
+    protected function overrideKalionConfig($app): void
+    {
+        KalionConfig::override([
+            'kalion.auth.guards.web.login_field'      => 'name',
+            'kalion.auth.blades.register'             => 'kal::pages.auth.login',
+            'kalion.auth.actions.reset_user_password' => CustomResetUserPassword::class,
+        ], 'tests');
     }
 
     #[Test]

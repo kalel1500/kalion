@@ -241,6 +241,7 @@ return [
     |           Intended for local development: it is always ignored in production.
     | - "registration": Enables the registration routes ("register") of the Fortify flow.
     | - "password_reset": Enables the password reset routes ("password.request", "password.reset"...) of the Fortify flow.
+    |                     These two keys are read when the routes are registered, so they can't be changed with "KalionConfig::override()".
     | - "redirect_users": Where users are redirected after login/register and from the root route "/".
     | - "redirect_guests": Where users are redirected after logout.
     | - "blades": Views used by the Fortify flow.

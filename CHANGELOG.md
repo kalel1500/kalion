@@ -11,7 +11,7 @@ Las claves `kalion.auth.show_register_link` y `kalion.auth.show_password_reset_l
 * `KALION_AUTH_SHOW_REGISTER_LINK` → `KALION_AUTH_REGISTRATION`
 * `KALION_AUTH_SHOW_PASSWORD_RESET_LINK` → `KALION_AUTH_PASSWORD_RESET`
 
-Si tienes publicada la configuración de Kalion, renombra las claves en `config/kalion.php`.
+Si tienes publicada la configuración de Kalion, renombra las claves en `config/kalion.php`. Estas dos claves se leen al registrar las rutas, por lo que solo se pueden cambiar en la configuración o el `.env` (no con `KalionConfig::override()`).
 
 #### 2. AuthFlow: clases renombradas o movidas
 
@@ -47,7 +47,7 @@ Kalion configura `fortify.features` y solo activa el registro y la recuperación
 * AuthFlow: `AuthenticateUser` usa el *user provider* del guard de Fortify (`retrieveByCredentials()`, `validateCredentials()` y `rehashPasswordIfRequired()`), por lo que respeta la columna de contraseña del modelo y re-hashea las contraseñas si es necesario.
 * AuthFlow: `CreateNewUser` usa el modelo del guard de Fortify (`kauth()->modelClass()`) en lugar de una clase fija y valida `terms` con `accepted`.
 * AuthFlow: `fortify.username` se sincroniza con el `login_field` del guard de Fortify después de aplicar la configuración de Kalion.
-* AuthFlow: las acciones (`kalion.auth.actions.*`) se resuelven al usarse, por lo que se respetan los cambios de configuración en tiempo de ejecución (`KalionConfig`, tests).
+* AuthFlow: la configuración de Kalion que usa Fortify (vistas, acciones y campo de login) se lee después de aplicar los overrides (`KalionConfig::afterApply()`), por lo que se respetan los overrides de `KalionConfig` (salvo `registration` y `password_reset`, ver Migration notes).
 
 ### Removed
 
